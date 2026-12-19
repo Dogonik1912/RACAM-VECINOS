@@ -2,40 +2,56 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071b36">
-<title>RACAM VECINOS | Argentina Reporta</title>
+<meta name="theme-color" content="#071b36"><title>RACAM VECINOS | Argentina Reporta</title>
 <style>
-:root{color-scheme:dark;--bg:#07172d;--panel:#102947;--line:#24476b;--blue:#1976d2;--text:#f3f7fc;--muted:#a9bfd5}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#06152a,#0b2a4c);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
-header{padding:28px 20px 22px;text-align:center;border-bottom:1px solid var(--line);background:#06152add}
-.brand{font-size:clamp(25px,5vw,38px);font-weight:800;letter-spacing:.06em}.tag{color:#8ec5ff;margin-top:6px;letter-spacing:.16em;font-size:13px}
-main{width:min(960px,92%);margin:36px auto}.intro{text-align:center;color:var(--muted);margin:0 auto 26px;max-width:680px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
-.tile{background:linear-gradient(160deg,#123354,#0d2541);border:1px solid var(--line);border-radius:16px;padding:24px;min-height:210px;display:flex;flex-direction:column;box-shadow:0 12px 32px #0003}
-.tile h2{font-size:20px;margin:0 0 12px}.tile p{color:var(--muted);line-height:1.5;margin:0 0 22px;flex:1}
-button{border:0;border-radius:9px;padding:13px 16px;background:#1676ce;color:white;font-weight:700;font-size:15px;cursor:pointer}
-button:hover{background:#258be8}button:disabled{background:#536579;color:#d3dce5;cursor:not-allowed}
-.notice{margin-top:24px;padding:16px;border:1px solid #315477;border-radius:12px;color:#bfd4e8;background:#0b2139;font-size:14px}
-footer{text-align:center;color:#8fa8c1;padding:28px 16px;font-size:13px}
-dialog{width:min(620px,92vw);border:1px solid var(--line);border-radius:16px;background:#0c2340;color:var(--text);padding:24px;box-shadow:0 20px 80px #0009}
-dialog::backdrop{background:#020914c9}dialog h2{margin-top:0}dialog p{color:var(--muted);line-height:1.55}.close{background:#314d69;margin-top:12px}
-@media(max-width:560px){main{margin:24px auto}.tile{min-height:190px;padding:20px}}
-</style>
-</head>
+:root{color-scheme:dark;--line:#294d70;--text:#f4f8fd;--muted:#b8c9da;--cyan:#63c7e4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17436e 0,#071b36 48%,#041225 100%);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
+header{text-align:center;padding:27px 16px 22px;background:#06182dcc;border-bottom:1px solid var(--line)}.brand{display:flex;justify-content:center;align-items:center;gap:13px}.mark{width:47px;height:47px;display:grid;place-items:center;border:2px solid var(--cyan);border-radius:14px;color:var(--cyan);font-weight:900}.brand h1{font-size:clamp(24px,4vw,37px);letter-spacing:.05em;margin:0}.tag{color:#9fd9ed;letter-spacing:.18em;font-size:13px;margin-top:5px}
+main{width:min(980px,calc(100% - 28px));margin:26px auto 56px}.intro,.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102e4e,#0a2039);padding:clamp(18px,3.5vw,28px);margin-bottom:18px}.intro p,.hint{color:var(--muted);margin:6px 0 0}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.tab{border:1px solid var(--line);background:#0b2340;color:white;border-radius:12px;padding:13px 9px;font-weight:700;cursor:pointer}.tab[aria-selected=true]{background:#164477;border-color:var(--cyan)}.tab:disabled{opacity:.55;cursor:not-allowed}
+h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:21px}label{display:block;font-weight:650;font-size:14px;color:#e2edf8}input,select{width:100%;margin-top:7px;padding:12px;border:1px solid #3b6082;border-radius:10px;background:#071a30;color:white;font:inherit;min-height:46px}input:focus,select:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.wide{grid-column:1/-1}.check{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-weight:500}.check input{width:18px;min-height:18px;margin:3px 0 0}.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}.primary{border:0;border-radius:10px;background:linear-gradient(90deg,#1479d5,#20a6cf);color:white;font-weight:800;padding:13px 20px;cursor:pointer}.primary:disabled{opacity:.6;cursor:wait}.notice{font-size:13px;color:#a9bfd5}.status{display:none;margin-top:15px;padding:13px;border-radius:10px;background:#102e4b;border:1px solid #315979;color:#d8efff}.status.error{border-color:#a65c5c;background:#3b2026;color:#ffe0e0}.disabledbox{border:1px dashed #927542;background:#2b281f66;padding:20px;border-radius:14px;color:#efddb9}.disabledbox h3{margin:0 0 7px;color:#ffdc9b}.disabledbox button{background:#4b463b;color:#d8cdb9;border:1px solid #796d55;border-radius:9px;padding:11px 16px}footer{text-align:center;color:#91a8bf;padding:18px;font-size:13px}
+@media(max-width:650px){.tabs{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.brand{gap:9px}}
+</style></head>
 <body>
-<header><div class="brand">RACAM VECINOS</div><div class="tag">ARGENTINA REPORTA</div></header>
+<header><div class="brand"><div class="mark" aria-hidden="true">RC</div><h1>RACAM VECINOS</h1></div><div class="tag">ARGENTINA REPORTA</div></header>
 <main>
-<p class="intro">Plataforma de participación y coordinación comunitaria. Elegí el área a la que querés ingresar.</p>
-<section class="grid" aria-label="Secciones principales">
-<article class="tile"><h2>Registro de Partners</h2><p>Área destinada al alta y gestión de organizaciones colaboradoras.</p><button type="button" onclick="openInfo('partners')">Ingresar</button></article>
-<article class="tile"><h2>Registro de Vecinos y Radioaficionados</h2><p>Área de inscripción y actualización de perfiles de participantes.</p><button type="button" onclick="openInfo('vecinos')">Ingresar</button></article>
-<article class="tile"><h2>Denuncia Policial Online</h2><p>Sección informativa temporalmente fuera de servicio.</p><button type="button" disabled aria-disabled="true">Temporalmente deshabilitada</button></article>
+<section class="intro"><strong>Una red de participación y comunicación vecinal.</strong><p>Registrate como Partner o como Vecino / Radioaficionado para formar parte de la red.</p></section>
+<nav class="tabs" aria-label="Secciones principales">
+<button class="tab" type="button" data-tab="partner" aria-selected="true">Registro de Partner</button>
+<button class="tab" type="button" data-tab="vecino" aria-selected="false">Registro de Vecinos</button>
+<button class="tab" type="button" disabled aria-disabled="true" title="Temporalmente deshabilitada">Denuncia Policial Online · No disponible</button>
+</nav>
+<section class="panel" id="partner"><h2>Registro de Partner</h2><p class="hint">Datos de la organización y sus responsables.</p>
+<form id="partnerForm"><div class="grid">
+<label>Nombre de la organización / Partner<input name="organization_name" required minlength="2" maxlength="180"></label>
+<label>CUIT<input name="cuit" required inputmode="numeric" placeholder="XX-XXXXXXXX-X" maxlength="13"></label>
+<label>Nombre del representante<input name="representative_name" required minlength="2" maxlength="160"></label>
+<label>Correo electrónico<input name="email" type="email" required maxlength="254"></label>
+<label>Teléfono de contacto<input name="phone" type="tel" required minlength="6" maxlength="40"></label>
+<label>Coordinador responsable<input name="coordinator_name" required minlength="2" maxlength="160"></label>
+<label class="wide check"><input name="consent" type="checkbox" required> Autorizo el tratamiento de estos datos para gestionar el registro de Partner. Entiendo que la solicitud quedará pendiente de revisión.</label>
+</div><div class="actions"><button class="primary" type="submit">Enviar registro</button><span class="notice">Los registros quedan pendientes de revisión. No se publican.</span></div><div class="status" role="status" aria-live="polite"></div></form>
 </section>
-<div class="notice"><strong>Importante:</strong> los registros todavía no están habilitados para recibir datos. Estamos preparando el almacenamiento seguro y las validaciones. No ingreses información personal hasta que se anuncie su apertura.</div>
-</main>
-<dialog id="info"><h2 id="heading"></h2><p id="message"></p><button class="close" onclick="document.getElementById('info').close()">Cerrar</button></dialog>
-<footer>RACAM VECINOS · Argentina Reporta</footer>
+<section class="panel" id="vecino" hidden><h2>Registro de Vecinos / Radioaficionados</h2><p class="hint">Datos de contacto y perfil operativo.</p>
+<form id="neighborForm"><div class="grid">
+<label>Nombre y apellido<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
+<label>DNI<input name="dni" required inputmode="numeric" pattern="[0-9]{7,8}" minlength="7" maxlength="8"></label>
+<label>Correo electrónico<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+<label>Teléfono<input name="phone" type="tel" required minlength="6" maxlength="40" autocomplete="tel"></label>
+<label class="wide">Domicilio / localidad<input name="address" required minlength="3" maxlength="240" autocomplete="street-address"></label>
+<label>Perfil<select name="profile" required><option value="">Seleccionar</option><option value="neighbor">Vecino</option><option value="radio_amateur">Radioaficionado</option><option value="both">Ambos</option></select></label>
+<label>Señal distintiva (si corresponde)<input name="callsign" maxlength="20" placeholder="Ej.: LU1XXX"></label>
+<label class="wide check"><input name="consent" type="checkbox" required> Declaro que los datos son correctos y acepto su tratamiento para gestionar mi registro. La solicitud quedará pendiente de revisión.</label>
+</div><div class="actions"><button class="primary" type="submit">Enviar registro</button><span class="notice">Los registros quedan pendientes de revisión. No se publican.</span></div><div class="status" role="status" aria-live="polite"></div></form>
+</section>
+<section class="panel" id="denuncia" hidden><div class="disabledbox"><h3>Denuncia Policial Online</h3><p>Esta función está temporalmente deshabilitada. No permite redactar, crear ni enviar denuncias y no transmite información a ninguna autoridad.</p><button type="button" disabled>Función no disponible</button></div></section>
+</main><footer>RACAM VECINOS · Argentina Reporta</footer>
 <script>
-function openInfo(which){const d=document.getElementById('info');document.getElementById('heading').textContent=which==='partners'?'Registro de Partners':'Registro de Vecinos y Radioaficionados';document.getElementById('message').textContent='Esta sección está en preparación. El formulario se habilitará cuando estén configurados el almacenamiento seguro, las validaciones y los avisos de privacidad. Por ahora no se recopilan datos.';d.showModal()}
-</script>
-</body></html>
+const SUPABASE_URL='https://xmkztxreosmcaffrikfd.supabase.co';
+const SUPABASE_KEY='sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq';
+const tabs=[...document.querySelectorAll('[data-tab]')];
+tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
+function validCuit(value){const d=value.replace(/[^0-9]/g,'');if(!/^\d{11}$/.test(d))return false;const w=[5,4,3,2,7,6,5,4,3,2];let s=0;for(let i=0;i<10;i++)s+=Number(d[i])*w[i];let r=11-(s%11);if(r===11)r=0;else if(r===10)r=9;return r===Number(d[10]);}
+async function submitForm(form,table,fields){const status=form.querySelector('.status'),button=form.querySelector('button[type=submit]');status.className='status';status.style.display='none';if(!form.reportValidity())return;const data=Object.fromEntries(fields.map(k=>[k,form.elements[k].value.trim()]));if(table==='partner_registrations'&&!validCuit(data.cuit)){status.textContent='El CUIT ingresado no supera la validación del dígito verificador.';status.classList.add('error');status.style.display='block';return;}if(table==='neighbor_registrations'&&data.callsign==='')data.callsign=null;data.consent_at=new Date().toISOString();button.disabled=true;button.textContent='Enviando…';try{const res=await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(data)});if(!res.ok){let msg='No se pudo guardar el registro. Revisá los datos e intentá nuevamente.';try{const e=await res.json();if(e.code==='23505')msg='Ya existe un registro con esos datos.';}catch{}throw new Error(msg);}form.reset();status.textContent='¡Registro recibido! Quedó guardado como pendiente de revisión. No se publicará tu información personal.';status.style.display='block';}catch(err){status.textContent=err.message||'No se pudo conectar con el servicio. Intentá nuevamente más tarde.';status.classList.add('error');status.style.display='block';}finally{button.disabled=false;button.textContent='Enviar registro';}}
+document.getElementById('partnerForm').addEventListener('submit',e=>{e.preventDefault();submitForm(e.currentTarget,'partner_registrations',['organization_name','cuit','representative_name','email','phone','coordinator_name']);});
+document.getElementById('neighborForm').addEventListener('submit',e=>{e.preventDefault();submitForm(e.currentTarget,'neighbor_registrations',['full_name','dni','email','phone','address','profile','callsign']);});
+</script></body></html>
