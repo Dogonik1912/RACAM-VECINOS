@@ -29,14 +29,6 @@ alter table public.partner_registrations enable row level security;
 alter table public.neighbor_registrations enable row level security;
 revoke all on public.partner_registrations from anon, authenticated;
 revoke all on public.neighbor_registrations from anon, authenticated;
-grant insert (organization_name, cuit, representative_name, email, phone, coordinator_name, consent_at)
-  on public.partner_registrations to anon;
-grant insert (full_name, dni, email, phone, address, profile, callsign, consent_at)
-  on public.neighbor_registrations to anon;
-create policy "Public may submit partner registration" on public.partner_registrations
-for insert to anon with check (status = 'pending');
-create policy "Public may submit neighbor registration" on public.neighbor_registrations
-for insert to anon with check (status = 'pending');
 create or replace function public.is_valid_cuit(input text)
 returns boolean language plpgsql immutable strict as $$
 declare
@@ -59,3 +51,13 @@ end;
 $$;
 alter table public.partner_registrations
   add constraint partner_registrations_cuit_checksum check (public.is_valid_cuit(cuit));
+-- Private rate-limit store used only by the register Edge Function.
+create table if not exists public.registration_rate_limits (
+  id bigint generated always as identity primary key,
+  ip_hash text not null,
+  attempted_at timestamptz not null default now()
+);
+create index if not exists registration_rate_limits_ip_time_idx
+  on public.registration_rate_limits (ip_hash, attempted_at desc);
+alter table public.registration_rate_limits enable row level security;
+revoke all on public.registration_rate_limits from anon, authenticated;
