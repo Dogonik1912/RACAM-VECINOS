@@ -49,6 +49,7 @@ begin
   return expected = substring(digits from 11 for 1)::integer;
 end;
 $$;
+alter function public.is_valid_cuit(text) set search_path = pg_catalog;
 alter table public.partner_registrations
   add constraint partner_registrations_cuit_checksum check (public.is_valid_cuit(cuit));
 -- Private rate-limit store used only by the register Edge Function.
@@ -61,3 +62,11 @@ create index if not exists registration_rate_limits_ip_time_idx
   on public.registration_rate_limits (ip_hash, attempted_at desc);
 alter table public.registration_rate_limits enable row level security;
 revoke all on public.registration_rate_limits from anon, authenticated;
+
+-- Client roles are explicitly denied; the Edge Function uses the server-side service key.
+create policy "No direct client access" on public.partner_registrations
+for all to anon, authenticated using (false) with check (false);
+create policy "No direct client access" on public.neighbor_registrations
+for all to anon, authenticated using (false) with check (false);
+create policy "No direct client access" on public.registration_rate_limits
+for all to anon, authenticated using (false) with check (false);
