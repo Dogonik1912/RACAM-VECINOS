@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b36">
+<title>RACAM VECINOS | Argentina Reporta</title>
+<style>
+:root{color-scheme:dark;--bg:#07172d;--panel:#102947;--line:#24476b;--blue:#1976d2;--text:#f3f7fc;--muted:#a9bfd5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#06152a,#0b2a4c);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
+header{padding:28px 20px 22px;text-align:center;border-bottom:1px solid var(--line);background:#06152add}
+.brand{font-size:clamp(25px,5vw,38px);font-weight:800;letter-spacing:.06em}.tag{color:#8ec5ff;margin-top:6px;letter-spacing:.16em;font-size:13px}
+main{width:min(960px,92%);margin:36px auto}.intro{text-align:center;color:var(--muted);margin:0 auto 26px;max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.tile{background:linear-gradient(160deg,#123354,#0d2541);border:1px solid var(--line);border-radius:16px;padding:24px;min-height:210px;display:flex;flex-direction:column;box-shadow:0 12px 32px #0003}
+.tile h2{font-size:20px;margin:0 0 12px}.tile p{color:var(--muted);line-height:1.5;margin:0 0 22px;flex:1}
+button{border:0;border-radius:9px;padding:13px 16px;background:#1676ce;color:white;font-weight:700;font-size:15px;cursor:pointer}
+button:hover{background:#258be8}button:disabled{background:#536579;color:#d3dce5;cursor:not-allowed}
+.notice{margin-top:24px;padding:16px;border:1px solid #315477;border-radius:12px;color:#bfd4e8;background:#0b2139;font-size:14px}
+footer{text-align:center;color:#8fa8c1;padding:28px 16px;font-size:13px}
+dialog{width:min(620px,92vw);border:1px solid var(--line);border-radius:16px;background:#0c2340;color:var(--text);padding:24px;box-shadow:0 20px 80px #0009}
+dialog::backdrop{background:#020914c9}dialog h2{margin-top:0}dialog p{color:var(--muted);line-height:1.55}.close{background:#314d69;margin-top:12px}
+@media(max-width:560px){main{margin:24px auto}.tile{min-height:190px;padding:20px}}
+</style>
+</head>
+<body>
+<header><div class="brand">RACAM VECINOS</div><div class="tag">ARGENTINA REPORTA</div></header>
+<main>
+<p class="intro">Plataforma de participación y coordinación comunitaria. Elegí el área a la que querés ingresar.</p>
+<section class="grid" aria-label="Secciones principales">
+<article class="tile"><h2>Registro de Partners</h2><p>Área destinada al alta y gestión de organizaciones colaboradoras.</p><button type="button" onclick="openInfo('partners')">Ingresar</button></article>
+<article class="tile"><h2>Registro de Vecinos y Radioaficionados</h2><p>Área de inscripción y actualización de perfiles de participantes.</p><button type="button" onclick="openInfo('vecinos')">Ingresar</button></article>
+<article class="tile"><h2>Denuncia Policial Online</h2><p>Sección informativa temporalmente fuera de servicio.</p><button type="button" disabled aria-disabled="true">Temporalmente deshabilitada</button></article>
+</section>
+<div class="notice"><strong>Importante:</strong> los registros todavía no están habilitados para recibir datos. Estamos preparando el almacenamiento seguro y las validaciones. No ingreses información personal hasta que se anuncie su apertura.</div>
+</main>
+<dialog id="info"><h2 id="heading"></h2><p id="message"></p><button class="close" onclick="document.getElementById('info').close()">Cerrar</button></dialog>
+<footer>RACAM VECINOS · Argentina Reporta</footer>
+<script>
+function openInfo(which){const d=document.getElementById('info');document.getElementById('heading').textContent=which==='partners'?'Registro de Partners':'Registro de Vecinos y Radioaficionados';document.getElementById('message').textContent='Esta sección está en preparación. El formulario se habilitará cuando estén configurados el almacenamiento seguro, las validaciones y los avisos de privacidad. Por ahora no se recopilan datos.';d.showModal()}
+</script>
+</body></html>
