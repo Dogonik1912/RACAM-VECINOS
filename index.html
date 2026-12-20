@@ -40,7 +40,14 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
  </div><div class="actions"><button class="primary" id="noticeSubmit" type="submit">Enviar aviso para revisión</button><button class="primary" id="noticeCancel" type="button" hidden>Cancelar edición</button><span class="notice">Máximo 5 avisos cada 24 horas. No publiques datos sensibles de terceros.</span></div><div class="status" id="noticeFormStatus" role="status" aria-live="polite"></div></form>
  <div class="actions"><h3 style="margin:10px 0">Avisos publicados y mis avisos pendientes</h3><button class="primary" id="noticeRefresh" type="button">Actualizar avisos</button></div><div id="noticeList" aria-live="polite"><p class="hint">Cargando avisos…</p></div>
 </div>
- <div class="panel wide" style="margin:0"><h3>Mis gestiones</h3><p class="hint">Tu registro está aprobado. El seguimiento de nuevas gestiones se incorporará cuando se habiliten esos trámites.</p></div>
+ <div class="panel wide" style="margin:0"><h3>Mis gestiones</h3><p class="hint">Iniciá una solicitud vecinal y seguí su estado. No ingreses denuncias policiales ni datos sensibles de terceros.</p>
+ <form id="gestionForm" style="margin-top:14px"><div class="grid">
+  <label>Categoría<select id="gestionCategory" required><option value="general">Consulta o solicitud general</option><option value="public_space">Espacios públicos</option><option value="lighting">Alumbrado</option><option value="sanitation">Limpieza e higiene</option><option value="community">Actividad comunitaria</option><option value="services">Servicios</option><option value="other">Otros</option></select></label>
+  <label>Título<input id="gestionTitle" minlength="5" maxlength="120" required placeholder="Resumí tu solicitud"></label>
+  <label class="wide">Detalle<textarea id="gestionBody" minlength="10" maxlength="2500" required rows="4" style="width:100%;margin-top:7px;padding:12px;border:1px solid #3b6082;border-radius:10px;background:#071a30;color:white;font:inherit" placeholder="Describí qué necesitás y dónde ocurre, sin incluir datos sensibles."></textarea></label>
+ </div><div class="actions"><button class="primary" id="gestionSubmit" type="submit">Enviar gestión</button><span class="notice">Máximo 5 gestiones cada 24 horas.</span></div><div class="status" id="gestionFormStatus" role="status" aria-live="polite"></div></form>
+ <div class="actions"><h3 style="margin:10px 0">Seguimiento de mis gestiones</h3><button class="primary" id="gestionRefresh" type="button">Actualizar</button></div><div id="gestionList" aria-live="polite"><p class="hint">Cargando gestiones…</p></div>
+ </div>
 </div>
 <div class="disabledbox" style="margin-top:18px"><h3>Denuncia Policial Online · NO DISPONIBLE</h3><p>Esta función permanece deshabilitada. No permite crear ni transmitir denuncias a ninguna autoridad.</p></div>
 <div class="actions"><button class="primary" id="memberLogout" type="button">Cerrar sesión</button></div>
@@ -108,4 +115,33 @@ document.getElementById("noticeForm").addEventListener("submit",async e=>{e.prev
 document.getElementById("noticeCancel").addEventListener("click",()=>{editingNoticeId=null;document.getElementById("noticeForm").reset();document.getElementById("noticeSubmit").textContent="Enviar aviso para revisión";document.getElementById("noticeCancel").hidden=true;});
 document.getElementById("noticeRefresh").addEventListener("click",loadNotices);
 document.getElementById("noticeList").addEventListener("click",async e=>{const edit=e.target.closest("[data-edit-notice]"),del=e.target.closest("[data-delete-notice]");try{if(edit){const d=await noticeRequest();const n=(d.notices||[]).find(x=>x.id===edit.dataset.editNotice);if(!n)return;editingNoticeId=n.id;document.getElementById("noticeTitle").value=n.title;document.getElementById("noticeCategory").value=n.category;document.getElementById("noticeBody").value=n.body;document.getElementById("noticeSubmit").textContent="Guardar cambios";document.getElementById("noticeCancel").hidden=false;document.getElementById("noticeTitle").scrollIntoView({behavior:"smooth",block:"center"});}else if(del&&confirm("¿Eliminar este aviso pendiente?")){await noticeRequest("DELETE",{id:del.dataset.deleteNotice});await loadNotices();noticeStatus("Aviso eliminado.");}}catch(err){noticeStatus(err.message,true);}});
+
+const GESTIONES_URL=SUPABASE_URL+"/functions/v1/gestiones";
+const gestionLabels={general:"Consulta o solicitud general",public_space:"Espacios públicos",lighting:"Alumbrado",sanitation:"Limpieza e higiene",community:"Actividad comunitaria",services:"Servicios",other:"Otros"};
+const gestionStates={received:"Recibida",reviewing:"En revisión",in_progress:"En proceso",resolved:"Resuelta",rejected:"No aprobada"};
+async function gestionRequest(method="GET",body=null){
+ const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");
+ const r=await fetch(GESTIONES_URL,{method,headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;
+}
+function gestionMessage(text,error=false){const el=document.getElementById("gestionFormStatus");el.textContent=text;el.style.display="block";el.classList.toggle("error",error);}
+async function loadGestiones(){
+ const list=document.getElementById("gestionList");if(!list)return;list.innerHTML='<p class="hint">Cargando gestiones…</p>';
+ try{
+  const d=await gestionRequest(),items=d.gestiones||[];
+  if(!items.length){list.innerHTML='<p class="hint">Todavía no iniciaste ninguna gestión.</p>';return;}
+  list.innerHTML=items.map(g=>'<article class="notice-card"><h4>'+escNotice(g.title)+'</h4><span class="notice-state">'+escNotice(gestionStates[g.status]||g.status)+'</span><div class="notice-meta">'+escNotice(gestionLabels[g.category]||g.category)+' · '+escNotice(new Date(g.created_at).toLocaleString("es-AR"))+'</div><p>'+escNotice(g.body)+'</p>'+(g.admin_response?'<div class="notice-meta"><strong>Respuesta de RACAM:</strong><p>'+escNotice(g.admin_response)+'</p></div>':"")+(g.status==="received"?'<div class="actions"><button class="primary" type="button" data-delete-gestion="'+escNotice(g.id)+'">Retirar gestión</button></div>':"")+'</article>').join("");
+ }catch(e){list.innerHTML='<p class="hint">'+escNotice(e.message)+'</p>';}
+}
+document.getElementById("gestionForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=document.getElementById("gestionSubmit");b.disabled=true;
+ try{const payload={category:document.getElementById("gestionCategory").value,title:document.getElementById("gestionTitle").value.trim(),body:document.getElementById("gestionBody").value.trim()};
+ const d=await gestionRequest("POST",payload);gestionMessage(d.message||"Gestión recibida.");e.currentTarget.reset();await loadGestiones();}
+ catch(err){gestionMessage(err.message,true);}finally{b.disabled=false;}
+});
+document.getElementById("gestionRefresh").addEventListener("click",loadGestiones);
+document.getElementById("gestionList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-delete-gestion]");if(!b||!confirm("¿Retirar esta gestión recién recibida?"))return;
+ try{await gestionRequest("DELETE",{id:b.dataset.deleteGestion});await loadGestiones();gestionMessage("Gestión retirada.");}catch(err){gestionMessage(err.message,true);}
+});
 </script></body></html>
