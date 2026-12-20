@@ -1,0 +1,18 @@
+{
+  "name": "RACAM VECINOS",
+  "short_name": "RACAM",
+  "description": "Argentina Reporta",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071b36",
+  "theme_color": "#071b36",
+  "icons": [
+    {
+      "src": "/assets/racam-logo.png",
+      "sizes": "200x410",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
