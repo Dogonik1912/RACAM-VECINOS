@@ -9,8 +9,8 @@
   "theme_color": "#071b36",
   "icons": [
     {
-      "src": "/assets/racam-logo.png",
-      "sizes": "200x410",
+      "src": "/assets/racam-icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     }
