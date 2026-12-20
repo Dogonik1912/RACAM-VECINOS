@@ -20,6 +20,17 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 <body>
 <header><img class="official-logo" src="/assets/racam-logo.png" alt="Logo oficial de RACAM"><div class="brand"><h1>RACAM VECINOS</h1></div><div class="tag">ARGENTINA REPORTA</div></header>
 <main>
+<section class="panel" id="accessPanel">
+<h2>Ingreso de usuarios aprobados</h2>
+<p class="hint">Ingresá con el mismo correo electrónico que utilizaste en tu registro. Si la solicitud fue aprobada, recibirás un enlace seguro para entrar. No necesitás completar el registro nuevamente.</p>
+<div class="grid"><label class="wide">Correo electrónico registrado<input id="accessEmail" type="email" autocomplete="email" maxlength="254" required placeholder="tu correo electrónico"></label></div>
+<div class="actions"><button class="primary" id="accessSend" type="button">Solicitar acceso</button><span class="notice">Sólo podrán ingresar registros aprobados.</span></div>
+<div class="status" id="accessStatus" role="status" aria-live="polite"></div>
+</section>
+<section class="panel" id="memberArea" hidden>
+<h2>Acceso habilitado</h2><p class="hint" id="memberWelcome"></p>
+<div class="actions"><button class="primary" id="memberLogout" type="button">Cerrar sesión</button></div>
+</section>
 <section class="intro"><strong>Una red de participación y comunicación vecinal.</strong><p>Registrate como Colaborador o como Vecino / Radioaficionado para formar parte de la red.</p></section>
 <nav class="tabs" aria-label="Secciones principales">
 <button class="tab" type="button" data-tab="partner" aria-selected="true">Registro de Colaborador</button>
@@ -51,7 +62,19 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 </section>
 <section class="panel" id="denuncia" hidden><div class="disabledbox"><h3>Denuncia Policial Online</h3><p>Esta función está temporalmente deshabilitada. No permite redactar, crear ni enviar denuncias y no transmite información a ninguna autoridad.</p><button type="button" disabled>Función no disponible</button></div></section>
 </main><footer>RACAM VECINOS · Argentina Reporta</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js"></script>
 <script>
+const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
+const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
+const authClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const ACCESS_URL=SUPABASE_URL+"/functions/v1/access";
+const accessStatus=document.getElementById("accessStatus");
+function accessMessage(text,error=false){accessStatus.textContent=text;accessStatus.style.display="block";accessStatus.classList.toggle("error",error)}
+async function validateMember(session){if(!session)return;try{const r=await fetch(ACCESS_URL,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"check"})});const d=await r.json();if(!r.ok||!d.approved)throw new Error(d.error||"Este correo no tiene un registro aprobado.");document.getElementById("accessPanel").hidden=true;document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;document.querySelectorAll("main>.panel").forEach(p=>{if(!["memberArea"].includes(p.id))p.hidden=true});document.getElementById("memberArea").hidden=false;document.getElementById("memberWelcome").textContent="Bienvenido/a, "+(d.name||session.user.email)+". Tu registro está aprobado. Sesión: "+session.user.email;}catch(e){await authClient.auth.signOut();accessMessage(e.message||"No se pudo validar tu acceso.",true)}}
+document.getElementById("accessSend").addEventListener("click",async()=>{const email=document.getElementById("accessEmail").value.trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){accessMessage("Ingresá un correo electrónico válido.",true);return}const b=document.getElementById("accessSend");b.disabled=true;try{const pre=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"request",email})});const pd=await pre.json();if(!pre.ok)throw new Error(pd.error||"No se pudo solicitar el acceso.");const {error}=await authClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+"/?access=1"}});if(error)throw error;accessMessage("Si tu registro está aprobado, recibirás un enlace de acceso en ese correo. Abrilo desde este mismo dispositivo.");}catch(e){accessMessage(e.message||"No se pudo enviar el enlace.",true)}finally{b.disabled=false}});
+document.getElementById("memberLogout").addEventListener("click",async()=>{await authClient.auth.signOut();location.reload()});
+authClient.auth.onAuthStateChange((_event,session)=>{if(session)validateMember(session)});
+(async()=>{const {data}=await authClient.auth.getSession();if(data.session)await validateMember(data.session)})();
 const REGISTER_URL='https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/register';
 const tabs=[...document.querySelectorAll('[data-tab]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
