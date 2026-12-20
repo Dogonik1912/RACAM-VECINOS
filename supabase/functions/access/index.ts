@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json();
   if(body.action==="request"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
-   if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
    const record=await approved(email);
    if(!record)return reply({error:"No encontramos una solicitud aprobada con ese correo. Verificá que sea el mismo correo del registro y consultá su estado con administración."},403,origin);
    const password=Array.from(crypto.getRandomValues(new Uint8Array(48))).map(x=>x.toString(16).padStart(2,"0")).join("");
