@@ -24,7 +24,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json();
   if(body.action==="status"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
-   if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
    const record=await registration(email);
    return reply({status:record?.status||"not_found"},200,origin);
   }
