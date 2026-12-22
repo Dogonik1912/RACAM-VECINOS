@@ -186,31 +186,28 @@ document.getElementById("landingInstall")?.addEventListener("click",async()=>{if
 </script>
 <script>
 (()=> {
-  let guardActive = false;
-  const landing = document.getElementById("landing");
-  function restoreLanding() {
+  function showLanding() {
     document.body.classList.remove("app-open");
-    document.getElementById("accessPanel").hidden = false;
-    document.getElementById("memberArea").hidden = true;
-    document.querySelector(".intro").hidden = false;
-    document.querySelector(".tabs").hidden = false;
-    document.querySelectorAll("main>.panel").forEach(p => {
-      if (p.id === "accessPanel") p.hidden = true;
-      else if (p.id === "partner" || p.id === "vecino") p.hidden = true;
-      else if (p.id !== "memberArea") p.hidden = true;
+    const access = document.getElementById("accessPanel");
+    if (access) access.hidden = true;
+    const member = document.getElementById("memberArea");
+    if (member) member.hidden = true;
+    const intro = document.querySelector(".intro");
+    if (intro) intro.hidden = false;
+    const tabs = document.querySelector(".tabs");
+    if (tabs) tabs.hidden = false;
+    document.querySelectorAll("main>.panel").forEach(panel => {
+      panel.hidden = true;
     });
-    guardActive = false;
     window.scrollTo({top:0, behavior:"auto"});
   }
-  const observer = new MutationObserver(() => {
-    if (document.body.classList.contains("app-open") && !guardActive) {
-      history.pushState({racamAppView:true}, "", location.href);
-      guardActive = true;
-    }
-  });
-  observer.observe(document.body, {attributes:true, attributeFilter:["class"]});
+  function armBackGuard() {
+    history.pushState({racamBackGuard:true}, "", location.href);
+  }
+  armBackGuard();
   window.addEventListener("popstate", () => {
-    if (document.body.classList.contains("app-open")) restoreLanding();
+    showLanding();
+    armBackGuard();
   });
 })();
 </script>
