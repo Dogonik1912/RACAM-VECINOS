@@ -5,22 +5,29 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ORIGINS = new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
 const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"null","Access-Control-Allow-Headers":"authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
 const reply=(body:unknown,status:number,origin:string|null)=>new Response(JSON.stringify(body),{status,headers:{...headers(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
-async function approved(email:string){
+async function registration(email:string){
  const q=encodeURIComponent(email);
  for(const [table,select] of [["neighbor_registrations","full_name"],["partner_registrations","organization_name"]] as const){
-  const r=await fetch(URL+"/rest/v1/"+table+"?select="+select+"&email=eq."+q+"&status=eq.approved&limit=1",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+  const r=await fetch(URL+"/rest/v1/"+table+"?select=status,"+select+"&email=eq."+q+"&order=created_at.desc&limit=1",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
   if(!r.ok) throw new Error("database");
   const rows=await r.json();
-  if(Array.isArray(rows)&&rows.length)return {type:table==="neighbor_registrations"?"neighbor":"partner",name:rows[0][select]};
+  if(Array.isArray(rows)&&rows.length)return {type:table==="neighbor_registrations"?"neighbor":"partner",name:rows[0][select],status:rows[0].status};
  }
  return null;
 }
+async function approved(email:string){const record=await registration(email);return record?.status==="approved"?record:null;}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
  if(req.method!=="POST"||!origin||!ORIGINS.has(origin))return reply({error:"Solicitud no autorizada."},403,origin);
  try{
   const body=await req.json();
+  if(body.action==="status"){
+   const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   const record=await registration(email);
+   return reply({status:record?.status||"not_found"},200,origin);
+  }
   if(body.action==="request"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
