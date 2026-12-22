@@ -172,7 +172,7 @@ document.getElementById("gestionList").addEventListener("click",async e=>{
 });
 </script><script>
 (()=>{let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
-const enter=()=>{document.body.classList.add("app-open");document.getElementById("accessPanel")?.scrollIntoView({behavior:"smooth",block:"start"});};
+const enter=()=>{document.body.classList.add("app-open");};
 document.getElementById("landingEnter")?.addEventListener("click",enter);
 document.getElementById("copyDonationAlias")?.addEventListener("click",async()=>{const status=document.getElementById("donationCopyStatus");try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText("lukas.carpi");}else{const field=document.createElement("textarea");field.value="lukas.carpi";field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();if(!document.execCommand("copy"))throw new Error("No se pudo copiar");field.remove();}status.textContent="Alias copiado: lukas.carpi";}catch(e){status.textContent="Copiá manualmente el alias: lukas.carpi";}});
 document.getElementById("landingRegister")?.addEventListener("click",()=>{document.body.classList.add("app-open");document.getElementById("partner")?.scrollIntoView({behavior:"smooth",block:"start"});});
