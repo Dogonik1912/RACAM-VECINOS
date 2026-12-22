@@ -183,4 +183,36 @@ document.getElementById("copyDonationAlias")?.addEventListener("click",async()=>
 document.getElementById("landingRegister")?.addEventListener("click",async()=>{const email=(localStorage.getItem(REG_EMAIL_KEY)||"").trim().toLowerCase();if(email){try{const state=await lookupRegistration(email);if(["approved","pending","reviewing","rejected"].includes(state)){document.body.classList.add("app-open");document.getElementById("accessPanel").hidden=false;document.getElementById("accessEmail").value=email;document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;document.querySelectorAll("main>.panel").forEach(p=>{if(p.id!=="accessPanel")p.hidden=true});accessMessage(state==="approved"?"USUARIO REGISTRADO EN LA RED. No corresponde completar otro formulario.":state==="rejected"?"Tu solicitud fue revisada. Contactá a RACAM.":"REGISTRO REALIZADO. Tu solicitud está esperando aprobación.");return;}}catch(_){}}document.body.classList.add("app-open");document.getElementById("accessPanel").hidden=false;document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;document.querySelectorAll("main>.panel").forEach(p=>{if(p.id!=="accessPanel")p.hidden=true});accessMessage("Ingresá tu correo para comprobar si ya estás registrado. Si no existe una solicitud, podrás completar el formulario.");document.getElementById("accessPanel").scrollIntoView({behavior:"auto",block:"start"});});
 document.getElementById("landingInstall")?.addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return;}if(window.matchMedia("(display-mode: standalone)").matches){alert("RACAM ya está instalada en este dispositivo.");return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
 })();
-</script></body></html>
+</script>
+<script>
+(()=> {
+  let guardActive = false;
+  const landing = document.getElementById("landing");
+  function restoreLanding() {
+    document.body.classList.remove("app-open");
+    document.getElementById("accessPanel").hidden = false;
+    document.getElementById("memberArea").hidden = true;
+    document.querySelector(".intro").hidden = false;
+    document.querySelector(".tabs").hidden = false;
+    document.querySelectorAll("main>.panel").forEach(p => {
+      if (p.id === "accessPanel") p.hidden = true;
+      else if (p.id === "partner" || p.id === "vecino") p.hidden = true;
+      else if (p.id !== "memberArea") p.hidden = true;
+    });
+    guardActive = false;
+    window.scrollTo({top:0, behavior:"auto"});
+  }
+  const observer = new MutationObserver(() => {
+    if (document.body.classList.contains("app-open") && !guardActive) {
+      history.pushState({racamAppView:true}, "", location.href);
+      guardActive = true;
+    }
+  });
+  observer.observe(document.body, {attributes:true, attributeFilter:["class"]});
+  window.addEventListener("popstate", () => {
+    if (document.body.classList.contains("app-open")) restoreLanding();
+  });
+})();
+</script>
+
+</body></html>
