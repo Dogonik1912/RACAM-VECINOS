@@ -89,10 +89,14 @@ Deno.serve(async (req: Request) => {
       table = "neighbor_registrations";
       record = { full_name, dni, email, phone, address, profile, callsign, consent_at: now };
     } else return reply({ error: "Tipo de registro no válido." }, 400, origin);
-    const existing = await rest(table + "?select=status&email=eq." + encodeURIComponent(String(record.email)) + "&order=created_at.desc&limit=1");
-    if (!existing.ok) return reply({ error: "Servicio temporalmente no disponible." }, 503, origin);
-    const existingRows = await existing.json();
-    if (Array.isArray(existingRows) && existingRows.length) return reply({ ok: true, existing: true, status: existingRows[0].status }, 200, origin);
+    const emailFilter = encodeURIComponent(String(record.email));
+    for (const registeredTable of ["neighbor_registrations", "partner_registrations"]) {
+      const existing = await rest(registeredTable + "?select=status&email=eq." + emailFilter + "&order=created_at.desc&limit=1");
+      if (!existing.ok) return reply({ error: "Servicio temporalmente no disponible." }, 503, origin);
+      const existingRows = await existing.json();
+      if (Array.isArray(existingRows) && existingRows.length)
+        return reply({ ok: true, existing: true, status: existingRows[0].status }, 200, origin);
+    }
     const saved = await rest(table, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(record) });
     if (!saved.ok) return reply({ error: "No se pudo guardar el registro. Intentá nuevamente." }, 500, origin);
     return reply({ ok: true, message: "Registro recibido y pendiente de revisión." }, 200, origin);
