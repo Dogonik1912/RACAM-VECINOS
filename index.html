@@ -105,11 +105,7 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 <section class="panel" id="denuncia" hidden><div class="disabledbox"><h3>Denuncia Policial Online</h3><p>Esta función está temporalmente deshabilitada. No permite redactar, crear ni enviar denuncias y no transmite información a ninguna autoridad.</p><button type="button" disabled>Función no disponible</button></div></section>
 </main><footer>RACAM VECINOS · Argentina Reporta</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js">
-let racamInstallPrompt=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();racamInstallPrompt=e;});
-document.getElementById("landingEnter")?.addEventListener("click",()=>{document.body.classList.add("app-open");document.getElementById("accessPanel")?.scrollIntoView({behavior:"smooth",block:"start"});document.getElementById("accessEmail")?.focus({preventScroll:true});});
-document.getElementById("landingRegister")?.addEventListener("click",()=>{document.body.classList.add("app-open");document.getElementById("partner")?.scrollIntoView({behavior:"smooth",block:"start"});});
-document.getElementById("landingInstall")?.addEventListener("click",async()=>{if(racamInstallPrompt){racamInstallPrompt.prompt();await racamInstallPrompt.userChoice;racamInstallPrompt=null;return;}if(window.matchMedia("(display-mode: standalone)").matches){alert("RACAM ya está instalada en este dispositivo.");return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
+
 </script>
 <script>
 const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
@@ -171,4 +167,9 @@ document.getElementById("gestionList").addEventListener("click",async e=>{
  const b=e.target.closest("[data-delete-gestion]");if(!b||!confirm("¿Retirar esta gestión recién recibida?"))return;
  try{await gestionRequest("DELETE",{id:b.dataset.deleteGestion});await loadGestiones();gestionMessage("Gestión retirada.");}catch(err){gestionMessage(err.message,true);}
 });
+let racamInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();racamInstallPrompt=e;});
+document.getElementById("landingEnter")?.addEventListener("click",()=>{document.body.classList.add("app-open");document.getElementById("accessPanel")?.scrollIntoView({behavior:"smooth",block:"start"});document.getElementById("accessEmail")?.focus({preventScroll:true});});
+document.getElementById("landingRegister")?.addEventListener("click",()=>{document.body.classList.add("app-open");document.getElementById("partner")?.scrollIntoView({behavior:"smooth",block:"start"});});
+document.getElementById("landingInstall")?.addEventListener("click",async()=>{if(racamInstallPrompt){racamInstallPrompt.prompt();await racamInstallPrompt.userChoice;racamInstallPrompt=null;return;}if(window.matchMedia("(display-mode: standalone)").matches){alert("RACAM ya está instalada en este dispositivo.");return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
 </script></body></html>
