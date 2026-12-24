@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071b36">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -43,11 +43,16 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 #landing .racam-support-note h2{margin:0 0 4px;font-size:13px;line-height:1.25}
 #landing .racam-support-note p{margin:3px 0;color:#c8dce9;font-size:11px;line-height:1.35}
 
-.legal-footer{box-sizing:border-box;width:min(100%,420px);margin:0 auto 12px;padding:13px 15px;border:1px solid rgba(119,213,238,.32);border-radius:12px;background:rgba(7,25,45,.92);color:#d7e7f3;text-align:center;font-size:12px}
-.legal-footer strong{display:block;color:#f2f8fc;font-size:12px;margin-bottom:7px;letter-spacing:.04em}
-.legal-footer nav{display:flex;justify-content:center;gap:8px 15px;flex-wrap:wrap}
+.legal-footer{box-sizing:border-box;width:min(100%,570px);margin:4px auto 12px;padding:0;border:1px solid rgba(119,213,238,.42);border-radius:14px;background:rgba(7,25,45,.96);color:#d7e7f3;text-align:left;font-size:13px;overflow:hidden}
+.legal-footer summary{list-style:none;cursor:pointer;padding:14px 16px;color:#f2f8fc;font-size:13px;font-weight:850;letter-spacing:.045em;text-align:center}
+.legal-footer summary::-webkit-details-marker{display:none}
+.legal-footer summary:after{content:"＋";float:right;color:#83d9ed}
+.legal-footer[open] summary:after{content:"−"}
+.legal-footer-content{padding:0 16px 15px}
+.legal-footer-content nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px 16px;margin:10px 0}
 .legal-footer a{color:#83d9ed;text-decoration:underline;text-underline-offset:3px;font-weight:650}
 .legal-footer p{margin:8px 0 0;color:#9eb6ca;font-size:11px}
+.legal-footer-content>p{color:#c2d7e6}
 
 #landing .landing-frame{margin-bottom:0}
 #landing .donation-card,#landing .racam-support-note{position:relative;z-index:3;margin:0 auto;width:min(100%,570px)}
@@ -72,7 +77,7 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 <section class="donation-card" aria-label="Donativos para RACAM"><h2>COLABORÁ CON RACAM</h2><p>Tu aporte ayuda a sostener esta red de alerta y asistencia comunitaria.</p><div class="donation-alias"><span>ALIAS PARA DONATIVOS</span><strong>lukas.carpi</strong><button type="button" id="copyDonationAlias">COPIAR ALIAS</button></div><p class="donation-note">Podés colaborar mediante una transferencia desde Mercado Pago, tu banco u otra billetera compatible.</p><span id="donationCopyStatus" role="status" aria-live="polite"></span></section>
 <section class="racam-support-note" aria-label="Desarrollo y licencia de RACAM"><h2>COLABORÁ CON RACAM VECINOS Y SU DESARROLLO</h2><p>Contribuí al desarrollo y mantenimiento desinteresado de RACAM VECINOS, a cargo del servicio de Salvador Lucas Brito y de los colaboradores designados en otras localidades.</p><p><strong>Versión de uso gratuito, con licencia de uso exclusiva para Argentina, otorgada por Dario Suklje.</strong></p></section>
 </section>
-<section class="legal-footer" role="contentinfo" aria-label="Información legal de RACAM VECINOS"><strong>INFORMACIÓN LEGAL Y PRIVACIDAD</strong><nav><a href="/legal.html#privacidad">Política de privacidad</a><a href="/legal.html#terminos">Términos y condiciones</a><a href="/legal.html#datos">Protección de datos</a><a href="/legal.html#denuncias">Aviso sobre denuncias</a></nav><p>RACAM VECINOS · Argentina Reporta · Documentación legal preliminar</p></section>
+<details class="legal-footer" role="group"><summary>TÉRMINOS, CONDICIONES Y SERVICIOS</summary><div class="legal-footer-content"><p>Consultá la información legal, el uso de la plataforma y el tratamiento de tus datos personales.</p><nav aria-label="Documentación legal"><a href="/legal.html#terminos">Términos y condiciones de uso</a><a href="/legal.html#servicios">Servicios y alcance de RACAM</a><a href="/legal.html#privacidad">Política de privacidad</a><a href="/legal.html#datos">Protección de datos y derechos</a><a href="/legal.html#seguridad">Seguridad y conservación</a><a href="/legal.html#denuncias">Aviso sobre denuncias no disponibles</a><a href="/legal.html#pendientes">Datos del responsable y cuestiones pendientes</a></nav><p>RACAM VECINOS · Argentina Reporta · Documentación preliminar pendiente de completar con los datos del responsable.</p></div></details>
 <header><img class="official-logo" src="/assets/racam-logo.png" alt="Logo oficial de RACAM"><div class="brand"><h1>RACAM VECINOS</h1></div><div class="tag">ARGENTINA REPORTA</div></header>
 <main>
 <section class="panel" id="accessPanel">
