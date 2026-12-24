@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     const now = new Date().toISOString();
     let table = ""; let record: Record<string, unknown>;
     if (body.type === "partner") {
-      const organization_name = str(body.organization_name, 180), cuit = str(body.cuit, 20);
+      const organization_name = str(body.organization_name, 180), cuit = str(body.cuit, 20).replace(/\D/g, "");
       const representative_name = str(body.representative_name, 160);
       const email = str(body.email, 254).toLowerCase(), phone = str(body.phone, 40);
       const coordinator_name = str(body.coordinator_name, 160);
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
       if ((await cuitCheck.json()).length) return reply({ error: "Ya existe una solicitud con ese CUIT. No envíes otro formulario." }, 409, origin);
     }
     const saved = await rest(table, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(record) });
-    if (!saved.ok) return reply({ error: "No se pudo guardar el registro. Intentá nuevamente." }, 500, origin);
+    if (!saved.ok) { if (saved.status === 409) return reply({ error: "Ya existe un registro con esos datos. No necesitás enviar otro formulario." }, 409, origin); return reply({ error: "No se pudo guardar el registro. Intentá nuevamente." }, 500, origin); }
     return reply({ ok: true, message: "Registro recibido y pendiente de revisión." }, 200, origin);
   } catch (_error) {
     return reply({ error: "No se pudo procesar la solicitud." }, 400, origin);
