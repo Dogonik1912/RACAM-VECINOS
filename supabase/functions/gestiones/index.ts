@@ -12,7 +12,7 @@ async function identity(req:Request){
  if(!admin){for(const [table,col] of [["neighbor_registrations","full_name"],["partner_registrations","organization_name"]] as const){const r=await db(table+"?select="+col+"&email=eq."+encodeURIComponent(email)+"&status=eq.approved&limit=1");if(!r.ok)throw new Error("No se pudo validar el registro.");const rows=await r.json();if(rows.length){memberName=String(rows[0][col]||"");break;}}if(!memberName)throw new Response(JSON.stringify({error:"Sólo los usuarios con registro aprobado pueden acceder a Mis gestiones."}),{status:403});}
  return {email,admin,memberName};
 }
-const categories=["general","public_space","lighting","sanitation","community","services","other"],statuses=["received","reviewing","in_progress","resolved","rejected"],safe=(v:unknown,m:number)=>typeof v==="string"?v.trim().slice(0,m):"";
+const categories=["general","public_space","lighting","sanitation","community","services","other"],statuses=["received","approved","reviewing","in_progress","resolved","rejected"],safe=(v:unknown,m:number)=>typeof v==="string"?v.trim().slice(0,m):"";
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response("ok",{headers:cors(origin)});if(!origin||!ORIGINS.has(origin))return reply({error:"Origen no autorizado."},403,origin);
  try{const who=await identity(req);
