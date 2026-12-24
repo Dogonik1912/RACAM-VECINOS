@@ -24,7 +24,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json();
   if(body.action==="lookup"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
    for(const [table] of [["neighbor_registrations"],["partner_registrations"]]){
     const q=encodeURIComponent(email);
     const r=await fetch(URL+"/rest/v1/"+table+"?select=id,status&email=eq."+q+"&limit=1",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
