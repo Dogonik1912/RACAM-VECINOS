@@ -43,7 +43,7 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 #landing .racam-support-note h2{margin:0 0 4px;font-size:13px;line-height:1.25}
 #landing .racam-support-note p{margin:3px 0;color:#c8dce9;font-size:11px;line-height:1.35}
 
-.legal-footer{box-sizing:border-box;width:min(100%,760px);margin:14px auto;padding:0;border:1px solid rgba(119,213,238,.42);border-radius:14px;background:rgba(7,25,45,.96);color:#d7e7f3;overflow:hidden;text-align:left}
+#partner,#vecino,.intro,.tabs{display:none!important}\n.legal-footer{box-sizing:border-box;width:min(100%,760px);margin:14px auto;padding:0;border:1px solid rgba(119,213,238,.42);border-radius:14px;background:rgba(7,25,45,.96);color:#d7e7f3;overflow:hidden;text-align:left}
 .legal-footer summary{list-style:none;cursor:pointer;padding:14px 16px;color:#f2f8fc;font-size:13px;font-weight:850;letter-spacing:.045em;text-align:center}
 .legal-footer summary::-webkit-details-marker{display:none}
 .legal-footer summary:after{content:"＋";float:right;color:#83d9ed}
@@ -155,7 +155,7 @@ document.getElementById('neighborForm').addEventListener('submit',e=>{e.preventD
 const landingReg=document.getElementById("landingRegister");
 const markRegistered=()=>{if(!landingReg)return;landingReg.textContent="REGISTRO REALIZADO";landingReg.classList.add("registered");landingReg.setAttribute("aria-label","Registro realizado. No es necesario volver a registrarse.");landingReg.disabled=true;};
 window.racamMarkRegistered=markRegistered;
-if(sessionStorage.getItem("racam-registration-complete")==="1")markRegistered();
+markRegistered();
 async function lookupRegistration(input){
  const email=input.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
  try{const res=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup",email})});if(!res.ok)return;const d=await res.json();if(d.registered)markRegistered();}catch(_e){}
@@ -205,11 +205,11 @@ document.getElementById("gestionList").addEventListener("click",async e=>{
 });
 </script><script>
 (()=>{let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
-const enter=()=>{document.body.classList.add("app-open");const panel=document.getElementById("accessPanel");if(panel){panel.hidden=false;document.querySelector("main")?.scrollIntoView({behavior:"auto",block:"start"});panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>document.getElementById("accessEmail")?.focus({preventScroll:true}),250);}};
+const enter=async()=>{document.body.classList.add("app-open");try{const {data}=await authClient.auth.getSession();if(data.session){await validateMember(data.session);return;}}catch(_e){}const panel=document.getElementById("accessPanel");if(panel){panel.hidden=false;document.querySelector("main")?.scrollIntoView({behavior:"auto",block:"start"});panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>document.getElementById("accessEmail")?.focus({preventScroll:true}),250);}};
 document.getElementById("landingEnter")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enter();});
 
 document.getElementById("copyDonationAlias")?.addEventListener("click",async()=>{const status=document.getElementById("donationCopyStatus");try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText("lukas.carpi");}else{const field=document.createElement("textarea");field.value="lukas.carpi";field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();if(!document.execCommand("copy"))throw new Error("No se pudo copiar");field.remove();}status.textContent="Alias copiado: lukas.carpi";}catch(e){status.textContent="Copiá manualmente el alias: lukas.carpi";}});
-document.getElementById("landingRegister")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(e.currentTarget.disabled)return;document.body.classList.add("app-open");document.getElementById("partner")?.scrollIntoView({behavior:"smooth",block:"start"});});
+document.getElementById("landingRegister")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();markRegistered();});
 document.getElementById("landingInstall")?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return;}if(window.matchMedia("(display-mode: standalone)").matches){alert("RACAM ya está instalada en este dispositivo.");return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
 })();
 </script></body></html>
