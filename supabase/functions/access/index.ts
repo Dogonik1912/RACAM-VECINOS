@@ -3,7 +3,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ORIGINS = new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
-const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"null","Access-Control-Allow-Headers":"authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
+const allowed=(origin:string|null)=>!!origin&&(ORIGINS.has(origin)||/^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin));
+const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":allowed(origin)?origin!:"null","Access-Control-Allow-Headers":"authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
 const reply=(body:unknown,status:number,origin:string|null)=>new Response(JSON.stringify(body),{status,headers:{...headers(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function approved(email:string){
  const q=encodeURIComponent(email);
@@ -18,9 +19,21 @@ async function approved(email:string){
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
- if(req.method!=="POST"||!origin||!ORIGINS.has(origin))return reply({error:"Solicitud no autorizada."},403,origin);
+ if(req.method!=="POST"||!allowed(origin))return reply({error:"Solicitud no autorizada."},403,origin);
  try{
   const body=await req.json();
+  if(body.action==="lookup"){
+   const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   for(const [table] of [["neighbor_registrations"],["partner_registrations"]]){
+    const q=encodeURIComponent(email);
+    const r=await fetch(URL+"/rest/v1/"+table+"?select=id,status&email=eq."+q+"&limit=1",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+    if(!r.ok)return reply({error:"No se pudo consultar el registro."},503,origin);
+    const rows=await r.json();
+    if(Array.isArray(rows)&&rows.length)return reply({registered:true,status:rows[0].status||"pending"},200,origin);
+   }
+   return reply({registered:false},200,origin);
+  }
   if(body.action==="request"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
