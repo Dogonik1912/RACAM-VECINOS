@@ -17,15 +17,22 @@ const API=SUPABASE_URL+"/functions/v1/directory";
 let data={localities:[],communities:[],postal_codes:[]};let displayLimit=100;
 const $=id=>document.getElementById(id);
 const norm=v=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es");\nconst esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render(){
+function render(reset=true){
+ if(reset)displayLimit=100;
  const q=norm($("q").value.trim()),province=$("province").value,locality=norm($("locality").value.trim());
- const codes=data.postal_codes.filter(p=>{const l=data.localities.find(x=>x.id===p.locality_id);if(!l)return false;return (!province||l.province_name===province)&&(!locality||norm(l.locality_name).includes(locality));});
+ const localityById=new Map(data.localities.map(l=>[l.id,l]));
+ const codes=data.postal_codes.filter(p=>{const l=localityById.get(p.locality_id);return l&&(!province||l.province_name===province)&&(!locality||norm(l.locality_name).includes(locality));});
  const communities=data.communities.filter(c=>c.status==="active");
- const groups=new Map();for(const p of codes){const l=data.localities.find(x=>x.id===p.locality_id);if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[],communities:[]});groups.get(l.id).codes.push(p);}
- for(const community of communities){const l=data.localities.find(x=>x.id===community.locality_id);if(!l||(province&&l.province_name!==province)||(locality&&!l.locality_name.toLocaleLowerCase("es").includes(locality)))continue;if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[],communities:[]});groups.get(l.id).communities.push(community);}
+ const groups=new Map();
+ for(const p of codes){const l=localityById.get(p.locality_id);if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[],communities:[]});groups.get(l.id).codes.push(p);}
+ for(const community of communities){const l=localityById.get(community.locality_id);if(!l||(province&&l.province_name!==province)||(locality&&!norm(l.locality_name).includes(locality)))continue;if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[],communities:[]});groups.get(l.id).communities.push(community);}
  const rows=[...groups.values()].filter(g=>!q||norm([g.locality.locality_name,g.locality.province_name,...g.codes.flatMap(p=>[p.code,p.label]),...g.communities.map(c=>c.display_name)].join(" ")).includes(q)).sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name)||a.locality.locality_name.localeCompare(b.locality.locality_name));
- $("count").textContent=rows.length+" localidades · "+codes.length+" códigos";
- const shown=rows.slice(0,displayLimit);\n $("results").innerHTML=shown.length?shown.map(g=>{const cs=g.communities;return '<article class="item"><h3>'+esc(g.locality.locality_name)+'</h3><div class="muted">'+esc(g.locality.province_name)+(g.locality.department_name?' · '+esc(g.locality.department_name):'')+'</div><div style="margin-top:8px">'+g.codes.map(p=>'<span class="tag">'+esc(p.code_type==='legacy'?'Referencia 4 cifras':p.code_type==='CPA'?'CPA':'Código')+' '+esc(p.code)+' · '+esc(g.locality.locality_name)+'</span>').join("")+'</div>'+(g.codes.length?'':'<div class="muted">Código postal pendiente de validar</div>')+(cs.length?'<div style="margin-top:10px"><strong>Comunidad RACAM</strong><div>'+cs.map(c=>'<span class="tag">'+esc(c.display_name)+'</span>').join("")+'</div></div>':'')+'</article>'}).join(""):'<div class="empty">No encontramos coincidencias. Probá con otra localidad, provincia o código.</div>';
+ const codeCount=rows.reduce((n,g)=>n+g.codes.length,0);
+ $("count").textContent=rows.length+" localidades · "+codeCount+" códigos";
+ const shown=rows.slice(0,displayLimit);
+ $("results").innerHTML=shown.length?shown.map(g=>{const cs=g.communities;return '<article class="item"><h3>'+esc(g.locality.locality_name)+'</h3><div class="muted">'+esc(g.locality.province_name)+(g.locality.department_name?' · '+esc(g.locality.department_name):'')+'</div><div style="margin-top:8px">'+g.codes.map(p=>'<span class="tag">'+esc(p.code_type==='legacy'?'Referencia 4 cifras':p.code_type==='CPA'?'CPA':'Código')+' '+esc(p.code)+' · '+esc(g.locality.locality_name)+'</span>').join("")+'</div>'+(g.codes.length?'':'<div class="muted">Código postal pendiente de validar</div>')+(cs.length?'<div style="margin-top:10px"><strong>Comunidad RACAM</strong><div>'+cs.map(c=>'<span class="tag">'+esc(c.display_name)+'</span>').join("")+'</div></div>':'')+'</article>'}).join(""):'<div class="empty">No encontramos coincidencias. Probá con otra localidad, provincia o código.</div>';
+ $("moreResults").style.display=rows.length>shown.length?"block":"none";
+ $("moreResults").textContent="Mostrar más resultados ("+shown.length+" de "+rows.length+")";
 }
 async function init(){try{const r=await fetch(API,{headers:{apikey:SUPABASE_KEY}});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo cargar el directorio.");data=d;const provinces=[...new Set(d.localities.map(x=>x.province_name))].sort((a,b)=>a.localeCompare(b));$("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(p=>'<option>'+esc(p)+'</option>').join("");render();}catch(e){$("results").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="No disponible";}}
 ["q","province","locality"].forEach(id=>$(id).addEventListener(id==="province"?"change":"input",()=>render(true)));$("moreResults").addEventListener("click",()=>{displayLimit+=100;render(false)});init();
