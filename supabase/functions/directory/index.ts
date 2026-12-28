@@ -74,7 +74,7 @@ Deno.serve(async(req:Request)=>{
    const [l,c,p]=await Promise.all([
     dbAll("racam_localities?select=id,locality_name,department_name,province_name&order=province_name.asc,locality_name.asc"),
     dbAll("racam_communities?select=id,locality_id,display_name,slug,status,is_existing_community,public_description,cover_image_url,brand_settings,public_fields&order=display_name.asc"+(admin?"":"&status=eq.active")),
-    dbAll("racam_postal_codes?select=id,locality_id,code,code_type,label,status,source,notes,replaced_by&order=code.asc"+(admin?"":"&status=eq.active"))
+    dbAll("racam_postal_codes?select=id,locality_id,code,code_type,label,status"+(admin?",source,notes,replaced_by":"")+"&order=code.asc"+(admin?"":"&status=eq.active"))
    ]);
    if(!l.ok||!c.ok||!p.ok)return reply({error:"No se pudo cargar el directorio."},503,origin);
    let admin_transfers:unknown[]=[];
