@@ -17,17 +17,32 @@ async function dbAll(path:string){
  }
  return new Response(JSON.stringify(all),{status:200,headers:{"Content-Type":"application/json"}});
 }
-async function actor(req:Request){
- const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
- if(!token)throw new Response(JSON.stringify({error:"Iniciá sesión para administrar el directorio."}),{status:401});
+async function sessionUser(req:Request){
+ const token=(req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+ if(!token)throw new Response(JSON.stringify({error:"Iniciá sesión para continuar."}),{status:401});
  const r=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+token}});
  if(!r.ok)throw new Response(JSON.stringify({error:"La sesión no es válida."}),{status:401});
  const u=await r.json();
+ return {id:u.id,email:u.email||null};
+}
+async function actor(req:Request){
+ const u=await sessionUser(req);
  const q=await db("racam_national_admins?select=role&user_id=eq."+encodeURIComponent(u.id)+"&active=eq.true&limit=1");
  if(!q.ok)throw new Error("No se pudo verificar el rol nacional.");
  const rows=await q.json();
  if(!rows.length)throw new Response(JSON.stringify({error:"Tu cuenta no tiene permisos de administración nacional."}),{status:403});
- return {id:u.id,role:rows[0].role};
+ return {id:u.id,role:rows[0].role,email:u.email};
+}
+async function findUserByEmail(email:string){
+ for(let page=1;page<=20;page++){
+  const r=await fetch(URL+"/auth/v1/admin/users?page="+page+"&per_page=1000",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+  if(!r.ok)throw new Error("No se pudo consultar la cuenta destinataria.");
+  const data=await r.json(),users=Array.isArray(data.users)?data.users:[];
+  const found=users.find((u:Record<string,unknown>)=>String(u.email||"").toLowerCase()===email);
+  if(found)return {id:found.id,email:found.email};
+  if(users.length<1000)break;
+ }
+ return null;
 }
 const safe=(v:unknown,n:number)=>typeof v==="string"?v.trim().slice(0,n):"";
 const uuid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -41,20 +56,56 @@ Deno.serve(async(req:Request)=>{
  if(!origin||!ORIGINS.has(origin))return reply({error:"Origen no autorizado."},403,origin);
  try{
   if(req.method==="GET"){
-   let admin=null;
+   let user=null,admin=null;
    const token=req.headers.get("authorization");
-   if(token){try{admin=await actor(req)}catch(e){if(e instanceof Response&&e.status!==403&&e.status!==401)throw e;}}
+   if(token){
+    try{
+     user=await sessionUser(req);
+     const roleQ=await db("racam_national_admins?select=role&user_id=eq."+encodeURIComponent(user.id)+"&active=eq.true&limit=1");
+     if(!roleQ.ok)throw new Error("No se pudo verificar el rol nacional.");
+     const roles=await roleQ.json();if(roles.length)admin={id:user.id,role:roles[0].role};
+    }catch(e){if(e instanceof Response&&e.status===401){user=null;}else throw e;}
+   }
    const [l,c,p]=await Promise.all([
     dbAll("racam_localities?select=id,locality_name,department_name,province_name&order=province_name.asc,locality_name.asc"),
     dbAll("racam_communities?select=id,locality_id,display_name,slug,status,is_existing_community,public_description,cover_image_url,brand_settings,public_fields&order=display_name.asc"+(admin?"":"&status=eq.active")),
     dbAll("racam_postal_codes?select=id,locality_id,code,code_type,label,status,source,notes,replaced_by&order=code.asc"+(admin?"":"&status=eq.active"))
    ]);
    if(!l.ok||!c.ok||!p.ok)return reply({error:"No se pudo cargar el directorio."},503,origin);
-   return reply({localities:await l.json(),communities:await c.json(),postal_codes:await p.json(),is_national_admin:!!admin},200,origin);
+   let admin_transfers:unknown[]=[];
+   let my_transfers:unknown[]=[];
+   if(admin){
+    const t=await dbAll("racam_admin_transfers?select=id,scope_type,community_id,from_user_id,to_user_id,requested_by,status,reason,created_at,completed_at&scope_type=eq.community&order=created_at.desc");
+    if(!t.ok)return reply({error:"No se pudieron consultar las transferencias."},503,origin);
+    admin_transfers=await t.json();
+   }else if(user){
+    const t=await dbAll("racam_admin_transfers?select=id,scope_type,community_id,status,reason,created_at&scope_type=eq.community&to_user_id=eq."+encodeURIComponent(user.id)+"&status=eq.pending&order=created_at.desc");
+    if(!t.ok)return reply({error:"No se pudieron consultar tus solicitudes."},503,origin);
+    my_transfers=await t.json();
+   }
+   return reply({localities:await l.json(),communities:await c.json(),postal_codes:await p.json(),is_national_admin:!!admin,admin_transfers,my_transfers},200,origin);
+  }
+  const body=req.method==="POST"?await req.json():null;
+  if(req.method==="POST"&&(body?.action==="accept_transfer"||body?.action==="reject_transfer")){
+   const user=await sessionUser(req),id=safe(body.transfer_id,36);
+   if(!uuid(id))return reply({error:"Solicitud de transferencia no válida."},400,origin);
+   const done=await db("rpc/racam_complete_community_admin_transfer",{method:"POST",body:JSON.stringify({p_transfer_id:id,p_actor_id:user.id,p_accept:body.action==="accept_transfer"})});
+   if(!done.ok)return reply({error:"No se pudo resolver la solicitud. Verificá que siga pendiente y corresponda a tu cuenta."},400,origin);
+   return reply({transfer:await done.json()},200,origin);
   }
   const who=await actor(req);
   if(req.method==="POST"){
-   const b=await req.json();
+   const b=body;
+   if(b.action==="request_community_transfer"){
+    const community_id=safe(b.community_id,36),email=safe(b.to_email,254).toLowerCase(),reason=safe(b.reason,1000);
+    if(!uuid(community_id)||!email.includes("@"))return reply({error:"Elegí una comunidad e ingresá el correo de una cuenta válida."},400,origin);
+    const target=await findUserByEmail(email);
+    if(!target)return reply({error:"No encontramos esa cuenta. El destinatario debe registrarse primero en RACAM."},404,origin);
+    if(target.id===who.id)return reply({error:"No podés transferir la administración a tu propia cuenta."},400,origin);
+    const created=await db("rpc/racam_request_community_admin_transfer",{method:"POST",body:JSON.stringify({p_community_id:community_id,p_to_user_id:target.id,p_requested_by:who.id,p_reason:reason})});
+    if(!created.ok)return reply({error:"No se pudo crear la solicitud de transferencia. Revisá si ya existe una pendiente."},400,origin);
+    return reply({transfer:await created.json(),recipient_email:target.email},201,origin);
+   }
    if(b.action==="create_locality"){
     const locality_name=safe(b.locality_name,120),province_name=safe(b.province_name,100),department_name=safe(b.department_name,100);
     if(!locality_name||!province_name)return reply({error:"Completá el nombre de la localidad y la provincia."},400,origin);
