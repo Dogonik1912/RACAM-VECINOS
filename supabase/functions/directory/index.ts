@@ -33,6 +33,11 @@ async function actor(req:Request){
  if(!rows.length)throw new Response(JSON.stringify({error:"Tu cuenta no tiene permisos de administración nacional."}),{status:403});
  return {id:u.id,role:rows[0].role,email:u.email};
 }
+async function userEmailById(id:string){
+ const r=await fetch(URL+"/auth/v1/admin/users/"+encodeURIComponent(id),{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+ if(!r.ok)return null;
+ const u=await r.json();return u.email||null;
+}
 async function findUserByEmail(email:string){
  for(let page=1;page<=20;page++){
   const r=await fetch(URL+"/auth/v1/admin/users?page="+page+"&per_page=1000",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
@@ -77,7 +82,8 @@ Deno.serve(async(req:Request)=>{
    if(admin){
     const t=await dbAll("racam_admin_transfers?select=id,scope_type,community_id,from_user_id,to_user_id,requested_by,status,reason,created_at,completed_at&scope_type=eq.community&order=created_at.desc");
     if(!t.ok)return reply({error:"No se pudieron consultar las transferencias."},503,origin);
-    admin_transfers=await t.json();
+    const transferRows=await t.json();
+    admin_transfers=await Promise.all(transferRows.map(async (tr:Record<string,unknown>)=>({...tr,to_email:await userEmailById(String(tr.to_user_id||""))})));
    }else if(user){
     const t=await dbAll("racam_admin_transfers?select=id,scope_type,community_id,status,reason,created_at&scope_type=eq.community&to_user_id=eq."+encodeURIComponent(user.id)+"&status=eq.pending&order=created_at.desc");
     if(!t.ok)return reply({error:"No se pudieron consultar tus solicitudes."},503,origin);
