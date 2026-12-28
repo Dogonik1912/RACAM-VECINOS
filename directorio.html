@@ -16,7 +16,8 @@ const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
 const API=SUPABASE_URL+"/functions/v1/directory";
 let data={localities:[],communities:[],postal_codes:[]};let displayLimit=100;
 const $=id=>document.getElementById(id);
-const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");\nconst esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function render(reset=true){
  if(reset)displayLimit=100;
  const q=norm($("q").value.trim()),province=$("province").value,locality=norm($("locality").value.trim());
