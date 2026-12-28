@@ -6,15 +6,57 @@
 .argentina-flag-wrap{width:min(920px,96vw);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff}
 .argentina-flag-video{display:block;width:100%;max-height:300px;object-fit:contain;background:#fff}
 header{background:#fff}
-header img{width:240px;height:116px;max-width:72%;object-fit:contain;margin:0 auto}\n.brand-subtitle{font-size:clamp(13px,2.2vw,18px);font-weight:800;letter-spacing:.12em;color:#174766;margin-top:8px}
+header img{width:240px;height:116px;max-width:72%;object-fit:contain;margin:0 auto}
+.brand-subtitle{font-size:clamp(13px,2.2vw,18px);font-weight:800;letter-spacing:.12em;color:#174766;margin-top:8px}
 
-.directory-disclosure{width:100%}.directory-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;list-style:none}.directory-summary::-webkit-details-marker{display:none}.directory-summary h2{margin:0}.disclosure-indicator{margin-left:auto;font-size:24px;font-weight:800;color:#176f9e;transition:transform .18s ease}.directory-disclosure[open] .disclosure-indicator{transform:rotate(180deg)}.directory-summary:focus-visible{outline:2px solid var(--sky-deep);outline-offset:5px;border-radius:6px}</style></head><body>
+.directory-disclosure{width:100%}.directory-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;list-style:none}.directory-summary::-webkit-details-marker{display:none}.directory-summary h2{margin:0}.disclosure-indicator{margin-left:auto;font-size:24px;font-weight:800;color:#176f9e;transition:transform .18s ease}.directory-disclosure[open] .disclosure-indicator{transform:rotate(180deg)}.directory-summary:focus-visible{outline:2px solid var(--sky-deep);outline-offset:5px;border-radius:6px}
+/* Presentación institucional RACAM */
+.intro-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center;background:linear-gradient(125deg,#fff 0%,#edf9ff 100%);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,34px);margin-bottom:18px;box-shadow:0 8px 24px #1d638018}
+.intro-hero h2{font-size:clamp(25px,4vw,38px);line-height:1.12;margin:0 0 12px;color:#0c4165}
+.intro-hero p{margin:0;color:#42627a;font-size:17px}
+.intro-hero img{width:100%;height:245px;object-fit:cover;border-radius:16px;box-shadow:0 8px 22px #17324b25}
+.eyebrow{font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#268bbd;margin-bottom:8px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.info-card{background:#f4fbff;border:1px solid #c6e5f3;border-radius:15px;padding:19px}
+.info-card .symbol{font-size:27px;margin-bottom:8px}
+.info-card h3{margin:0 0 7px;color:#12496d}
+.info-card p{margin:0;color:#58738a}
+.gallery-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+.gallery-card{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#fff}
+.gallery-card img{display:block;width:100%;height:220px;object-fit:cover}
+.gallery-card div{padding:13px 15px}
+.gallery-card h3{font-size:17px;margin:0 0 4px}
+.gallery-card p{font-size:13px;color:var(--muted);margin:0}
+.photo-note{font-size:12px;color:var(--muted);margin-top:12px}
+.section-lead{margin-top:-5px;color:var(--muted)}
+@media(max-width:680px){.intro-hero{grid-template-columns:1fr}.intro-hero img{height:190px}.info-grid{grid-template-columns:1fr}.gallery-grid{grid-template-columns:1fr}.gallery-card img{height:205px}}
+</style></head><body>
 <header><div class="argentina-flag-wrap"><video class="argentina-flag-video" autoplay muted loop playsinline preload="metadata" aria-label="Bandera argentina animada ondeando con el Sol de Mayo"><source src="https://www.pexels.com/video/9056881/download/" type="video/mp4"></video></div><img src="/assets/racam-logo.png" alt="RACAM"><h1>RACAM ARGENTINA</h1><div class="brand-subtitle">DIRECTORIO NACIONAL DE COMUNIDADES</div></header>
 <main>
+
+<section class="intro-hero">
+ <div><div class="eyebrow">Una red, muchas comunidades</div><h2>Conectamos a las personas con su comunidad.</h2><p>RACAM ARGENTINA es un proyecto de red vecinal que busca acercar información local, facilitar el acceso a las comunidades adheridas y dar visibilidad a la vida de cada localidad, desde un espacio digital común.</p></div>
+ <img src="https://www.argentina.gob.ar/sites/default/files/3451245345tigre.jpg" alt="Vecinos reunidos en una biblioteca popular argentina" loading="lazy">
+</section>
+<section class="panel"><div class="eyebrow">Nuestra identidad</div><h2>Quiénes somos</h2><p>Somos un proyecto orientado a fortalecer los vínculos entre vecinos, instituciones y comunidades. Queremos que cada localidad tenga un lugar para organizar y compartir su información, sin perder su identidad ni su autonomía.</p><p class="muted">RACAM se encuentra en desarrollo y crece por etapas, junto con las comunidades que se incorporan a la red.</p></section>
+<section class="panel"><div class="eyebrow">Nuestro trabajo</div><h2>Qué hacemos</h2><div class="info-grid">
+ <article class="info-card"><div class="symbol">📍</div><h3>Directorio nacional</h3><p>Organizamos localidades y códigos postales para ayudar a encontrar la comunidad correspondiente.</p></article>
+ <article class="info-card"><div class="symbol">🤝</div><h3>Comunidades conectadas</h3><p>Buscamos facilitar el acceso a las comunidades adheridas desde una red compartida.</p></article>
+ <article class="info-card"><div class="symbol">🏡</div><h3>Identidad local</h3><p>Cada localidad conserva su espacio de gestión y puede difundir información de interés para sus vecinos.</p></article>
+</div></section>
+<section class="panel"><div class="eyebrow">Una red pensada para crecer</div><h2>Cómo funciona RACAM</h2><div class="info-grid">
+ <article class="info-card"><h3>1. Una cuenta</h3><p>La propuesta es que cada persona se registre una sola vez y pueda participar en las localidades adheridas.</p></article>
+ <article class="info-card"><h3>2. Elegís la localidad</h3><p>Desde el directorio podés buscar por nombre de localidad o código postal.</p></article>
+ <article class="info-card"><h3>3. Gestión local</h3><p>Cada comunidad administra su propio espacio y la información privada de sus vecinos.</p></article>
+</div></section>
+<section class="panel"><div class="eyebrow">La fuerza está en la gente</div><h2>Comunidades en movimiento</h2><p class="section-lead">La participación, el encuentro y la identidad local son parte de lo que queremos impulsar.</p><div class="gallery-grid">
+ <article class="gallery-card"><img src="https://chaco.gov.ar/uploads/files/whatsapp-image-2024-09-11-at-11-07-44-am-66e1d8732f125451158015.jpeg" alt="Encuentro de vecinos en una comunidad argentina" loading="lazy"><div><h3>El valor de encontrarnos</h3><p>Los espacios de diálogo ayudan a compartir ideas y necesidades.</p></div></article>
+ <article class="gallery-card"><img src="https://www.argentina.gob.ar/sites/default/files/2021/07/whatsapp_image_2021-07-16_at_14.58.08.jpeg" alt="Vecinos reunidos en un espacio comunitario" loading="lazy"><div><h3>Construir entre todos</h3><p>La participación vecinal fortalece los proyectos de cada localidad.</p></div></article>
+</div><p class="photo-note">Imágenes ilustrativas de experiencias comunitarias publicadas por organismos y medios argentinos; no son fotografías propias de RACAM.</p></section>
+
 <section class="panel"><h2>Encontrá tu comunidad</h2>
 <div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<input id="locality" type="search" placeholder="Filtrar por localidad"></label></div></section>
 <section class="panel"><details class="directory-disclosure"><summary class="directory-summary"><h2>Comunidades y códigos postales</h2><span class="muted" id="count">Cargando…</span><span class="disclosure-indicator" aria-hidden="true">⌄</span></summary><div id="results" class="list" style="margin-top:14px"><div class="empty">Cargando directorio…</div></div><button id="moreResults" type="button" style="display:none;margin:16px auto 0;padding:11px 18px;border:1px solid #3b6082;border-radius:10px;background:#173b5b;color:white;font:inherit;cursor:pointer">Mostrar más resultados</button></details></section>
-<a class="back" href="/">← Volver a RACAM VECINOS</a>
 </main>
 <script>
 const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
