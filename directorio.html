@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b36"><title>Directorio Nacional | RACAM Argentina</title>
+<style>
+:root{color-scheme:dark;--line:#294d70;--text:#f4f8fd;--muted:#b8c9da;--cyan:#63c7e4}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17436e 0,#071b36 48%,#041225 100%);font:16px/1.5 system-ui,sans-serif;color:var(--text);min-height:100vh}header{text-align:center;padding:24px 16px;border-bottom:1px solid var(--line);background:#06182dcc}header img{height:94px;max-width:60%;object-fit:contain}h1{margin:8px 0 0;font-size:clamp(24px,5vw,36px)}main{width:min(1000px,calc(100% - 28px));margin:24px auto 60px}.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102e4e,#0a2039);padding:clamp(17px,3vw,26px);margin-bottom:17px}.muted{color:var(--muted)}.search{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}label{display:block;font-weight:650;font-size:14px}input,select{width:100%;margin-top:6px;padding:12px;border:1px solid #3b6082;border-radius:10px;background:#071a30;color:white;font:inherit;min-height:46px}.list{display:grid;gap:12px}.item{border:1px solid #315979;border-radius:13px;padding:16px;background:#0b2340}.item h3{margin:0 0 3px}.tag{display:inline-block;border-radius:30px;background:#284968;padding:3px 9px;font-size:12px;margin:4px 4px 4px 0}.empty{padding:24px;text-align:center;color:var(--muted)}a{color:#83d9ed}.back{display:inline-block;margin-top:14px;color:#9edff0;text-decoration:none}@media(max-width:620px){.search{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head><body>
+<header><img src="/assets/racam-logo.png" alt="RACAM"><h1>Directorio Nacional RACAM</h1><div class="muted">Comunidades adheridas · Argentina</div></header>
+<main>
+<section class="panel"><h2>Encontrá tu comunidad</h2><p class="muted">Buscá por código postal, localidad o provincia. Cada código figura asociado al nombre de su localidad.</p>
+<div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<input id="locality" type="search" placeholder="Filtrar por localidad"></label></div></section>
+<section class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Comunidades y códigos postales</h2><span class="muted" id="count">Cargando…</span></div><div id="results" class="list" style="margin-top:14px"><div class="empty">Cargando directorio…</div></div></section>
+<a class="back" href="/">← Volver a RACAM VECINOS</a>
+</main>
+<script>
+const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
+const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
+const API=SUPABASE_URL+"/functions/v1/directory";
+let data={localities:[],communities:[],postal_codes:[]};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ const q=$("q").value.trim().toLocaleLowerCase("es"),province=$("province").value,locality=$("locality").value.trim().toLocaleLowerCase("es");
+ const codes=data.postal_codes.filter(p=>{const l=data.localities.find(x=>x.id===p.locality_id);if(!l)return false;return (!province||l.province_name===province)&&(!locality||l.locality_name.toLocaleLowerCase("es").includes(locality))&&(!q||[p.code,p.label,l.locality_name,l.province_name].join(" ").toLocaleLowerCase("es").includes(q));});
+ const groups=new Map();for(const p of codes){const l=data.localities.find(x=>x.id===p.locality_id);if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[]});groups.get(l.id).codes.push(p);}
+ const communities=data.communities.filter(c=>c.status==="active");
+ const rows=[...groups.values()].sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name)||a.locality.locality_name.localeCompare(b.locality.locality_name));
+ $("count").textContent=rows.length+" localidades · "+codes.length+" códigos";
+ $("results").innerHTML=rows.length?rows.map(g=>{const cs=communities.filter(c=>c.locality_id===g.locality.id);return '<article class="item"><h3>'+esc(g.locality.locality_name)+'</h3><div class="muted">'+esc(g.locality.province_name)+(g.locality.department_name?' · '+esc(g.locality.department_name):'')+'</div><div style="margin-top:8px">'+g.codes.map(p=>'<span class="tag">'+esc(p.code)+' · '+esc(p.label)+'</span>').join("")+'</div>'+(cs.length?'<div style="margin-top:10px"><strong>Comunidad RACAM</strong><div>'+cs.map(c=>'<span class="tag">'+esc(c.display_name)+'</span>').join("")+'</div></div>':'')+'</article>'}).join(""):'<div class="empty">No encontramos coincidencias. Probá con otra localidad, provincia o código.</div>';
+}
+async function init(){try{const r=await fetch(API,{headers:{apikey:SUPABASE_KEY}});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo cargar el directorio.");data=d;const provinces=[...new Set(d.localities.map(x=>x.province_name))].sort((a,b)=>a.localeCompare(b));$("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(p=>'<option>'+esc(p)+'</option>').join("");render();}catch(e){$("results").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="No disponible";}}
+["q","province","locality"].forEach(id=>$(id).addEventListener(id==="province"?"change":"input",render));init();
+</script></body></html>
