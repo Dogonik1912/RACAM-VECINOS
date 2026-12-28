@@ -8,12 +8,12 @@
 header{background:#fff}
 header img{width:240px;height:116px;max-width:72%;object-fit:contain;margin:0 auto}\n.brand-subtitle{font-size:clamp(13px,2.2vw,18px);font-weight:800;letter-spacing:.12em;color:#174766;margin-top:8px}
 
-</style></head><body>
+.directory-disclosure{width:100%}.directory-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;list-style:none}.directory-summary::-webkit-details-marker{display:none}.directory-summary h2{margin:0}.disclosure-indicator{margin-left:auto;font-size:24px;font-weight:800;color:#176f9e;transition:transform .18s ease}.directory-disclosure[open] .disclosure-indicator{transform:rotate(180deg)}.directory-summary:focus-visible{outline:2px solid var(--sky-deep);outline-offset:5px;border-radius:6px}</style></head><body>
 <header><div class="argentina-flag-wrap"><video class="argentina-flag-video" autoplay muted loop playsinline preload="metadata" aria-label="Bandera argentina animada ondeando con el Sol de Mayo"><source src="https://www.pexels.com/video/9056881/download/" type="video/mp4"></video></div><img src="/assets/racam-logo.png" alt="RACAM"><h1>RACAM ARGENTINA</h1><div class="brand-subtitle">DIRECTORIO NACIONAL DE COMUNIDADES</div></header>
 <main>
 <section class="panel"><h2>Encontrá tu comunidad</h2>
 <div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<input id="locality" type="search" placeholder="Filtrar por localidad"></label></div></section>
-<section class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Comunidades y códigos postales</h2><span class="muted" id="count">Cargando…</span></div><div id="results" class="list" style="margin-top:14px"><div class="empty">Cargando directorio…</div></div><button id="moreResults" type="button" style="display:none;margin:16px auto 0;padding:11px 18px;border:1px solid #3b6082;border-radius:10px;background:#173b5b;color:white;font:inherit;cursor:pointer">Mostrar más resultados</button></section>
+<section class="panel"><details class="directory-disclosure"><summary class="directory-summary"><h2>Comunidades y códigos postales</h2><span class="muted" id="count">Cargando…</span><span class="disclosure-indicator" aria-hidden="true">⌄</span></summary><div id="results" class="list" style="margin-top:14px"><div class="empty">Cargando directorio…</div></div><button id="moreResults" type="button" style="display:none;margin:16px auto 0;padding:11px 18px;border:1px solid #3b6082;border-radius:10px;background:#173b5b;color:white;font:inherit;cursor:pointer">Mostrar más resultados</button></details></section>
 <a class="back" href="/">← Volver a RACAM VECINOS</a>
 </main>
 <script>
