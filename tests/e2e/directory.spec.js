@@ -92,7 +92,10 @@ test("la vista móvil no genera desbordamiento horizontal", async ({ page }) => 
 
 test("el directorio real conserva el código 4137 y el acceso comunitario", async ({ request }) => {
   const response = await request.get("https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/directory", {
-    headers: { apikey: "sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq" },
+    headers: {
+      apikey: "sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq",
+      Origin: "https://racam-argentina.vercel.app",
+    },
     timeout: 30000,
   });
   expect(response.ok()).toBeTruthy();
