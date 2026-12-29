@@ -57,6 +57,7 @@ const checks = [
   ["El acceso nacional exige correo y contraseña", /id="email" type="email"[^>]*required/.test(nationalAdmin) && /id="password" type="password"[^>]*required/.test(nationalAdmin)],
   ["El formulario nacional permite enviar inicio de sesión con Enter", /id="loginForm"/.test(nationalAdmin) && /loginForm"\)\.addEventListener\("submit"/.test(nationalAdmin)],
   ["El panel comunitario conserva acceso por enlace mágico y correo obligatorio", /signInWithOtp/.test(communityAdmin) && /id="email" type="email"[^>]*required/.test(communityAdmin)],
+  ["El panel comunitario no enlaza al administrador del directorio nacional", !/directorio-admin\.html/.test(communityAdmin) && /exclusivamente desde RACAM Argentina/.test(communityAdmin)],
   ["El panel nacional no concede permisos al registrarse y valida roles en backend", /registro no concede permisos administrativos automáticamente/.test(nationalAdmin) && /racam_national_admins/.test(readFileSync(new URL("../supabase/functions/national-cms/index.ts", import.meta.url), "utf8"))],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
 ];
