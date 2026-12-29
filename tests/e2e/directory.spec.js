@@ -1,0 +1,18 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+const fixture={localities:[
+{id:"tafi-4137",locality_name:"Tafí del Valle",province_name:"Tucumán",department_name:"Tafí del Valle"},
+{id:"san-miguel",locality_name:"San Miguel de Tucumán",province_name:"Tucumán",department_name:"Capital"},
+{id:"cordoba-cap",locality_name:"Córdoba",province_name:"Córdoba",department_name:"Capital"}],
+communities:[{id:"community-tafi",locality_id:"tafi-4137",display_name:"Tafí del Valle",status:"active",public_fields:{app_url:"https://community.example.test/tafi"}}],
+postal_codes:[
+{id:"postal-tafi",locality_id:"tafi-4137",code:"4137",label:"Tafí del Valle",status:"active"},
+{id:"postal-san-miguel",locality_id:"san-miguel",code:"4000",label:"San Miguel de Tucumán",status:"active"},
+{id:"postal-cordoba",locality_id:"cordoba-cap",code:"5000",label:"Córdoba",status:"active"}]};
+test.beforeEach(async({page})=>{await page.route("**/functions/v1/directory",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(fixture)}));await page.goto("/directorio.html");await expect(page.locator("#province option")).toHaveCount(3);});
+test("selectores y filtro por provincia",async({page})=>{await expect(page.locator("#locality")).toBeDisabled();await page.locator("#province").selectOption("Tucumán");await expect(page.locator("#locality")).toBeEnabled();await expect(page.locator("#locality option")).toHaveText(["Todas las localidades","San Miguel de Tucumán","Tafí del Valle"]);});
+test("busca código 4137 y ofrece acceso a la comunidad",async({page})=>{await page.locator("#q").fill("4137");await page.locator("#searchButton").click();await expect(page.locator("#results")).toContainText("Tafí del Valle");await expect(page.locator("#results .tag")).toContainText("4137");await expect(page.locator(".community-entry-link")).toHaveAttribute("href","https://community.example.test/tafi");});
+test("busca por nombre al pulsar Enter",async({page})=>{await page.locator("#q").fill("tafi del valle");await page.locator("#q").press("Enter");await expect(page.locator("#results")).toContainText("Tafí del Valle");});
+test("normaliza acentos y muestra estado vacío",async({page})=>{await page.locator("#q").fill("Cordoba");await expect(page.locator("#results")).toContainText("Córdoba");await page.locator("#q").fill("localidad inexistente");await expect(page.locator("#results")).toContainText("No encontramos coincidencias");});
+test("conserva la cinta argentina durante la búsqueda",async({page})=>{const ribbon=page.locator(".argentina-ribbon");await expect(ribbon).toBeVisible();await expect(ribbon).toHaveAttribute("aria-label",/bandera argentina/i);const before=await ribbon.evaluate(el=>getComputedStyle(el).backgroundImage);await page.locator("#q").fill("4137");await page.locator("#searchButton").click();expect(await ribbon.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(before);});
+test("auditoría básica de accesibilidad axe",async({page})=>{const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();expect(results.violations).toEqual([]);});
