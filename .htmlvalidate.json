@@ -4,6 +4,6 @@
     "html-validate:document"
   ],
   "rules": {
-    "no-duplicate-id": "error"
+    "no-dup-id": "error"
   }
 }
