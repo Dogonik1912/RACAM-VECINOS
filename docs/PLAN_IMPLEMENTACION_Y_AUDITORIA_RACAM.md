@@ -105,8 +105,9 @@ Proyecto activo: `xmkztxreosmcaffrikfd`.
 6. **Enlaces externos:** los enlaces de Instagram y LinkedIn del portal nacional están actualmente configurados para navegar en la misma pestaña. Las pruebas existentes validan enlaces del directorio raíz, no el comportamiento integral del portal nacional ni la capa blanca/botón Cerrar reportados. Añadir pruebas reales de navegación, retorno y ausencia de overlays bloqueantes.
 7. **SSO y dominios:** no desactivar SSO ni modificar ajustes de Vercel durante esta preparación. Antes de dominios propios, revisar la política de protección, DNS, callbacks y allowlists de Auth con pruebas específicas; no considerar resuelto hasta comprobar el flujo real.
 8. **Google Play:** faltan preparación Android nativa/PWA completa, iconos y manifiestos verificados, política legal final, Data Safety, eliminación de cuenta y pruebas móviles reales. No afirmar que está listo para publicación.
+9. **Límite de builds:** el bloqueo/límite `build-rate-limit` quedó pendiente de diagnóstico. No tocar Vercel durante esta preparación; resolverlo por separado cuando se autorice revisar esa plataforma.
 9. **Pruebas del directorio:** conservar la comprobación real del código 4137 y la entrada a Tafí del Valle. El portal nacional debe seguir siendo el directorio, nunca la portada local.
-10. **Documentación legal y privacidad:** completar responsable, finalidades, retención, derechos, consentimiento versionado y tratamiento/transferencia internacional antes de habilitar registros públicos.
+11. **Documentación legal y privacidad:** completar responsable, finalidades, retención, derechos, consentimiento versionado y tratamiento/transferencia internacional antes de habilitar registros públicos.
 
 ## 5. Estrategia de implementación
 
