@@ -160,3 +160,24 @@ No desplegar hasta que:
 ## 7. Criterio de finalización
 
 El trabajo se considera preparado cuando el código, migraciones versionadas, pruebas y documentación estén completos y auditados en `main`, con resultados reproducibles. Se considera desplegado únicamente después de una autorización separada y de verificar el entorno productivo tras la publicación.
+
+
+## 8. Avance de implementación — 29 de diciembre de 2026
+
+Se incorporó una primera base de datos versionada y aislada, sin aplicarla a ningún proyecto:
+
+- `supabase/templates/national/001_schema.sql`: esquema nacional para identidad mínima, correo verificado, hash del código individual, directorio técnico de comunidades y auditoría de solo inserción.
+- `supabase/templates/community/001_schema.sql`: plantilla de un proyecto por comunidad para vínculo de identidad opaca, formularios versionados, solicitudes y consentimientos locales, roles comunitarios, CMS, medios y auditoría.
+- `supabase/contracts/identity-assertion.v1.json`: contrato de aserción ES256, con audiencia comunitaria exacta, propósito limitado, identificador de un solo uso y duración máxima de 120 segundos; excluye correo, DNI, teléfono, domicilio, respuestas y permisos comunitarios.
+- `scripts/check-identity-architecture.mjs`: controles estáticos de aislamiento, RLS, denegación directa, auditoría y contrato.
+- `package.json`: incorpora la verificación de arquitectura al control estático ejecutado por CI.
+
+Los SQL están bajo `supabase/templates/`, fuera de `supabase/migrations/`, para impedir que el pipeline heredado los aplique por accidente. Las tablas quedan con RLS y sin políticas de acceso directo de clientes; la auditoría se restringe a inserción/lectura del backend.
+
+**Validación observada:** el trabajo estático del workflow GitHub Actions `52563025499` terminó correctamente, incluyendo el nuevo control de arquitectura. El trabajo de navegador/accesibilidad seguía en ejecución al momento de actualizar este documento. No se considera aprobado hasta que el workflow completo termine.
+
+**No implementado todavía:** emisión y verificación real de aserciones, intercambio nacional-comunitario, verificación de correo nacional, alta de solicitudes desde UI, aprobaciones, RBAC operativo, CMS funcional, aprovisionamiento automatizado y pruebas de aislamiento entre dos proyectos reales.
+
+**Dependencia de infraestructura:** el proyecto Supabase actual está identificado como RACAM VECINOS y no debe convertirse sin más en el proyecto nacional. Antes de conectar el portal, debe definirse/provisionarse el proyecto Supabase nacional independiente y resolver el límite/costo de proyectos activos de la organización. No pausar ni eliminar el proyecto `UNO`, no cambiar el plan y no crear proyectos sin autorización específica.
+
+Estos archivos son plantillas de diseño e implementación; no son migraciones aplicadas ni autorizan operaciones productivas.
