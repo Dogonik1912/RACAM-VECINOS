@@ -23,3 +23,20 @@ test("la vista móvil no genera desbordamiento horizontal",async({page})=>{
  const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });
+
+for (const [label, url] of [
+ ["publicación en LinkedIn", "https://es.linkedin.com/"],
+ ["Instagram", "https://www.instagram.com/"],
+]) {
+ test(`el enlace a ${label} navega en la misma pestaña y permite volver`, async ({ page }) => {
+  await page.route(url + "**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Destino externo de prueba</title>" }));
+  const link = page.getByRole("link", { name: label });
+  await expect(link).toBeVisible();
+  await expect(link).not.toHaveAttribute("target", "_blank");
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(new URL(url).hostname.replaceAll(".", "\\\\.")));
+  await expect(page).toHaveTitle("Destino externo de prueba");
+  await page.goBack();
+  await expect(page).toHaveURL(/directorio\\.html$/);
+ });
+}
