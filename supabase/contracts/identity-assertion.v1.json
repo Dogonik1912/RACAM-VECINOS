@@ -1,0 +1,29 @@
+{
+  "contractVersion": 1,
+  "identityIssuer": "RACAM Argentina",
+  "communityAudience": "exact-community-slug",
+  "assertion": {
+    "algorithm": "ES256",
+    "requiredClaims": ["iss", "sub", "aud", "iat", "exp", "jti", "purpose"],
+    "maximumLifetimeSeconds": 120,
+    "singleUse": true,
+    "purpose": "community-membership-request"
+  },
+  "prohibitedClaims": [
+    "email",
+    "full_name",
+    "dni",
+    "phone",
+    "address",
+    "community_form_answers",
+    "community_membership_status",
+    "community_roles"
+  ],
+  "rules": [
+    "A national code is never a bearer credential for a community database.",
+    "The national backend exchanges a verified identity for a short-lived assertion.",
+    "Every assertion is bound to exactly one community audience and one purpose.",
+    "A community consumes each jti atomically and rejects replay.",
+    "A community approval grants permissions only in that community project."
+  ]
+}
