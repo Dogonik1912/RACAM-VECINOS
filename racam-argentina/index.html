@@ -85,7 +85,7 @@ function openPublication(url,title){
  publicationTitle.textContent=title;
  publicationContent.replaceChildren();
  if(url.includes("linkedin.com/feed/update/")){
-  const activity=url.match(/urn:li:activity:(\\d+)/)?.[1];
+  const activity=url.match(/urn:li:activity:([0-9]+)/)?.[1];
   if(activity){
    const frame=document.createElement("iframe");
    frame.src="https://www.linkedin.com/embed/feed/update/urn:li:activity:"+activity;
