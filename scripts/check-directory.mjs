@@ -23,6 +23,13 @@ const checks = [
   ["La portada desplegable de RACAM Argentina es el portal nacional", /<h1>RACAM ARGENTINA<\/h1>/.test(portal) && /DIRECTORIO NACIONAL DE COMUNIDADES/.test(portal)],
   ["La portada nacional no contiene la portada ni identidad local de Tafí", !/RACAM VECINOS \| Argentina Reporta|Portada oficial RACAM Vecinos Tafí del Valle/.test(portal)],
   ["El portal nacional carga el directorio y permite abrir comunidades", /functions\/v1\/directory/.test(portal) && /public_fields\?\.app_url/.test(portal)],
+
+  ["El selector incluye localidades sin comunidad creada", /\.filter\(locality=>!province\|\|locality\.province_name===province\)/.test(portal)],
+  ["Las localidades sin códigos ni comunidad no se descartan", !/if\(!codes\.length&&!communities\.length\)continue/.test(portal)],
+  ["Las localidades sin comunidad muestran Próximamente", /Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada/.test(portal)],
+  ["Los registros sin código postal indican pendiente de registro", /Código postal pendiente de registro/.test(portal)],
+  ["La bandera institucional mantiene franjas verticales celeste-blanco-celeste", /linear-gradient\(to right,#74acdf 0 33\.333%,#fff 33\.333% 66\.666%,#74acdf 66\.666% 100%\)/.test(portal)],
+  ["La bandera usa el Sol de Mayo oficial en SVG, no un dibujo aproximado", /Flag_of_Argentina_%28vertical_with_Sol_de_Mayo%29\.svg/.test(portal) && !/data:image\/svg\+xml/.test(portal)],
   ["El logo institucional existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.png"/.test(portal)],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
 ];
