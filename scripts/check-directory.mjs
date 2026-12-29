@@ -29,7 +29,7 @@ const checks = [
   ["Las localidades sin comunidad muestran Próximamente", /Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada/.test(portal)],
   ["Los registros sin código postal indican pendiente de registro", /Código postal pendiente de registro/.test(portal)],
   ["La bandera institucional mantiene franjas verticales celeste-blanco-celeste", /linear-gradient\(to right,#74acdf 0 33\.333%,#fff 33\.333% 66\.666%,#74acdf 66\.666% 100%\)/.test(portal)],
-  ["La bandera usa el Sol de Mayo oficial en SVG, no un dibujo aproximado", /Flag_of_Argentina_%28vertical_with_Sol_de_Mayo%29\.svg/.test(portal) && !/data:image\/svg\+xml/.test(portal)],
+  ["La bandera usa el Sol de Mayo oficial en SVG, no un dibujo aproximado", /Sol_de_Mayo-Bandera_de_Argentina\.svg/.test(portal) && !/data:image\/svg\+xml/.test(portal)],
   ["El logo institucional existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.png"/.test(portal)],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
 ];
