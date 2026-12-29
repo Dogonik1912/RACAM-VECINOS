@@ -24,7 +24,7 @@ create table racam_community.content_fields (
   position integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check ((content_item_id is not null)::integer + (content_card_id is not null)::integer = 1)
+  check (num_nonnulls(content_item_id, content_card_id) = 1)
 );
 create unique index content_fields_item_key
   on racam_community.content_fields(content_item_id, field_key)
