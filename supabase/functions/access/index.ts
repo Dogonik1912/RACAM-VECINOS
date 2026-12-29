@@ -21,27 +21,14 @@ async function hash(value:string){
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 async function accessRateLimited(ip:string,email:string){
- const since=new Date(Date.now()-3600000).toISOString();
- const keys=[{value:await hash("access:ip:"+ip),limit:5},{value:await hash("access:email:"+email),limit:3}];
- for(const item of keys){
-  const check=await fetch(URL+"/rest/v1/registration_rate_limits?select=id&ip_hash=eq."+item.value+"&attempted_at=gte."+encodeURIComponent(since),{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
-  if(!check.ok)throw new Error("rate_limit_check");
-  const rows=await check.json();
-  if(Array.isArray(rows)&&rows.length>=item.limit)return true;
- }
- for(const item of keys){
-  const saved=await fetch(URL+"/rest/v1/registration_rate_limits",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({ip_hash:item.value})});
-  if(!saved.ok)throw new Error("rate_limit_write");
- }
- for(const item of keys){
-  const check=await fetch(URL+"/rest/v1/registration_rate_limits?select=id&ip_hash=eq."+item.value+"&attempted_at=gte."+encodeURIComponent(since),{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
-  if(!check.ok)throw new Error("rate_limit_verify");
-  const rows=await check.json();
-  if(Array.isArray(rows)&&rows.length>item.limit)return true;
- }
- return false;
+ const ipHash=await hash("access:ip:"+ip);
+ const emailHash=await hash("access:email:"+email);
+ const response=await fetch(URL+"/rest/v1/rpc/racam_check_access_rate_limit",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({p_ip_hash:ipHash,p_email_hash:emailHash})});
+ if(!response.ok)throw new Error("rate_limit_check");
+ const allowed=await response.json();
+ if(typeof allowed!=="boolean")throw new Error("rate_limit_response");
+ return !allowed;
 }
-
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
