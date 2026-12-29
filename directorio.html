@@ -17,12 +17,12 @@ body{padding-left:76px}
 .header-actions button{padding:10px 16px;min-height:44px}
 #shareButton{background:#fff;border:2px solid var(--sky-deep);color:#174766}
 @media(max-width:620px){body{padding-left:42px}.argentina-ribbon{width:42px;border-right-width:2px}.argentina-ribbon:after{width:32px;height:32px}.header-actions{gap:8px}.header-actions button{padding:9px 11px;font-size:14px}}
-</style></head><body>
+.search-control{display:flex;gap:8px;align-items:stretch}.search-control input{flex:1;min-width:0}.search-control button{flex:0 0 52px;display:grid;place-items:center;margin-top:6px;min-height:46px;padding:8px;background:#176f9e;border:1px solid #176f9e;color:#fff}.search-control button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.search-control button:hover,.search-control button:focus-visible{background:#125b82;outline:2px solid var(--yellow);outline-offset:2px}.community-entry-list{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.community-entry-link{display:inline-flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;padding:11px 16px;border-radius:10px;background:#176f9e;color:#fff;text-decoration:none;font-weight:800}.community-entry-link:hover,.community-entry-link:focus-visible{background:#125b82;outline:2px solid var(--yellow);outline-offset:2px}.community-entry-pending{color:var(--muted);font-size:14px}.tag{display:inline-block}.directory-disclosure[open]{scroll-margin-top:12px}</style></head><body>
 <aside class="argentina-ribbon" aria-label="Cinta fija con los colores de la bandera argentina"></aside><header><img src="/assets/racam-logo.png" alt="RACAM"><h1>RACAM ARGENTINA</h1><div class="brand-subtitle">DIRECTORIO NACIONAL DE COMUNIDADES</div><div class="header-actions"><button id="installButton" type="button">⬇ Instalar app</button><button id="shareButton" type="button">↗ Compartir</button></div></header>
 <main>
 
 <section class="panel"><h2>Encontrá tu comunidad</h2>
-<div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<input id="locality" type="search" placeholder="Filtrar por localidad"></label></div></section>
+<div class="search"><label class="wide">Buscar código postal o localidad<div class="search-control"><input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…" autocomplete="off"><button id="searchButton" type="button" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<select id="locality" disabled><option value="">Primero elegí una provincia</option></select></label></div></section>
 <section class="panel">
  <div class="eyebrow">Herramientas de RACAM</div>
  <h2>Panel web</h2>
@@ -53,24 +53,105 @@ document.getElementById("shareButton").addEventListener("click",async()=>{const 
 const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
 const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
 const API=SUPABASE_URL+"/functions/v1/directory";
-let data={localities:[],communities:[],postal_codes:[]};let displayLimit=100;
+let data={localities:[],communities:[],postal_codes:[]};
+let displayLimit=100;
 const $=id=>document.getElementById(id);
-const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function communityUrl(community){
+ const raw=community?.public_fields?.app_url||"";
+ try{const url=new URL(raw);return url.protocol==="https:"||url.protocol==="http:"?url.href:"";}catch{return "";}
+}
+function buildIndexes(){
+ const localityById=new Map(data.localities.map(locality=>[String(locality.id),locality]));
+ const codesByLocality=new Map(),communitiesByLocality=new Map();
+ for(const postal of data.postal_codes){
+  if(postal.status!=="active")continue;
+  const key=String(postal.locality_id);
+  if(!codesByLocality.has(key))codesByLocality.set(key,[]);
+  codesByLocality.get(key).push(postal);
+ }
+ for(const community of data.communities){
+  if(community.status!=="active")continue;
+  const key=String(community.locality_id);
+  if(!communitiesByLocality.has(key))communitiesByLocality.set(key,[]);
+  communitiesByLocality.get(key).push(community);
+ }
+ return {localityById,codesByLocality,communitiesByLocality};
+}
+function updateLocalityOptions(){
+ const province=$("province").value;
+ const previous=$("locality").value;
+ const {codesByLocality,communitiesByLocality}=buildIndexes();
+ const options=data.localities
+  .filter(locality=>(!province||locality.province_name===province)&&(codesByLocality.has(String(locality.id))||communitiesByLocality.has(String(locality.id))))
+  .sort((a,b)=>a.locality_name.localeCompare(b.locality_name,"es"));
+ $("locality").innerHTML='<option value="">Todas las localidades</option>'+options.map(locality=>'<option value="'+esc(locality.id)+'">'+esc(locality.locality_name)+'</option>').join("");
+ $("locality").disabled=!province;
+ if(!province)$("locality").innerHTML='<option value="">Primero elegí una provincia</option>';
+ else if(options.some(locality=>String(locality.id)===previous))$("locality").value=previous;
+}
 function render(reset=true){
  if(reset)displayLimit=100;
- const q=norm($("q").value.trim()),province=$("province").value,locality=norm($("locality").value.trim());
- const localityById=new Map(data.localities.map(l=>[l.id,l]));
- const groups=new Map();
- for(const p of data.postal_codes){const l=localityById.get(p.locality_id);if(!l|| (province&&l.province_name!==province)|| (locality&&!norm(l.locality_name).includes(locality)))continue;if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[]});groups.get(l.id).codes.push(p);}
- const rows=[...groups.values()].filter(g=>!q||norm([g.locality.locality_name,g.locality.province_name,...g.codes.map(p=>p.code)].join(" ")).includes(q)).sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name)||a.locality.locality_name.localeCompare(b.locality.locality_name));
- const codeCount=rows.reduce((n,g)=>n+g.codes.length,0);
+ const query=norm($("q").value);
+ const province=$("province").value;
+ const localityId=$("locality").value;
+ const terms=query.split(" ").filter(Boolean);
+ const {codesByLocality,communitiesByLocality}=buildIndexes();
+ const rows=[];
+ for(const locality of data.localities){
+  const id=String(locality.id);
+  const codes=codesByLocality.get(id)||[];
+  const communities=communitiesByLocality.get(id)||[];
+  if(!codes.length&&!communities.length)continue;
+  if(province&&locality.province_name!==province)continue;
+  if(localityId&&id!==localityId)continue;
+  const searchable=norm([locality.locality_name,locality.province_name,locality.department_name,...codes.map(postal=>postal.code+" "+postal.label),...communities.map(community=>community.display_name)].join(" "));
+  if(query&&!terms.every(term=>searchable.includes(term)))continue;
+  const matchingCodes=query?codes.filter(postal=>terms.some(term=>norm(postal.code+" "+postal.label).includes(term))):codes;
+  rows.push({locality,codes:matchingCodes.length?matchingCodes:codes,communities});
+ }
+ rows.sort((a,b)=>(Number(b.communities.some(community=>communityUrl(community)))-Number(a.communities.some(community=>communityUrl(community))))||a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
+ const codeCount=rows.reduce((total,row)=>total+row.codes.length,0);
  $("count").textContent=rows.length+" localidades · "+codeCount+" códigos";
  const shown=rows.slice(0,displayLimit);
- $("results").innerHTML=shown.length?shown.map(g=>'<article class="item"><h3>'+esc(g.locality.locality_name)+'</h3><div class="muted">'+esc(g.locality.province_name)+'</div><div style="margin-top:8px">'+g.codes.map(p=>'<span class="tag">'+esc(p.code)+'</span>').join("")+'</div></article>').join(""):'<div class="empty">No encontramos coincidencias. Probá con otra localidad, provincia o código.</div>';
+ $("results").innerHTML=shown.length?shown.map(row=>{
+  const postalHtml=row.codes.length?row.codes.map(postal=>'<span class="tag">'+esc(postal.code)+(postal.label&&postal.label!==row.locality.locality_name?' · '+esc(postal.label):"")+'</span>').join(""):'<span class="muted">Sin códigos postales activos registrados</span>';
+  const communityHtml=row.communities.length?row.communities.map(community=>{
+   const destination=communityUrl(community);
+   return destination?'<a class="community-entry-link" href="'+esc(destination)+'">Ingresar a '+esc(community.display_name)+' ↗</a>':'<div class="community-entry-pending">'+esc(community.display_name)+' · Acceso pendiente de habilitación</div>';
+  }).join(""):'<div class="community-entry-pending">Esta localidad todavía no tiene una comunidad RACAM habilitada.</div>';
+  return '<article class="item"><h3>'+esc(row.locality.locality_name)+'</h3><div class="muted">'+esc(row.locality.province_name)+(row.locality.department_name?' · '+esc(row.locality.department_name):"")+'</div><div style="margin-top:8px"><strong>Códigos postales:</strong><div>'+postalHtml+'</div></div><div class="community-entry-list"><strong>Comunidad:</strong>'+communityHtml+'</div></article>';
+ }).join(""):'<div class="empty">No encontramos coincidencias. Probá con otro código postal o localidad.</div>';
  $("moreResults").style.display=rows.length>shown.length?"block":"none";
  $("moreResults").textContent="Mostrar más resultados ("+shown.length+" de "+rows.length+")";
 }
-async function init(){try{const r=await fetch(API,{headers:{apikey:SUPABASE_KEY}});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo cargar el directorio.");data=d;const provinces=[...new Set(d.localities.map(x=>x.province_name))].sort((a,b)=>a.localeCompare(b));$("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(p=>'<option>'+esc(p)+'</option>').join("");render();}catch(e){$("results").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="No disponible";}}
-["q","province","locality"].forEach(id=>$(id).addEventListener(id==="province"?"change":"input",()=>render(true)));$("moreResults").addEventListener("click",()=>{displayLimit+=100;render(false)});init();
-</script></body></html>
+function runSearch(){
+ document.querySelector(".directory-disclosure").open=true;
+ render(true);
+ document.querySelector(".directory-disclosure").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function init(){
+ try{
+  const response=await fetch(API,{headers:{apikey:SUPABASE_KEY},cache:"no-store"});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"No se pudo cargar el directorio.");
+  if(!Array.isArray(payload.localities)||!Array.isArray(payload.communities)||!Array.isArray(payload.postal_codes))throw new Error("El directorio devolvió datos incompletos.");
+  data=payload;
+  const provinces=[...new Set(data.localities.map(locality=>locality.province_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
+  $("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(province=>'<option value="'+esc(province)+'">'+esc(province)+'</option>').join("");
+  updateLocalityOptions();
+  render();
+ }catch(error){
+  $("results").innerHTML='<div class="empty">No se pudo cargar el directorio. Revisá la conexión e intentá nuevamente.</div>';
+  $("count").textContent="Directorio no disponible";
+  console.error("RACAM directorio:",error);
+ }
+}
+$("searchButton").addEventListener("click",runSearch);
+$("q").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();runSearch();}});
+$("q").addEventListener("input",()=>{document.querySelector(".directory-disclosure").open=true;render(true);});
+$("province").addEventListener("change",()=>{updateLocalityOptions();render(true);});
+$("locality").addEventListener("change",render);
+$("moreResults").addEventListener("click",()=>{displayLimit+=100;render(false);});
+init();</script></body></html>
