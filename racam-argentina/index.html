@@ -34,7 +34,7 @@ body{padding-left:76px}
 <main>
 
 <section class="panel"><h2>Encontrá tu comunidad</h2>
-<div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<input id="locality" type="search" placeholder="Filtrar por localidad"></label></div></section>
+<div class="search"><label class="wide">Buscar código postal o localidad<input id="q" type="search" placeholder="Ej.: Tafí del Valle, 4137 o CPA…"></label><label>Provincia<select id="province"><option value="">Todas las provincias</option></select></label><label>Localidad<select id="locality"><option value="">Todas las localidades</option></select></label></div></section>
 <section class="panel">
  <div class="eyebrow">Herramientas de RACAM</div>
  <h2>Panel web</h2>
@@ -137,7 +137,7 @@ function render(reset=true){
  const q=norm($("q").value.trim()),province=$("province").value,locality=norm($("locality").value.trim());
  const localityById=new Map(data.localities.map(l=>[l.id,l]));
  const groups=new Map();
- for(const p of data.postal_codes){const l=localityById.get(p.locality_id);if(!l|| (province&&l.province_name!==province)|| (locality&&!norm(l.locality_name).includes(locality)))continue;if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[]});groups.get(l.id).codes.push(p);}
+ for(const p of data.postal_codes){const l=localityById.get(p.locality_id);if(!l|| (province&&l.province_name!==province)|| (locality&&p.id!==locality))continue;if(!groups.has(l.id))groups.set(l.id,{locality:l,codes:[]});groups.get(l.id).codes.push(p);}
  const rows=[...groups.values()].filter(g=>!q||norm([g.locality.locality_name,g.locality.province_name,...g.codes.map(p=>p.code)].join(" ")).includes(q)).sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name)||a.locality.locality_name.localeCompare(b.locality.locality_name));
  const codeCount=rows.reduce((n,g)=>n+g.codes.length,0);
  $("count").textContent=rows.length+" localidades · "+codeCount+" códigos";
@@ -146,6 +146,6 @@ function render(reset=true){
  $("moreResults").style.display=rows.length>shown.length?"block":"none";
  $("moreResults").textContent="Mostrar más resultados ("+shown.length+" de "+rows.length+")";
 }
-async function init(){try{const r=await fetch(API,{headers:{apikey:SUPABASE_KEY}});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo cargar el directorio.");data=d;const provinces=[...new Set(d.localities.map(x=>x.province_name))].sort((a,b)=>a.localeCompare(b));$("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(p=>'<option>'+esc(p)+'</option>').join("");render();}catch(e){$("results").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="No disponible";}}
-["q","province","locality"].forEach(id=>$(id).addEventListener(id==="province"?"change":"input",()=>render(true)));$("moreResults").addEventListener("click",()=>{displayLimit+=100;render(false)});init();
+async function init(){try{const r=await fetch(API,{headers:{apikey:SUPABASE_KEY}});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo cargar el directorio.");if(!Array.isArray(d.localities)||!Array.isArray(d.postal_codes))throw Error("El directorio devolvió datos incompletos.");data=d;const provinces=[...new Set(d.localities.map(x=>x.province_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));$("province").innerHTML='<option value="">Todas las provincias</option>'+provinces.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");const localityById=new Map(data.localities.map(l=>[l.id,l]));const localityOptions=data.postal_codes.map(p=>({postal:p,locality:localityById.get(p.locality_id)})).filter(x=>x.locality&&x.postal.status==="active").sort((a,b)=>a.locality.locality_name.localeCompare(b.locality.locality_name)||String(a.postal.code).localeCompare(String(b.postal.code)));$("locality").innerHTML='<option value="">Todas las localidades</option>'+localityOptions.map(x=>'<option value="'+esc(x.postal.id)+'">'+esc(x.postal.code)+' — '+esc(x.locality.locality_name)+' ('+esc(x.locality.province_name)+')</option>').join("");render();}catch(e){$("results").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("count").textContent="No disponible";}}
+["q","province","locality"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",()=>render(true)));$("moreResults").addEventListener("click",()=>{displayLimit+=100;render(false)});init();
 </script></body></html>
