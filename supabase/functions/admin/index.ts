@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
   const origin=req.headers.get("origin");
   if(req.method==="OPTIONS") return new Response("ok",{headers:headers(origin)});
   if(!origin || !ORIGINS.has(origin)) return reply({error:"Origen no autorizado."},403,origin);
-  const token=(req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token) return reply({error:"Iniciá sesión para continuar."},401,origin);
   try {
     const auth=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLISHABLE,Authorization:"Bearer "+token}});
