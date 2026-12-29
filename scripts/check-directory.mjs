@@ -12,6 +12,7 @@ const communityManifest = readFileSync(new URL("../manifest.webmanifest", import
 const nationalManifest = readFileSync(new URL("../racam-argentina/manifest.webmanifest", import.meta.url), "utf8");
 const communityIcon = readFileSync(new URL("../assets/racam-app-icon.svg", import.meta.url), "utf8");
 const nationalIcon = readFileSync(new URL("../racam-argentina/assets/racam-app-icon.svg", import.meta.url), "utf8");
+const legacyDirectoryAdmin = readFileSync(new URL("../directorio-admin.html", import.meta.url), "utf8");
 const checks = [
   ["La función directory extrae correctamente el token Bearer", /replace\(\/\^Bearer\\s\+/i.test(directoryFunction) && !/replace\(\/\^Bearer\\\\s\+/i.test(directoryFunction)],
   ["La consulta lookup no devuelve datos de registro", accessFunction.includes('return reply({registered:false},200,origin);') && !accessFunction.slice(accessFunction.indexOf('if(body.action==="lookup"){'),accessFunction.indexOf('if(body.action==="request"){')).includes("neighbor_registrations")],
@@ -58,6 +59,7 @@ const checks = [
   ["El formulario nacional permite enviar inicio de sesión con Enter", /id="loginForm"/.test(nationalAdmin) && /loginForm"\)\.addEventListener\("submit"/.test(nationalAdmin)],
   ["El panel comunitario conserva acceso por enlace mágico y correo obligatorio", /signInWithOtp/.test(communityAdmin) && /id="email" type="email"[^>]*required/.test(communityAdmin)],
   ["El panel comunitario no enlaza al administrador del directorio nacional", !/directorio-admin\.html/.test(communityAdmin) && /exclusivamente desde RACAM Argentina/.test(communityAdmin)],
+  ["El administrador heredado no consulta Supabase comunitario", !/xmkztxreosmcaffrikfd\.supabase\.co|functions\/v1\/directory/.test(legacyDirectoryAdmin) && /fue deshabilitado/.test(legacyDirectoryAdmin)],
   ["El panel nacional no concede permisos al registrarse y valida roles en backend", /registro no concede permisos administrativos automáticamente/.test(nationalAdmin) && /racam_national_admins/.test(readFileSync(new URL("../supabase/functions/national-cms/index.ts", import.meta.url), "utf8"))],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
 ];
