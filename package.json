@@ -1,0 +1,16 @@
+{
+  "name": "racam-argentina-quality",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:static": "node scripts/check-directory.mjs",
+    "test:e2e": "playwright test",
+    "test:html": "html-validate directorio.html",
+    "test": "npm run test:static && npm run test:html && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "@playwright/test": "1.58.2",
+    "html-validate": "10.5.0"
+  }
+}
