@@ -42,18 +42,20 @@ El CMS no ofrece campos editables para cambiar el título institucional fijo, la
 1. `supabase/templates/national/001_schema.sql`
 2. `supabase/templates/national/002_content_management.sql`
 3. `supabase/templates/national/003_cms_api_views.sql`
+4. `supabase/templates/national/004_atomic_cover_selection.sql`
 
 ### Proyecto independiente de cada comunidad
 
 1. `supabase/templates/community/001_schema.sql`
 2. `supabase/templates/community/002_content_management.sql`
 3. `supabase/templates/community/003_cms_api_views.sql`
+4. `supabase/templates/community/004_atomic_cover_selection.sql`
 
 No aplicar estas plantillas comunitarias sobre el proyecto histórico compartido de RACAM VECINOS.
 
 ## Estado de implementación
 
-- El esquema nacional inicial y las extensiones CMS 002 y 003 ya están aplicados al proyecto Supabase aislado RACAM ARGENTINA.
+- El esquema nacional inicial y las extensiones CMS 002, 003 y 004 ya están aplicadas al proyecto Supabase aislado RACAM ARGENTINA.
 - Las tres plantillas comunitarias están preparadas para nuevos proyectos comunitarios; no se aplican automáticamente a bases históricas.
 - La tabla de administradores nacionales se crea vacía. Antes de habilitar el panel se debe identificar y autorizar la cuenta administradora correcta.
 - Quedan pendientes la Edge Function de CMS, la interfaz de administración, el alta del primer administrador nacional y las pruebas de autorización por rol.
