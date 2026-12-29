@@ -9,7 +9,7 @@ const checks = [
   ["La función directory extrae correctamente el token Bearer", /replace\(\/\^Bearer\\s\+/i.test(directoryFunction) && !/replace\(\/\^Bearer\\\\s\+/i.test(directoryFunction)],
   ["La consulta lookup no devuelve datos de registro", accessFunction.includes('return reply({registered:false},200,origin);') && !accessFunction.slice(accessFunction.indexOf('if(body.action==="lookup"){'),accessFunction.indexOf('if(body.action==="request"){')).includes("neighbor_registrations")],
   ["Las solicitudes de acceso tienen límite por IP y correo", accessFunction.includes("accessRateLimited(ip,email)") && accessFunction.includes("access:ip:") && accessFunction.includes("access:email:")],
-  ["La respuesta de solicitud no distingue registros aprobados", accessFunction.includes("if(record){") && accessFunction.includes("return reply({ok:true},200,origin);") && !accessFunction.includes("if(!record)return reply")],
+  ["La respuesta de solicitud no distingue registros aprobados", (()=>{const request=accessFunction.slice(accessFunction.indexOf('if(body.action==="request"){'),accessFunction.indexOf('if(body.action==="check"){'));return request.includes("if(record){") && request.includes("return reply({ok:true},200,origin);") && !request.includes("if(!record)return reply");})()],
   ["Los errores de enlace mágico no exponen el estado del registro", readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("No se pudo procesar la solicitud. Si tu registro está aprobado")],
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
   ["Buscador de código postal/localidad", /id="q"/.test(html)],
