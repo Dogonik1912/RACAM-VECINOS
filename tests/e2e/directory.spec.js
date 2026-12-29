@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
 
 const fixture = {
   localities: [
@@ -8,7 +9,7 @@ const fixture = {
     { id: "cordoba-cap", locality_name: "Córdoba", province_name: "Córdoba", department_name: "Capital" },
   ],
   communities: [
-    { id: "community-tafi", locality_id: "tafi-4137", display_name: "Tafí del Valle", status: "active", public_fields: { app_url: "https://community.example.test/tafi" } },
+    { id: "community-tafi", locality_id: "tafi-4137", display_name: "RACAM VECINOS Tafí del Valle", status: "active", public_fields: { app_url: "https://community.example.test/tafi" } },
   ],
   postal_codes: [
     { id: "postal-tafi", locality_id: "tafi-4137", code: "4137", label: "Tafí del Valle", status: "active" },
@@ -17,55 +18,60 @@ const fixture = {
   ],
 };
 
+const portalHtml = readFileSync(new URL("../../racam-argentina/index.html", import.meta.url), "utf8");
+const nationalKey = portalHtml.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
+if (!nationalKey) throw new Error("No se encontró la clave pública del proyecto nacional.");
+
 test.beforeEach(async ({ page }) => {
-  await page.route("**/functions/v1/directory", route =>
+  await page.route("**/functions/v1/national-directory", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) })
   );
-  await page.goto("/directorio.html");
+  await page.goto("/racam-argentina/index.html");
   await expect(page.locator("#province option")).toHaveCount(3);
 });
 
-test("selector de localidad disponible con todas las provincias", async ({ page }) => {
-  const locality = page.locator("#locality");
-  await expect(locality).toBeEnabled();
-  await expect(locality.locator("option")).toHaveText([
-    "Todas las localidades", "Córdoba", "San Miguel de Tucumán", "Tafí del Valle",
-  ]);
-  await locality.selectOption("tafi-4137");
-  await expect(page.locator("#results .item")).toHaveCount(1);
-  await expect(page.locator("#results")).toContainText("Tafí del Valle");
+test("el portal abre RACAM Argentina y carga filtros nacionales", async ({ page }) => {
+  await expect(page).toHaveTitle(/Directorio Nacional \\| RACAM Argentina/);
+  await expect(page.getByRole("heading", { name: "RACAM ARGENTINA" })).toBeVisible();
+  await expect(page.locator("#locality option")).toHaveText(["Todas las localidades", "Córdoba", "San Miguel de Tucumán", "Tafí del Valle"]);
 });
 
-test("selectores y filtro por provincia", async ({ page }) => {
+test("el selector de provincia filtra localidades", async ({ page }) => {
   await page.locator("#province").selectOption("Tucumán");
-  await expect(page.locator("#locality")).toBeEnabled();
-  await expect(page.locator("#locality option")).toHaveText([
-    "Todas las localidades", "San Miguel de Tucumán", "Tafí del Valle",
-  ]);
+  await expect(page.locator("#locality option")).toHaveText(["Todas las localidades", "San Miguel de Tucumán", "Tafí del Valle"]);
 });
 
-test("busca código 4137 y ofrece acceso a la comunidad", async ({ page }) => {
-  await page.locator("#q").fill("4137");
-  await page.locator("#searchButton").click();
+test("seleccionar localidad muestra CP 4137 y acceso comunitario", async ({ page }) => {
+  await page.locator("#locality").selectOption("tafi-4137");
+  await expect(page.locator("#results .item")).toHaveCount(1);
   await expect(page.locator("#results")).toContainText("Tafí del Valle");
   await expect(page.locator("#results .tag")).toContainText("4137");
   await expect(page.locator(".community-entry-link")).toHaveAttribute("href", "https://community.example.test/tafi");
 });
 
-test("busca por nombre al pulsar Enter", async ({ page }) => {
-  await page.locator("#q").fill("tafi del valle");
-  await page.locator("#q").press("Enter");
+test("buscar 4137 prioriza la comunidad de Tafí del Valle", async ({ page }) => {
+  await page.locator("#q").fill("4137");
+  await page.locator("#searchButton").click();
   await expect(page.locator("#results")).toContainText("Tafí del Valle");
+  await expect(page.locator(".community-entry-link")).toHaveAttribute("href", "https://community.example.test/tafi");
 });
 
-test("normaliza acentos y muestra estado vacío", async ({ page }) => {
+test("la búsqueda ignora acentos y admite Enter", async ({ page }) => {
   await page.locator("#q").fill("Cordoba");
+  await page.locator("#q").press("Enter");
   await expect(page.locator("#results")).toContainText("Córdoba");
   await page.locator("#q").fill("localidad inexistente");
+  await page.locator("#q").press("Enter");
   await expect(page.locator("#results")).toContainText("No encontramos coincidencias");
 });
 
-test("conserva la cinta argentina durante la búsqueda", async ({ page }) => {
+test("las localidades sin comunidad muestran Próximamente", async ({ page }) => {
+  await page.locator("#locality").selectOption("cordoba-cap");
+  await expect(page.locator("#results")).toContainText("Próximamente");
+  await expect(page.locator("#results .community-entry-link")).toHaveCount(0);
+});
+
+test("la cinta argentina permanece fija durante la búsqueda", async ({ page }) => {
   const ribbon = page.locator(".argentina-ribbon");
   await expect(ribbon).toBeVisible();
   await expect(ribbon).toHaveAttribute("aria-label", /bandera argentina/i);
@@ -75,7 +81,7 @@ test("conserva la cinta argentina durante la búsqueda", async ({ page }) => {
   expect(await ribbon.evaluate(el => getComputedStyle(el).backgroundImage)).toBe(before);
 });
 
-test("auditoría básica de accesibilidad axe", async ({ page }) => {
+test("el portal mantiene accesibilidad básica", async ({ page }) => {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -83,19 +89,30 @@ test("auditoría básica de accesibilidad axe", async ({ page }) => {
 test("la vista móvil no genera desbordamiento horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("#q")).toBeVisible();
-  const dimensions = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scroll: document.documentElement.scrollWidth,
-  }));
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });
 
-test("el directorio real conserva el código 4137 y el acceso comunitario", async ({ request }) => {
-  const response = await request.get("https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/directory", {
-    headers: {
-      apikey: "sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq",
-      Origin: "https://racam-argentina.vercel.app",
-    },
+test("los enlaces de LinkedIn e Instagram navegan en la misma pestaña", async ({ page }) => {
+  for (const item of [
+    { name: /publicación en LinkedIn/i, url: "https://es.linkedin.com/" },
+    { name: "Instagram", url: "https://www.instagram.com/" },
+  ]) {
+    await page.route(item.url + "**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Destino externo de prueba</title>" }));
+    const link = page.getByRole("link", { name: item.name });
+    await expect(link).toBeVisible();
+    await expect(link).not.toHaveAttribute("target", "_blank");
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(new URL(item.url).hostname.replaceAll(".", "\\.")));
+    await expect(page).toHaveTitle("Destino externo de prueba");
+    await page.goBack();
+    await expect(page).toHaveURL(/racam-argentina\\/index\\.html$/);
+  }
+});
+
+test("el endpoint nacional real conserva CP 4137 y la comunidad activa", async ({ request }) => {
+  const response = await request.get("https://rmttldhnccirmvxgbmzw.supabase.co/functions/v1/national-directory", {
+    headers: { apikey: nationalKey, Origin: "https://racam-argentina.vercel.app" },
     timeout: 30000,
   });
   expect(response.ok()).toBeTruthy();
@@ -103,35 +120,11 @@ test("el directorio real conserva el código 4137 y el acceso comunitario", asyn
   expect(Array.isArray(payload.localities)).toBeTruthy();
   expect(Array.isArray(payload.communities)).toBeTruthy();
   expect(Array.isArray(payload.postal_codes)).toBeTruthy();
-
   const postal = payload.postal_codes.find(item => item.code === "4137" && item.status === "active");
-  expect(postal, "Debe existir el código postal activo 4137 en el directorio real").toBeTruthy();
+  expect(postal, "Debe existir el CP activo 4137 en el directorio nacional").toBeTruthy();
   const locality = payload.localities.find(item => String(item.id) === String(postal.locality_id));
   expect(locality?.locality_name).toMatch(/Tafí del Valle/i);
-  const community = payload.communities.find(item =>
-    String(item.locality_id) === String(locality.id) && item.status === "active"
-  );
+  const community = payload.communities.find(item => String(item.locality_id) === String(locality.id) && item.status === "active");
   expect(community, "Tafí del Valle debe conservar su comunidad activa").toBeTruthy();
-  const appUrl = community.public_fields?.app_url;
-  expect(appUrl).toBeTruthy();
-  expect(new URL(appUrl).protocol).toBe("https:");
+  expect(new URL(community.public_fields?.app_url).hostname).toBe("racam-vecinos.vercel.app");
 });
-
-for (const [label, url] of [
-  ["publicación en LinkedIn", "https://es.linkedin.com/"],
-  ["Instagram", "https://www.instagram.com/"],
-]) {
-  test(`el enlace a ${label} navega en la misma pestaña y permite volver`, async ({ page }) => {
-    await page.route(url + "**", route =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Destino externo de prueba</title>" })
-    );
-    const link = page.getByRole("link", { name: label });
-    await expect(link).toBeVisible();
-    await expect(link).not.toHaveAttribute("target", "_blank");
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(new URL(url).hostname.replaceAll(".", "\\.")));
-    await expect(page).toHaveTitle("Destino externo de prueba");
-    await page.goBack();
-    await expect(page).toHaveURL(/directorio\.html$/);
-  });
-}
