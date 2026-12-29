@@ -5,6 +5,8 @@ const national = readFileSync(new URL("../supabase/templates/national/001_schema
 const community = readFileSync(new URL("../supabase/templates/community/001_schema.sql", import.meta.url), "utf8");
 const nationalCms = readFileSync(new URL("../supabase/templates/national/002_content_management.sql", import.meta.url), "utf8");
 const communityCms = readFileSync(new URL("../supabase/templates/community/002_content_management.sql", import.meta.url), "utf8");
+const nationalApi = readFileSync(new URL("../supabase/templates/national/003_cms_api_views.sql", import.meta.url), "utf8");
+const communityApi = readFileSync(new URL("../supabase/templates/community/003_cms_api_views.sql", import.meta.url), "utf8");
 const contract = JSON.parse(readFileSync(new URL("../supabase/contracts/identity-assertion.v1.json", import.meta.url), "utf8"));
 
 const checks = [
@@ -29,6 +31,9 @@ const checks = [
   ["CMS nacional limita medios a imágenes admitidas de hasta 10 MB", /10485760/.test(nationalCms) && /image\/jpeg/.test(nationalCms) && /image\/png/.test(nationalCms) && /image\/webp/.test(nationalCms)],
   ["CMS comunitario agrega campos dinámicos vinculados a un único contenido o tarjeta", /create table racam_community\.content_fields/.test(communityCms) && /content_item_id is not null/.test(communityCms) && /content_card_id is not null/.test(communityCms)],
   ["CMS comunitario mantiene campos y medios dentro del proyecto local", /racam_community\.content_fields/.test(communityCms) && /racam-community-media/.test(communityCms) && !/racam_national/.test(communityCms)],
+  ["CMS nacional expone vistas API de solo servicio y con security_invoker", ["racam_national_admins","racam_national_content_items","racam_national_content_sections","racam_national_content_cards","racam_national_content_fields","racam_national_media_assets"].every(name => nationalApi.includes(name)) && /security_invoker = true/.test(nationalApi) && /from public, anon, authenticated/.test(nationalApi)],
+  ["CMS comunitario expone vistas API aisladas y de solo servicio", ["racam_community_admin_roles","racam_community_content_items","racam_community_content_sections","racam_community_content_cards","racam_community_content_fields","racam_community_media_assets"].every(name => communityApi.includes(name)) && /security_invoker = true/.test(communityApi) && /from public, anon, authenticated/.test(communityApi) && !/racam_national/.test(communityApi)],
+  ["La identidad institucional protegida no forma parte de los campos editables del CMS", !/institutional_logo|institutional_flag|institutional_title|site_identity/.test(nationalCms + communityCms)],
   ["Aserción firmada ES256, audienciada, breve y de un solo uso", contract.assertion.algorithm === "ES256" && contract.assertion.singleUse && contract.assertion.maximumLifetimeSeconds <= 120 && contract.assertion.requiredClaims.includes("aud") && contract.assertion.requiredClaims.includes("jti")],
   ["Aserción excluye datos personales y respuestas comunitarias", contract.prohibitedClaims.includes("dni") && contract.prohibitedClaims.includes("community_form_answers") && contract.prohibitedClaims.includes("email")],
   ["Aserción no concede membresía ni rol", contract.rules.some(rule => rule.includes("approval grants permissions only in that community project"))],
