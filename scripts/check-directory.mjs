@@ -24,6 +24,10 @@ const checks = [
   ["La portada nacional no contiene la portada ni identidad local de Tafí", !/RACAM VECINOS \| Argentina Reporta|Portada oficial RACAM Vecinos Tafí del Valle/.test(portal)],
   ["El portal nacional carga el directorio y permite abrir comunidades", /functions\/v1\/directory/.test(portal) && /public_fields\?\.app_url/.test(portal)],
 
+  ["Los accesos activos se muestran con el botón Ingresar", /Ingresar ↗/.test(portal) && /community-entry-link/.test(portal)],
+  ["Los enlaces solo se habilitan para comunidades activas con app_url", /community\.status===\"active\"&&communityUrl\(community\)/.test(portal)],
+  ["La búsqueda de CP exacto prioriza la comunidad activa correspondiente", /const exactPostalCode=query\.replace\(\/\\s\/g,\"\"\)/.test(portal) && /exactCommunityRows/.test(portal)],
+
   ["El selector incluye localidades sin comunidad creada", /\.filter\(locality=>!province\|\|locality\.province_name===province\)/.test(portal)],
   ["Las localidades sin códigos ni comunidad no se descartan", !/if\(!codes\.length&&!communities\.length\)continue/.test(portal)],
   ["Las localidades sin comunidad muestran Próximamente", /Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada/.test(portal)],
