@@ -60,6 +60,7 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 <div class="actions"><button class="primary" id="accessSend" type="button">Solicitar acceso</button><span class="notice">Sólo podrán ingresar registros aprobados.</span></div>
 <div class="status" id="accessStatus" role="status" aria-live="polite"></div>
 </section>
+<section class="panel" id="adminArea" hidden><h2>Administración RACAM · Tafí del Valle</h2><p class="hint" id="adminWelcome">Tu cuenta tiene permisos administrativos activos en esta comunidad.</p><div class="actions"><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Abrir panel de administración</a><button class="primary" id="adminLogout" type="button">Cerrar sesión</button></div><div class="status" id="adminCheckStatus" role="status" aria-live="polite"></div><div class="actions"><button class="primary" id="adminRetry" type="button">Volver a comprobar permisos</button></div></section>
 <section class="panel" id="memberArea" hidden>
 <h2>Mi espacio RACAM</h2><p class="hint" id="memberWelcome"></p><div class="actions" id="adminAccess" hidden><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Administración RACAM · Panel exclusivo</a></div>
 <div class="actions"><button class="primary" id="memberShare" type="button">↗ Compartir RACAM</button><span class="notice">Compartí el acceso a RACAM VECINOS con tus contactos.</span></div>
@@ -123,16 +124,64 @@ body:not(.app-open)>header,body:not(.app-open)>main,body:not(.app-open)>footer{d
 <script>
 const SUPABASE_URL="https://xmkztxreosmcaffrikfd.supabase.co";
 const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
-const authClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const authClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 const ACCESS_URL=SUPABASE_URL+"/functions/v1/access";
 const accessStatus=document.getElementById("accessStatus");
 function accessMessage(text,error=false){accessStatus.textContent=text;accessStatus.style.display="block";accessStatus.classList.toggle("error",error)}
-async function validateMember(session){if(!session)return;try{const r=await fetch(ACCESS_URL,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"check"})});const d=await r.json();if(!r.ok||!d.approved)throw new Error(d.error||"Este correo no tiene un registro aprobado.");document.getElementById("accessPanel").hidden=true;document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;document.querySelectorAll("main>.panel").forEach(p=>{if(p.id!=="memberArea")p.hidden=true});document.getElementById("memberArea").hidden=false;document.getElementById("memberWelcome").textContent="Bienvenido/a, "+(d.name||session.user.email)+". Tu registro está aprobado.";document.getElementById("memberProfile").textContent=(d.type==="partner"?"Colaborador":"Vecino / Radioaficionado")+" · "+session.user.email;document.getElementById("adminAccess").hidden=session.user.email?.toLowerCase()!=="lu1tsb.4rc978@gmail.com";document.getElementById("memberStatus").textContent="APROBADO · "+(d.type==="partner"?"Colaborador":"Vecino / Radioaficionado");await loadNotices();await loadGestiones();}catch(e){await authClient.auth.signOut();accessMessage(e.message||"No se pudo validar tu acceso.",true)}}
+const ADMIN_URL=SUPABASE_URL+"/functions/v1/admin";
+let routedToken="",routingPromise=null;
+function hideMainPanels(exceptId){document.querySelectorAll("main>.panel").forEach(p=>{p.hidden=p.id!==exceptId});document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;}
+async function checkLocalAdmin(session){
+ const r=await fetch(ADMIN_URL,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"admin.check"})});
+ let d={};try{d=await r.json()}catch{}
+ if(r.ok&&d.authorized)return {authorized:true,data:d};
+ if(r.status===403)return {authorized:false};
+ if(r.status===401)return {invalid:true,error:d.error||"La sesión de Tafí no es válida."};
+ throw new Error(d.error||"No se pudo comprobar el permiso administrativo. La sesión se conserva; intentá nuevamente.");
+}
+async function validateMember(session){
+ if(!session)return;
+ try{
+  const r=await fetch(ACCESS_URL,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"check"})});
+  const d=await r.json();
+  if(!r.ok||!d.approved)throw new Error(d.error||"Este correo no tiene un registro aprobado.");
+  document.body.classList.add("app-open");hideMainPanels("memberArea");
+  document.getElementById("memberWelcome").textContent="Bienvenido/a, "+(d.name||session.user.email)+". Tu registro está aprobado.";
+  document.getElementById("memberProfile").textContent=(d.type==="partner"?"Colaborador":"Vecino / Radioaficionado")+" · "+session.user.email;
+  document.getElementById("adminAccess").hidden=true;
+  document.getElementById("memberStatus").textContent="APROBADO · "+(d.type==="partner"?"Colaborador":"Vecino / Radioaficionado");
+  await loadNotices();await loadGestiones();
+ }catch(e){await authClient.auth.signOut();accessMessage(e.message||"No se pudo validar tu acceso.",true)}
+}
+function routeSession(session){
+ if(!session){routedToken="";routingPromise=null;document.getElementById("adminArea").hidden=true;document.getElementById("memberArea").hidden=true;return Promise.resolve();}
+ if(session.access_token===routedToken&&routingPromise)return routingPromise;
+ routedToken=session.access_token;
+ routingPromise=(async()=>{
+  try{
+   const result=await checkLocalAdmin(session);
+   if(result.authorized){
+    document.body.classList.add("app-open");hideMainPanels("adminArea");
+    document.getElementById("adminWelcome").textContent="Sesión activa: "+(result.data.email||session.user.email)+". Permiso verificado como "+result.data.role+".";
+    document.getElementById("adminCheckStatus").style.display="none";
+    return;
+   }
+   if(result.invalid){await authClient.auth.signOut();accessMessage(result.error,true);return;}
+   await validateMember(session);
+  }catch(e){
+   document.body.classList.add("app-open");hideMainPanels("adminArea");
+   const status=document.getElementById("adminCheckStatus");status.textContent=e.message;status.style.display="block";status.classList.add("error");
+  }
+ })();
+ return routingPromise;
+}
+document.getElementById("adminLogout").addEventListener("click",async()=>{await authClient.auth.signOut();location.reload()});
+document.getElementById("adminRetry").addEventListener("click",async()=>{routedToken="";routingPromise=null;const {data}=await authClient.auth.getSession();await routeSession(data.session)});
 document.getElementById("accessSend").addEventListener("click",async()=>{const email=document.getElementById("accessEmail").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accessMessage("Ingresá un correo electrónico válido.",true);return}const b=document.getElementById("accessSend");b.disabled=true;try{const pre=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"request",email})});const pd=await pre.json();if(!pre.ok)throw new Error(pd.error||"No se pudo solicitar el acceso.");const {error}=await authClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+"/?access=1"}});if(error)throw new Error("No se pudo procesar la solicitud. Si tu registro está aprobado, recibirás un enlace de acceso.");accessMessage("Si tu registro está aprobado, recibirás un enlace de acceso en ese correo. Abrilo desde este mismo dispositivo.");}catch(e){accessMessage(e.message||"No se pudo enviar el enlace.",true)}finally{b.disabled=false}});
 document.getElementById("memberShare").addEventListener("click",async()=>{const url=location.origin;const shareData={title:"RACAM VECINOS",text:"Sumate a RACAM VECINOS · Argentina Reporta. Compartí esta red de participación y comunicación vecinal.",url};try{if(navigator.share){await navigator.share(shareData);}else{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url);}else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("No se pudo copiar el enlace.");}alert("Enlace de RACAM copiado. Ya podés compartirlo.");}}catch(e){if(e&&e.name!=="AbortError")alert("No se pudo compartir el enlace. Intentá nuevamente.");}});
 document.getElementById("memberLogout").addEventListener("click",async()=>{await authClient.auth.signOut();location.reload()});
-authClient.auth.onAuthStateChange((_event,session)=>{if(session)validateMember(session)});
-(async()=>{const {data}=await authClient.auth.getSession();if(data.session)await validateMember(data.session)})();
+authClient.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>routeSession(session))});
+(async()=>{const {data}=await authClient.auth.getSession();if(data.session)await routeSession(data.session)})();
 const REGISTER_URL='https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/register';
 const tabs=[...document.querySelectorAll('[data-tab]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
