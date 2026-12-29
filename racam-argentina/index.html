@@ -53,6 +53,18 @@ body{padding-left:76px}
 <section class="panel"><details class="directory-disclosure"><summary class="directory-summary"><h2>Comunidades y códigos postales</h2><span class="muted" id="count">Cargando…</span><span class="disclosure-indicator" aria-hidden="true">⌄</span></summary><div id="results" class="list" style="margin-top:14px"><div class="empty">Cargando directorio…</div></div><button id="moreResults" type="button" style="display:none;margin:16px auto 0;padding:11px 18px;border:1px solid #3b6082;border-radius:10px;background:#173b5b;color:white;font:inherit;cursor:pointer">Mostrar más resultados</button></details></section>
 </main>
 <script>
+function openGalleryExternal(link,event){
+ if(/Android/i.test(navigator.userAgent)){
+  event.preventDefault();
+  const url=new URL(link.href);
+  const pkg=url.hostname.includes("instagram")?"com.instagram.android":"com.linkedin.android";
+  const intent="intent://"+url.host+url.pathname+url.search+url.hash+"#Intent;scheme=https;package="+pkg+";S.browser_fallback_url="+encodeURIComponent(link.href)+";end";
+  window.open(intent,"_blank");
+  return false;
+ }
+ return true;
+}
+document.querySelectorAll(".gallery-link").forEach(link=>link.addEventListener("click",event=>openGalleryExternal(link,event)));
 document.getElementById("backButton").addEventListener("click",()=>{location.replace("https://racam-argentina.vercel.app/");});
 let deferredInstallPrompt=null;
 const installButton=document.getElementById("installButton");
