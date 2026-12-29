@@ -106,7 +106,7 @@ test("los enlaces de LinkedIn e Instagram navegan en la misma pestaña", async (
     await expect(page).toHaveURL(new RegExp(new URL(item.url).hostname.replaceAll(".", "\\.")));
     await expect(page).toHaveTitle("Destino externo de prueba");
     await page.goBack();
-    await expect(page).toHaveURL(/racam-argentina\\/index\\.html$/);
+    await expect(page).toHaveURL(/racam-argentina\/index\.html$/);
   }
 });
 
