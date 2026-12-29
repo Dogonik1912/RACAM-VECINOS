@@ -32,7 +32,7 @@ const checks = [
   ["Actualización al cambiar provincia/localidad", /addEventListener\("change",\(\)=>\{updateLocalityOptions\(\);render\(true\);\}\)/.test(html) && /addEventListener\("change",render\)/.test(html)],
   ["La portada desplegable de RACAM Argentina es el portal nacional", /<h1>RACAM ARGENTINA<\/h1>/.test(portal) && /DIRECTORIO NACIONAL DE COMUNIDADES/.test(portal)],
   ["La portada nacional no contiene la portada ni identidad local de Tafí", !/RACAM VECINOS \| Argentina Reporta|Portada oficial RACAM Vecinos Tafí del Valle/.test(portal)],
-  ["El portal nacional carga el directorio y permite abrir comunidades", /functions\/v1\/directory/.test(portal) && /public_fields\?\.app_url/.test(portal)],
+  ["El portal nacional usa su proyecto Supabase independiente y su función nacional", /rmttldhnccirmvxgbmzw\.supabase\.co/.test(portal) && /functions\/v1\/national-directory/.test(portal) && !/xmkztxreosmcaffrikfd\.supabase\.co/.test(portal) && /public_fields\?\.app_url/.test(portal)],
 
   ["Los accesos activos se muestran con el botón Ingresar", /Ingresar ↗/.test(portal) && /community-entry-link/.test(portal)],
   ["Los enlaces solo se habilitan para comunidades activas con app_url", /community\.status===\"active\"&&communityUrl\(community\)/.test(portal)],
