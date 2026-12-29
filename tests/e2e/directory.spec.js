@@ -90,6 +90,30 @@ test("la vista móvil no genera desbordamiento horizontal", async ({ page }) => 
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });
 
+test("el directorio real conserva el código 4137 y el acceso comunitario", async ({ request }) => {
+  const response = await request.get("https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/directory", {
+    headers: { apikey: "sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq" },
+    timeout: 30000,
+  });
+  expect(response.ok()).toBeTruthy();
+  const payload = await response.json();
+  expect(Array.isArray(payload.localities)).toBeTruthy();
+  expect(Array.isArray(payload.communities)).toBeTruthy();
+  expect(Array.isArray(payload.postal_codes)).toBeTruthy();
+
+  const postal = payload.postal_codes.find(item => item.code === "4137" && item.status === "active");
+  expect(postal, "Debe existir el código postal activo 4137 en el directorio real").toBeTruthy();
+  const locality = payload.localities.find(item => String(item.id) === String(postal.locality_id));
+  expect(locality?.locality_name).toMatch(/Tafí del Valle/i);
+  const community = payload.communities.find(item =>
+    String(item.locality_id) === String(locality.id) && item.status === "active"
+  );
+  expect(community, "Tafí del Valle debe conservar su comunidad activa").toBeTruthy();
+  const appUrl = community.public_fields?.app_url;
+  expect(appUrl).toBeTruthy();
+  expect(new URL(appUrl).protocol).toBe("https:");
+});
+
 for (const [label, url] of [
   ["publicación en LinkedIn", "https://es.linkedin.com/"],
   ["Instagram", "https://www.instagram.com/"],
