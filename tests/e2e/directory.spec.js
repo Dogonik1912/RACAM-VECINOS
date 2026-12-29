@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("el portal abre RACAM Argentina y carga filtros nacionales", async ({ page }) => {
-  await expect(page).toHaveTitle(/Directorio Nacional \\| RACAM Argentina/);
+  await expect(page).toHaveTitle(/Directorio Nacional \| RACAM Argentina/);
   await expect(page.getByRole("heading", { name: "RACAM ARGENTINA" })).toBeVisible();
   await expect(page.locator("#locality option")).toHaveText(["Todas las localidades", "Córdoba", "San Miguel de Tucumán", "Tafí del Valle"]);
 });
