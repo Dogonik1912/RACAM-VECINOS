@@ -23,11 +23,30 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-
       - name: Configurar Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-
-      - name: Ejecutar controles del directorio
+      - name: Ejecutar controles estáticos
         run: node scripts/check-directory.mjs
+
+  browser-and-accessibility:
+    name: Pruebas reales de navegador y accesibilidad
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Instalar herramientas fijadas
+        run: npm install --no-audit --no-fund
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Validar estructura HTML
+        run: npm run test:html
+      - name: Probar búsquedas, filtros, comunidad 4137 y bandera
+        run: npm run test:e2e
