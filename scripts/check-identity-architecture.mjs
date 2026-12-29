@@ -7,6 +7,8 @@ const nationalCms = readFileSync(new URL("../supabase/templates/national/002_con
 const communityCms = readFileSync(new URL("../supabase/templates/community/002_content_management.sql", import.meta.url), "utf8");
 const nationalApi = readFileSync(new URL("../supabase/templates/national/003_cms_api_views.sql", import.meta.url), "utf8");
 const communityApi = readFileSync(new URL("../supabase/templates/community/003_cms_api_views.sql", import.meta.url), "utf8");
+const nationalCover = readFileSync(new URL("../supabase/templates/national/004_atomic_cover_selection.sql", import.meta.url), "utf8");
+const communityCover = readFileSync(new URL("../supabase/templates/community/004_atomic_cover_selection.sql", import.meta.url), "utf8");
 const contract = JSON.parse(readFileSync(new URL("../supabase/contracts/identity-assertion.v1.json", import.meta.url), "utf8"));
 
 const checks = [
@@ -34,6 +36,8 @@ const checks = [
   ["CMS nacional expone vistas API de solo servicio y con security_invoker", ["racam_national_admins","racam_national_content_items","racam_national_content_sections","racam_national_content_cards","racam_national_content_fields","racam_national_media_assets"].every(name => nationalApi.includes(name)) && /security_invoker = true/.test(nationalApi) && /from public, anon, authenticated/.test(nationalApi)],
   ["CMS comunitario expone vistas API aisladas y de solo servicio", ["racam_community_admin_roles","racam_community_content_items","racam_community_content_sections","racam_community_content_cards","racam_community_content_fields","racam_community_media_assets"].every(name => communityApi.includes(name)) && /security_invoker = true/.test(communityApi) && /from public, anon, authenticated/.test(communityApi) && !/racam_national/.test(communityApi)],
   ["La identidad institucional protegida no forma parte de los campos editables del CMS", !/institutional_logo|institutional_flag|institutional_title|site_identity/.test(nationalCms + communityCms)],
+  ["Selección de portada nacional es atómica y exige rol nacional activo", /pg_advisory_xact_lock/.test(nationalCover) && /national_admin.*national_editor/.test(nationalCover) && /racam_national\.audit_log/.test(nationalCover)],
+  ["Selección de portada comunitaria es atómica y exige rol local activo", /pg_advisory_xact_lock/.test(communityCover) && /community_admin.*editor/.test(communityCover) && /racam_community\.audit_log/.test(communityCover)],
   ["Aserción firmada ES256, audienciada, breve y de un solo uso", contract.assertion.algorithm === "ES256" && contract.assertion.singleUse && contract.assertion.maximumLifetimeSeconds <= 120 && contract.assertion.requiredClaims.includes("aud") && contract.assertion.requiredClaims.includes("jti")],
   ["Aserción excluye datos personales y respuestas comunitarias", contract.prohibitedClaims.includes("dni") && contract.prohibitedClaims.includes("community_form_answers") && contract.prohibitedClaims.includes("email")],
   ["Aserción no concede membresía ni rol", contract.rules.some(rule => rule.includes("approval grants permissions only in that community project"))],
