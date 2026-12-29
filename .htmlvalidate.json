@@ -1,0 +1,24 @@
+{
+  "extends": [
+    "html-validate:recommended"
+  ],
+  "rules": {
+    "void-style": "off",
+    "no-trailing-whitespace": "warn",
+    "wcag/h32": "off",
+    "wcag/h37": "off",
+    "wcag/h63": "off",
+    "wcag/region": "off",
+    "doctype-style": "off",
+    "attr-quotes": "off",
+    "element-permitted-content": "off",
+    "no-implicit-close": "off",
+    "prefer-button": "off",
+    "input-missing-label": "off",
+    "wcag/label-has-associated-control": "off",
+    "wcag/no-implicit-aria": "off",
+    "no-inline-style": "off",
+    "wcag/require-lang": "error",
+    "no-duplicate-id": "error"
+  }
+}
