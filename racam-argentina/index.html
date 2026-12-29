@@ -167,7 +167,7 @@ function render(reset=true){
   const matchingCodes=q?codes.filter(p=>terms.some(term=>norm(p.code).includes(term))):codes;
   rows.push({locality:l,codes:matchingCodes.length?matchingCodes:codes,communities});
  }
- rows.sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
+ rows.sort((a,b)=>(Number((b.communities||[]).length>0)-Number((a.communities||[]).length>0))||a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
  const codeCount=rows.reduce((n,g)=>n+g.codes.length,0);
  $("count").textContent=rows.length+" localidades · "+codeCount+" códigos";
  const shown=rows.slice(0,displayLimit);
