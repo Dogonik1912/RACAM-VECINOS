@@ -16,6 +16,32 @@ async function approved(email:string){
  }
  return null;
 }
+async function hash(value:string){
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function accessRateLimited(ip:string,email:string){
+ const since=new Date(Date.now()-3600000).toISOString();
+ const keys=[{value:await hash("access:ip:"+ip),limit:5},{value:await hash("access:email:"+email),limit:3}];
+ for(const item of keys){
+  const check=await fetch(URL+"/rest/v1/registration_rate_limits?select=id&ip_hash=eq."+item.value+"&attempted_at=gte."+encodeURIComponent(since),{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+  if(!check.ok)throw new Error("rate_limit_check");
+  const rows=await check.json();
+  if(Array.isArray(rows)&&rows.length>=item.limit)return true;
+ }
+ for(const item of keys){
+  const saved=await fetch(URL+"/rest/v1/registration_rate_limits",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({ip_hash:item.value})});
+  if(!saved.ok)throw new Error("rate_limit_write");
+ }
+ for(const item of keys){
+  const check=await fetch(URL+"/rest/v1/registration_rate_limits?select=id&ip_hash=eq."+item.value+"&attempted_at=gte."+encodeURIComponent(since),{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
+  if(!check.ok)throw new Error("rate_limit_verify");
+  const rows=await check.json();
+  if(Array.isArray(rows)&&rows.length>item.limit)return true;
+ }
+ return false;
+}
+
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
@@ -25,26 +51,21 @@ Deno.serve(async(req:Request)=>{
   if(body.action==="lookup"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
-   for(const [table] of [["neighbor_registrations"],["partner_registrations"]]){
-    const q=encodeURIComponent(email);
-    const r=await fetch(URL+"/rest/v1/"+table+"?select=id,status&email=eq."+q+"&limit=1",{headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE}});
-    if(!r.ok)return reply({error:"No se pudo consultar el registro."},503,origin);
-    const rows=await r.json();
-    if(Array.isArray(rows)&&rows.length)return reply({registered:true,status:rows[0].status||"pending"},200,origin);
-   }
+   // Never disclose whether an email exists or expose its registration status.
    return reply({registered:false},200,origin);
   }
   if(body.action==="request"){
    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Ingresá un correo válido."},400,origin);
+   const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+   if(await accessRateLimited(ip,email))return reply({error:"Demasiadas solicitudes. Probá nuevamente más tarde."},429,origin);
    const record=await approved(email);
-   if(!record)return reply({error:"No encontramos una solicitud aprobada con ese correo. Verificá que sea el mismo correo del registro y consultá su estado con administración."},403,origin);
-   const password=Array.from(crypto.getRandomValues(new Uint8Array(48))).map(x=>x.toString(16).padStart(2,"0")).join("");
-   const created=await fetch(URL+"/auth/v1/admin/users",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,password,email_confirm:true})});
-   if(!created.ok&&created.status!==422){
-    const err=await created.text();
-    if(!err.toLowerCase().includes("already")&&!err.toLowerCase().includes("registered"))return reply({error:"No se pudo preparar el acceso. Intentá más tarde."},503,origin);
+   if(record){
+    const password=Array.from(crypto.getRandomValues(new Uint8Array(48))).map(x=>x.toString(16).padStart(2,"0")).join("");
+    // Account-creation failures must not reveal whether the registration is approved.
+    await fetch(URL+"/auth/v1/admin/users",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,password,email_confirm:true})});
    }
+   // Same response for approved and unapproved addresses; the client also masks Auth errors.
    return reply({ok:true},200,origin);
   }
   if(body.action==="check"){
