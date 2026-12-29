@@ -44,6 +44,8 @@ jobs:
           node-version: 22
       - name: Instalar herramientas fijadas
         run: npm install --no-audit --no-fund
+      - name: Revisar vulnerabilidades de dependencias
+        run: npm audit --audit-level=high
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
       - name: Validar estructura HTML
