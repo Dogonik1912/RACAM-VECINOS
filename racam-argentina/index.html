@@ -130,7 +130,7 @@ const SUPABASE_KEY="sb_publishable_vFVYnxjkmtnGCJVC1HgToQ_sjjcwkzq";
 const API=SUPABASE_URL+"/functions/v1/directory";
 let data={localities:[],communities:[],postal_codes:[]};let displayLimit=100;
 const $=id=>document.getElementById(id);
-const norm=v=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es");
+const norm=v=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function communityUrl(c){
  const raw=c?.public_fields?.app_url||"";
@@ -162,8 +162,9 @@ function render(reset=true){
   if(province&&l.province_name!==province)continue;
   if(locality&&id!==locality)continue;
   const searchable=norm([l.locality_name,l.province_name,l.department_name,...codes.map(p=>p.code+" "+p.label),...communities.map(c=>c.display_name)].join(" "));
-  if(q&&!searchable.includes(q))continue;
-  const matchingCodes=q?codes.filter(p=>norm(p.code).includes(q)):codes;
+  const terms=q.split(" ").filter(Boolean);
+  if(q&&!terms.every(term=>searchable.includes(term)))continue;
+  const matchingCodes=q?codes.filter(p=>terms.some(term=>norm(p.code).includes(term))):codes;
   rows.push({locality:l,codes:matchingCodes.length?matchingCodes:codes,communities});
  }
  rows.sort((a,b)=>a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
