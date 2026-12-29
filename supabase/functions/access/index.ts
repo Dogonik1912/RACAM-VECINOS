@@ -63,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    if(record){
     const password=Array.from(crypto.getRandomValues(new Uint8Array(48))).map(x=>x.toString(16).padStart(2,"0")).join("");
     // Account-creation failures must not reveal whether the registration is approved.
-    await fetch(URL+"/auth/v1/admin/users",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,password,email_confirm:true})});
+    try{await fetch(URL+"/auth/v1/admin/users",{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,password,email_confirm:true})});}catch(_e){/* Keep the public response identical. */}
    }
    // Same response for approved and unapproved addresses; the client also masks Auth errors.
    return reply({ok:true},200,origin);
