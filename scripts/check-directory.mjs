@@ -28,7 +28,7 @@ const checks = [
   ["Selector de localidades", /id="locality"/.test(html)],
   ["Contenedor de resultados", /id="results"/.test(html)],
   ["Contador del directorio", /id="count"/.test(html)],
-  ["Carga desde la Edge Function directory", /functions\/v1\/directory/.test(html)],
+  ["El portal nacional carga desde la Edge Function national-directory", /functions\\/v1\\/national-directory/.test(portal) && /rmttldhnccirmvxgbmzw\\.supabase\\.co/.test(portal)],
   ["Validación de respuesta del directorio", /Array\.isArray\(payload\.localities\)/.test(html)],
   ["Filtro de localidades por provincia", /function updateLocalityOptions\(/.test(html)],
   ["Selector de localidades disponible sin elegir provincia", /\$\("locality"\)\.disabled=false/.test(html) && !/disabled=!province/.test(html)],
