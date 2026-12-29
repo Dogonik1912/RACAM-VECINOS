@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 const national = readFileSync(new URL("../supabase/templates/national/001_schema.sql", import.meta.url), "utf8");
 const community = readFileSync(new URL("../supabase/templates/community/001_schema.sql", import.meta.url), "utf8");
+const nationalCms = readFileSync(new URL("../supabase/templates/national/002_content_management.sql", import.meta.url), "utf8");
+const communityCms = readFileSync(new URL("../supabase/templates/community/002_content_management.sql", import.meta.url), "utf8");
 const contract = JSON.parse(readFileSync(new URL("../supabase/contracts/identity-assertion.v1.json", import.meta.url), "utf8"));
 
 const checks = [
@@ -21,6 +23,12 @@ const checks = [
   ["Portada comunitaria tiene un único medio marcado como portada", /media_assets_one_cover/.test(community)],
   ["RLS y denegación directa aplicados a las diez tablas comunitarias", /foreach t in array/.test(community) && ["identity_links","form_definitions","form_fields","membership_requests","membership_roles","content_items","content_sections","content_cards","media_assets","audit_log"].every(name => community.includes("'" + name + "'")) && /enable row level security/.test(community) && /revoke all on racam_community\.%I from public, anon, authenticated/.test(community)],
   ["Los registros de auditoría nacional y comunitaria son de solo inserción", /revoke update, delete on racam_national\.audit_log from service_role/.test(national) && /revoke update, delete on racam_community\.audit_log from service_role/.test(community)],
+  ["CMS nacional incluye administración, publicaciones, secciones, tarjetas, campos y medios", ["admins","content_items","content_sections","content_cards","content_fields","media_assets"].every(name => nationalCms.includes("racam_national." + name))],
+  ["CMS nacional restringe roles a administración y edición nacionales", /national_admin','national_editor/.test(nationalCms)],
+  ["CMS nacional protege las tablas con RLS y acceso exclusivo de servicio", (nationalCms.match(/enable row level security/g) || []).length === 6 && /revoke all on all tables in schema racam_national from public, anon, authenticated/.test(nationalCms) && /to service_role/.test(nationalCms)],
+  ["CMS nacional limita medios a imágenes admitidas de hasta 10 MB", /10485760/.test(nationalCms) && /image\/jpeg/.test(nationalCms) && /image\/png/.test(nationalCms) && /image\/webp/.test(nationalCms)],
+  ["CMS comunitario agrega campos dinámicos vinculados a un único contenido o tarjeta", /create table racam_community\.content_fields/.test(communityCms) && /content_item_id is not null/.test(communityCms) && /content_card_id is not null/.test(communityCms)],
+  ["CMS comunitario mantiene campos y medios dentro del proyecto local", /racam_community\.content_fields/.test(communityCms) && /racam-community-media/.test(communityCms) && !/racam_national/.test(communityCms)],
   ["Aserción firmada ES256, audienciada, breve y de un solo uso", contract.assertion.algorithm === "ES256" && contract.assertion.singleUse && contract.assertion.maximumLifetimeSeconds <= 120 && contract.assertion.requiredClaims.includes("aud") && contract.assertion.requiredClaims.includes("jti")],
   ["Aserción excluye datos personales y respuestas comunitarias", contract.prohibitedClaims.includes("dni") && contract.prohibitedClaims.includes("community_form_answers") && contract.prohibitedClaims.includes("email")],
   ["Aserción no concede membresía ni rol", contract.rules.some(rule => rule.includes("approval grants permissions only in that community project"))],
