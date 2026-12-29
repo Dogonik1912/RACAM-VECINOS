@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   static-directory-checks:
-    name: Verificar directorio nacional
+    name: Verificar directorio y arquitectura nacional
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
@@ -25,8 +25,10 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Ejecutar controles estáticos
+      - name: Ejecutar controles del directorio nacional
         run: node scripts/check-directory.mjs
+      - name: Ejecutar controles de identidad y aislamiento
+        run: npm run test:architecture
 
   browser-and-accessibility:
     name: Pruebas reales de navegador y accesibilidad
