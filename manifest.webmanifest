@@ -10,7 +10,13 @@
   "icons": [
     {
       "src": "/assets/racam-logo.jpg",
-      "sizes": "1024x1024",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/racam-logo.jpg",
+      "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any"
     }
