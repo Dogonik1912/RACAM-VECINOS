@@ -120,8 +120,8 @@ function render(reset=true){
  // Un código numérico exacto debe priorizar el acceso comunitario real. Si ese CP
  // identifica una comunidad activa, no mostrar primero las localidades homónimas
  // que comparten el código en el catálogo postal.
- const exactPostalCode=query.replace(/\\s/g,"");
- if(/^\\d{4}$/.test(exactPostalCode)){
+ const exactPostalCode=query.replace(/\s/g,"");
+ if(/^\d{4}$/.test(exactPostalCode)){
   const exactCommunityRows=rows.filter(row=>row.codes.some(postal=>String(postal.code).trim()===exactPostalCode)&&row.communities.some(community=>community.status==="active"&&communityUrl(community)));
   if(exactCommunityRows.length)rows=exactCommunityRows;
  }
