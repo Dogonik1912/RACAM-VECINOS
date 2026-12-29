@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:static": "node scripts/check-directory.mjs",
+    "test:static": "node scripts/check-directory.mjs && npm run test:architecture",
     "test:e2e": "playwright test",
     "test:html": "html-validate directorio.html",
-    "test": "npm run test:static && npm run test:html && npm run test:e2e"
+    "test": "npm run test:static && npm run test:html && npm run test:e2e",
+    "test:architecture": "node scripts/check-identity-architecture.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
