@@ -18,7 +18,7 @@ async function dbAll(path:string){
  return new Response(JSON.stringify(all),{status:200,headers:{"Content-Type":"application/json"}});
 }
 async function sessionUser(req:Request){
- const token=(req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+ const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!token)throw new Response(JSON.stringify({error:"Iniciá sesión para continuar."}),{status:401});
  const r=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+token}});
  if(!r.ok)throw new Response(JSON.stringify({error:"La sesión no es válida."}),{status:401});
