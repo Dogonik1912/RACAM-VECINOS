@@ -7,10 +7,10 @@ const directoryFunction = readFileSync(new URL("../supabase/functions/directory/
 const accessFunction = readFileSync(new URL("../supabase/functions/access/index.ts", import.meta.url), "utf8");
 const checks = [
   ["La función directory extrae correctamente el token Bearer", /replace\(\/\^Bearer\\s\+/i.test(directoryFunction) && !/replace\(\/\^Bearer\\\\s\+/i.test(directoryFunction)],
-  ["La consulta lookup no devuelve datos de registro", /body\\.action===\\"lookup\\"[\\s\\S]*?return reply\\(\\{registered:false\\},200,origin\\)/.test(accessFunction) && !/body\\.action===\\"lookup\\"[\\s\\S]*?neighbor_registrations/.test(accessFunction)],
-  ["Las solicitudes de acceso tienen límite por IP y correo", /accessRateLimited\\(ip,email\\)/.test(accessFunction) && /access:ip:/.test(accessFunction) && /access:email:/.test(accessFunction)],
-  ["La respuesta de solicitud no distingue registros aprobados", /if\\(record\\)[\\s\\S]*?return reply\\(\\{ok:true\\},200,origin\\)/.test(accessFunction) && !/if\\(!record\\)return reply/.test(accessFunction)],
-  ["Los errores de enlace mágico no exponen el estado del registro", /No se pudo procesar la solicitud\\. Si tu registro está aprobado/.test(readFileSync(new URL("../index.html", import.meta.url), "utf8"))],
+  ["La consulta lookup no devuelve datos de registro", accessFunction.includes('return reply({registered:false},200,origin);') && !accessFunction.slice(accessFunction.indexOf('if(body.action==="lookup"){'),accessFunction.indexOf('if(body.action==="request"){')).includes("neighbor_registrations")],
+  ["Las solicitudes de acceso tienen límite por IP y correo", accessFunction.includes("accessRateLimited(ip,email)") && accessFunction.includes("access:ip:") && accessFunction.includes("access:email:")],
+  ["La respuesta de solicitud no distingue registros aprobados", accessFunction.includes("if(record){") && accessFunction.includes("return reply({ok:true},200,origin);") && !accessFunction.includes("if(!record)return reply")],
+  ["Los errores de enlace mágico no exponen el estado del registro", readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("No se pudo procesar la solicitud. Si tu registro está aprobado")],
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
   ["Buscador de código postal/localidad", /id="q"/.test(html)],
   ["Botón de búsqueda", /id="searchButton"/.test(html)],
