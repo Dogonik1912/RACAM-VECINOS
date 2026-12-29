@@ -7,6 +7,7 @@ const fixture = {
     { id: "tafi-4137", locality_name: "Tafí del Valle", province_name: "Tucumán", department_name: "Tafí del Valle" },
     { id: "san-miguel", locality_name: "San Miguel de Tucumán", province_name: "Tucumán", department_name: "Capital" },
     { id: "cordoba-cap", locality_name: "Córdoba", province_name: "Córdoba", department_name: "Capital" },
+    { id: "duplicate-test", locality_name: "Localidad de prueba", province_name: "Provincia de prueba", department_name: "Departamento de prueba" },
   ],
   communities: [
     { id: "community-tafi", locality_id: "tafi-4137", display_name: "RACAM VECINOS Tafí del Valle", status: "active", public_fields: { app_url: "https://community.example.test/tafi" } },
@@ -15,6 +16,7 @@ const fixture = {
     { id: "postal-tafi", locality_id: "tafi-4137", code: "4137", label: "Tafí del Valle", status: "active" },
     { id: "postal-san-miguel", locality_id: "san-miguel", code: "4000", label: "San Miguel de Tucumán", status: "active" },
     { id: "postal-cordoba", locality_id: "cordoba-cap", code: "5000", label: "Córdoba", status: "active" },
+    { id: "postal-duplicate-test", locality_id: "duplicate-test", code: "4137", label: "Localidad de prueba", status: "active" },
   ],
 };
 
@@ -27,13 +29,13 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) })
   );
   await page.goto("/racam-argentina/index.html");
-  await expect(page.locator("#province option")).toHaveCount(3);
+  await expect(page.locator("#province option")).toHaveCount(4);
 });
 
 test("el portal abre RACAM Argentina y carga filtros nacionales", async ({ page }) => {
   await expect(page).toHaveTitle(/Directorio Nacional \| RACAM Argentina/);
   await expect(page.getByRole("heading", { name: "RACAM ARGENTINA" })).toBeVisible();
-  await expect(page.locator("#locality option")).toHaveText(["Todas las localidades", "Córdoba", "San Miguel de Tucumán", "Tafí del Valle"]);
+  await expect(page.locator("#locality option")).toHaveText(["Todas las localidades", "Córdoba", "Localidad de prueba", "San Miguel de Tucumán", "Tafí del Valle"]);
 });
 
 test("el selector de provincia filtra localidades", async ({ page }) => {
@@ -120,10 +122,12 @@ test("el endpoint nacional real conserva CP 4137 y la comunidad activa", async (
   expect(Array.isArray(payload.localities)).toBeTruthy();
   expect(Array.isArray(payload.communities)).toBeTruthy();
   expect(Array.isArray(payload.postal_codes)).toBeTruthy();
-  const postal = payload.postal_codes.find(item => item.code === "4137" && item.status === "active");
-  expect(postal, "Debe existir el CP activo 4137 en el directorio nacional").toBeTruthy();
-  const locality = payload.localities.find(item => String(item.id) === String(postal.locality_id));
-  expect(locality?.locality_name).toMatch(/Tafí del Valle/i);
+  const locality = payload.localities.find(item => /Tafí del Valle/i.test(item.locality_name || ""));
+  expect(locality, "Debe existir Tafí del Valle en el directorio nacional").toBeTruthy();
+  const postal = payload.postal_codes.find(item =>
+    item.code === "4137" && item.status === "active" && String(item.locality_id) === String(locality.id)
+  );
+  expect(postal, "Tafí del Valle debe conservar el CP activo 4137 aunque el catálogo tenga códigos repetidos").toBeTruthy();
   const community = payload.communities.find(item => String(item.locality_id) === String(locality.id) && item.status === "active");
   expect(community, "Tafí del Valle debe conservar su comunidad activa").toBeTruthy();
   expect(new URL(community.public_fields?.app_url).hostname).toBe("racam-vecinos.vercel.app");
