@@ -16,3 +16,10 @@ test("busca por nombre al pulsar Enter",async({page})=>{await page.locator("#q")
 test("normaliza acentos y muestra estado vacío",async({page})=>{await page.locator("#q").fill("Cordoba");await expect(page.locator("#results")).toContainText("Córdoba");await page.locator("#q").fill("localidad inexistente");await expect(page.locator("#results")).toContainText("No encontramos coincidencias");});
 test("conserva la cinta argentina durante la búsqueda",async({page})=>{const ribbon=page.locator(".argentina-ribbon");await expect(ribbon).toBeVisible();await expect(ribbon).toHaveAttribute("aria-label",/bandera argentina/i);const before=await ribbon.evaluate(el=>getComputedStyle(el).backgroundImage);await page.locator("#q").fill("4137");await page.locator("#searchButton").click();expect(await ribbon.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(before);});
 test("auditoría básica de accesibilidad axe",async({page})=>{const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();expect(results.violations).toEqual([]);});
+
+test("la vista móvil no genera desbordamiento horizontal",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator("#q")).toBeVisible();
+ const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+ expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
+});
