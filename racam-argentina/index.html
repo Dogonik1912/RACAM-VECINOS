@@ -105,7 +105,7 @@ function render(reset=true){
  const localityId=$("locality").value;
  const terms=query.split(" ").filter(Boolean);
  const {codesByLocality,communitiesByLocality}=buildIndexes();
- const rows=[];
+ let rows=[];
  for(const locality of data.localities){
   const id=String(locality.id);
   const codes=codesByLocality.get(id)||[];
@@ -117,7 +117,15 @@ function render(reset=true){
   const matchingCodes=query?codes.filter(postal=>terms.some(term=>norm(postal.code+" "+postal.label).includes(term))):codes;
   rows.push({locality,codes:matchingCodes.length?matchingCodes:codes,communities});
  }
- rows.sort((a,b)=>(Number(b.communities.some(community=>communityUrl(community)))-Number(a.communities.some(community=>communityUrl(community))))||a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
+ // Un código numérico exacto debe priorizar el acceso comunitario real. Si ese CP
+ // identifica una comunidad activa, no mostrar primero las localidades homónimas
+ // que comparten el código en el catálogo postal.
+ const exactPostalCode=query.replace(/\\s/g,"");
+ if(/^\\d{4}$/.test(exactPostalCode)){
+  const exactCommunityRows=rows.filter(row=>row.codes.some(postal=>String(postal.code).trim()===exactPostalCode)&&row.communities.some(community=>community.status==="active"&&communityUrl(community)));
+  if(exactCommunityRows.length)rows=exactCommunityRows;
+ }
+ rows.sort((a,b)=>(Number(b.communities.some(community=>community.status==="active"&&communityUrl(community)))-Number(a.communities.some(community=>community.status==="active"&&communityUrl(community))))||a.locality.province_name.localeCompare(b.locality.province_name,"es")||a.locality.locality_name.localeCompare(b.locality.locality_name,"es"));
  const codeCount=rows.reduce((total,row)=>total+row.codes.length,0);
  $("count").textContent=rows.length+" localidades · "+codeCount+" códigos";
  const shown=rows.slice(0,displayLimit);
@@ -125,7 +133,7 @@ function render(reset=true){
   const postalHtml=row.codes.length?row.codes.map(postal=>'<span class="tag">'+esc(postal.code)+(postal.label&&postal.label!==row.locality.locality_name?' · '+esc(postal.label):"")+'</span>').join(""):'<span class="muted">Código postal pendiente de registro</span>';
   const communityHtml=row.communities.length?row.communities.map(community=>{
    const destination=communityUrl(community);
-   return destination?'<a class="community-entry-link" href="'+esc(destination)+'">Ingresar a '+esc(community.display_name)+' ↗</a>':'<div class="community-entry-pending">'+esc(community.display_name)+' · Próximamente</div>';
+   return destination?'<a class="community-entry-link" href="'+esc(destination)+'" aria-label="Ingresar a '+esc(community.display_name)+'" title="'+esc(community.display_name)+'">Ingresar ↗</a>':'<div class="community-entry-pending">'+esc(community.display_name)+' · Próximamente</div>';
   }).join(""):'<div class="community-entry-pending">Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada.</div>';
   return '<article class="item"><h3>'+esc(row.locality.locality_name)+'</h3><div class="muted">'+esc(row.locality.province_name)+(row.locality.department_name?' · '+esc(row.locality.department_name):"")+'</div><div style="margin-top:8px"><strong>Códigos postales:</strong><div>'+postalHtml+'</div></div><div class="community-entry-list"><strong>Comunidad:</strong>'+communityHtml+'</div></article>';
  }).join(""):'<div class="empty">No encontramos coincidencias. Probá con otro código postal o localidad.</div>';
