@@ -9,7 +9,14 @@
   "theme_color": "#071b36",
   "icons": [
     {
+      "src": "/assets/racam-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
       "src": "/assets/racam-logo.jpg",
+      "sizes": "any",
       "type": "image/jpeg",
       "purpose": "any"
     }
