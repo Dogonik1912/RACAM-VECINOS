@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
+const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
 const checks = [
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
   ["Buscador de código postal/localidad", /id="q"/.test(html)],
@@ -19,6 +20,11 @@ const checks = [
   ["Entrada a comunidades mediante app_url", /public_fields\?\.app_url/.test(html)],
   ["Búsqueda activada por botón y Enter", /addEventListener\("click",runSearch\)/.test(html) && /event\.key==="Enter"/.test(html)],
   ["Actualización al cambiar provincia/localidad", /addEventListener\("change",\(\)=>\{updateLocalityOptions\(\);render\(true\);\}\)/.test(html) && /addEventListener\("change",render\)/.test(html)],
+  ["La portada desplegable de RACAM Argentina es el portal nacional", /<h1>RACAM ARGENTINA<\/h1>/.test(portal) && /DIRECTORIO NACIONAL DE COMUNIDADES/.test(portal)],
+  ["La portada nacional no contiene la portada ni identidad local de Tafí", !/RACAM VECINOS \| Argentina Reporta|Portada oficial RACAM Vecinos Tafí del Valle/.test(portal)],
+  ["El portal nacional carga el directorio y permite abrir comunidades", /functions\/v1\/directory/.test(portal) && /public_fields\?\.app_url/.test(portal)],
+  ["El logo institucional existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.png"/.test(portal)],
+  ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
 ];
 
 let failed = 0;
