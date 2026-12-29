@@ -142,7 +142,9 @@ begin
     execute format('revoke all on racam_community.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on racam_community.%I to service_role', t);
   end loop;
-end $$;
+end $;
+revoke update, delete on racam_community.audit_log from service_role;
+grant select, insert on racam_community.audit_log to service_role;
 
 revoke all on schema racam_community from public, anon, authenticated;
 grant usage on schema racam_community to service_role;
