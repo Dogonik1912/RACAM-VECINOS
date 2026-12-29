@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
+const directoryFunction = readFileSync(new URL("../supabase/functions/directory/index.ts", import.meta.url), "utf8");
 const checks = [
+  ["La función directory extrae correctamente el token Bearer", /replace\(\/\^Bearer\\s\+/i.test(directoryFunction) && !/replace\(\/\^Bearer\\\\s\+/i.test(directoryFunction)],
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
   ["Buscador de código postal/localidad", /id="q"/.test(html)],
   ["Botón de búsqueda", /id="searchButton"/.test(html)],
