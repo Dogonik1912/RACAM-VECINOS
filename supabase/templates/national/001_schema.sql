@@ -74,6 +74,8 @@ revoke all on schema racam_national from public, anon, authenticated;
 revoke all on all tables in schema racam_national from public, anon, authenticated;
 grant usage on schema racam_national to service_role;
 grant select, insert, update, delete on all tables in schema racam_national to service_role;
+revoke update, delete on racam_national.audit_log from service_role;
+grant select, insert on racam_national.audit_log to service_role;
 grant usage, select on all sequences in schema racam_national to service_role;
 
 alter default privileges in schema racam_national
