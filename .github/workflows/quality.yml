@@ -1,6 +1,8 @@
 name: RACAM Argentina · controles de calidad
 
 on:
+  push:
+    branches-ignore: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
