@@ -1,7 +1,9 @@
 {
-  "extends": [],
+  "extends": [
+    "html-validate:standard",
+    "html-validate:document"
+  ],
   "rules": {
-    "no-duplicate-id": "error",
-    "wcag/require-lang": "error"
+    "no-duplicate-id": "error"
   }
 }
