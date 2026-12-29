@@ -63,7 +63,7 @@ La portada, las imágenes de contenido, las tarjetas y las publicaciones sí ser
 - No borrar ni reasignar automáticamente registros comunitarios existentes durante la migración.
 - No otorgar administradores comunitarios automáticamente. Durante el desarrollo, el propietario del proyecto conserva el control de nombramientos y permisos.
 
-**Decisión técnica pendiente antes de la migración:** confirmar el límite de aislamiento de expedientes por comunidad (proyectos/bases separados o un modelo compartido con aislamiento reforzado y RLS). No presentar un simple filtro de interfaz como separación de datos.
+**Decisión técnica resuelta por el propietario (29-12-2026):** cada comunidad tendrá su propio proyecto Supabase independiente, con Postgres, Auth, Storage, Edge Functions y configuración aislados. RACAM Argentina conserva únicamente identidad nacional mínima, códigos, directorio y el registro de conexión de cada comunidad. No se usará una base compartida para expedientes comunitarios. La implementación de esta topología queda sujeta a revisar el límite de proyectos y costos: la organización actual muestra dos proyectos activos y el plan Free admite dos proyectos activos. No crear proyectos ni cambiar el plan sin autorización específica. Ver `docs/ARQUITECTURA_SUPABASE_INDEPENDIENTE_POR_COMUNIDAD.md`.
 
 ## 3. Estado técnico comprobado al corte
 
@@ -114,7 +114,7 @@ Proyecto activo: `xmkztxreosmcaffrikfd`.
 ### Fase A — Preparación sin impacto productivo
 - Mantener el trabajo en `main`.
 - Inspeccionar cada archivo y función afectada.
-- Definir el modelo de identidad, solicitudes, roles, contenido, campos, medios y auditoría.
+- Definir el modelo de identidad, solicitudes, roles, contenido, campos, medios y auditoría, con proyecto Supabase independiente por comunidad.
 - Diseñar migración reversible y compatibilidad de datos heredados.
 - Añadir pruebas automatizadas antes de habilitar rutas de escritura.
 - No tocar datos, esquema, funciones desplegadas, secretos, Auth, SSO, Vercel ni producción.
