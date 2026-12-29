@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const national = readFileSync(new URL("../supabase/templates/national/001_schema.sql", import.meta.url), "utf8");
+const community = readFileSync(new URL("../supabase/templates/community/001_schema.sql", import.meta.url), "utf8");
+const contract = JSON.parse(readFileSync(new URL("../supabase/contracts/identity-assertion.v1.json", import.meta.url), "utf8"));
+
+const checks = [
+  ["Plantilla nacional separada del directorio de migraciones activas", !national.includes("public.") && !national.includes("neighbor_registrations")],
+  ["Identidad nacional vinculada a Auth y correo verificado", /auth\.users/.test(national) && /email_verified_at timestamptz not null/.test(national)],
+  ["Código nacional almacenado como hash SHA-256 hexadecimal", /code_hash text not null unique check \(code_hash ~ '\^\[a-f0-9\]\{64\}\$'\)/.test(national)],
+  ["Un solo código activo por identidad", /where revoked_at is null/.test(national)],
+  ["Directorio nacional solo guarda metadatos técnicos comunitarios", /project_ref text unique/.test(national) && !/answers|dni|phone|address|full_name/.test(national)],
+  ["RLS habilitado en todas las tablas nacionales", (national.match(/enable row level security/g) || []).length === 4],
+  ["Acceso directo de anon y authenticated revocado en el esquema nacional", /revoke all on all tables in schema racam_national from public, anon, authenticated/.test(national)],
+  ["La plantilla comunitaria usa un esquema y proyecto local", /create schema if not exists racam_community/.test(community) && !/national_identities|racam_national/.test(community)],
+  ["La solicitud comunitaria guarda respuestas y consentimientos localmente", /answers jsonb not null/.test(community) && /terms_version text not null/.test(community) && /privacy_version text not null/.test(community)],
+  ["Los estados de solicitud cubren pendiente, aprobado, rechazado y suspendido", /pending','approved','rejected','suspended','withdrawn/.test(community)],
+  ["Los roles locales no incluyen rol nacional", /member','editor','community_admin/.test(community) && !/national_admin/.test(community)],
+  ["CMS comunitario incluye contenidos, secciones, tarjetas y medios", ["content_items","content_sections","content_cards","media_assets"].every(name => community.includes(name))],
+  ["Portada comunitaria tiene un único medio marcado como portada", /media_assets_one_cover/.test(community)],
+  ["RLS habilitado y denegación directa para diez tablas comunitarias", (community.match(/alter table racam_community\.%I enable row level security/g) || []).length === 1 && /foreach t in array/.test(community) && /revoke all on racam_community\.%I from public, anon, authenticated/.test(community)],
+  ["Aserción firmada ES256, audienciada, breve y de un solo uso", contract.assertion.algorithm === "ES256" && contract.assertion.singleUse && contract.assertion.maximumLifetimeSeconds <= 120 && contract.assertion.requiredClaims.includes("aud") && contract.assertion.requiredClaims.includes("jti")],
+  ["Aserción excluye datos personales y respuestas comunitarias", contract.prohibitedClaims.includes("dni") && contract.prohibitedClaims.includes("community_form_answers") && contract.prohibitedClaims.includes("email")],
+  ["Aserción no concede membresía ni rol", contract.rules.some(rule => rule.includes("approval grants permissions only in that community project"))],
+];
+for (const [name, ok] of checks) {
+  process.stdout.write(`${ok ? "PASS" : "FAIL"}  ${name}\n`);
+  assert.ok(ok, name);
+}
+process.stdout.write(`\nOK: ${checks.length} controles de arquitectura superados.\n`);
