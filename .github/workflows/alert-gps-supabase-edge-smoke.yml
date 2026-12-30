@@ -69,16 +69,12 @@ jobs:
           test -n "$DB_URL"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql"
           JWK="$(node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); process.stdout.write(JSON.stringify(f.jwk))')"
-          # The migration intentionally transfers table ownership to a dedicated
-          # NOLOGIN role and removes postgres' implicit table access. Grant only
-          # the narrow fixture permissions needed by this disposable local test.
-          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          grant select, insert on alert_gps_private.alert_community_registry,
-            alert_gps_private.alert_community_keys to postgres;
-          grant select on alert_gps_private.alert_incidents,
-            alert_gps_private.alert_jti_claims to postgres;
-          SQL
+          # Use the dedicated NOLOGIN owner only inside this disposable test
+          # to seed and inspect fixtures. postgres cannot grant itself table
+          # privileges after ownership has moved and has no implicit bypass.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -v jwk="$JWK" <<'SQL'
+          grant alert_gps_rpc_owner to postgres with inherit false, set true;
+          set role alert_gps_rpc_owner;
           insert into alert_gps_private.alert_community_registry
             (community_slug, display_name, status)
           values ('fixture-community-node', 'Synthetic Edge Runtime Community', 'active');
@@ -88,6 +84,8 @@ jobs:
             to_timestamp(1797999900), to_timestamp(1798003600)
           from alert_gps_private.alert_community_registry
           where community_slug='fixture-community-node';
+          reset role;
+          revoke alert_gps_rpc_owner from postgres;
           SQL
 
       - name: Invocar Edge Runtime y verificar recepción durable
