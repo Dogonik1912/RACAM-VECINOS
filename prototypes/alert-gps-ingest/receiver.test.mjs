@@ -83,6 +83,56 @@ function makeRequest({ payload = makePayload(), claimOverrides = {}, headerOverr
   return { authorization: `Bearer ${token}`, rawBody, token, claims };
 }
 
+test("HTTP boundary rejects methods other than POST", async () => {
+  const { handleAlertHttpRequest } = await import("./http-boundary.mjs");
+  const response = await handleAlertHttpRequest(new Request("https://local.invalid/ingest", {
+    method: "GET",
+  }), { keyRegistry: registry, nowSeconds: now });
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "POST");
+});
+
+test("HTTP boundary requires JSON and a bounded authorization header", async () => {
+  const { handleAlertHttpRequest } = await import("./http-boundary.mjs");
+  const noJson = await handleAlertHttpRequest(new Request("https://local.invalid/ingest", {
+    method: "POST", headers: { "content-type": "text/plain" }, body: "{}",
+  }), { keyRegistry: registry, nowSeconds: now });
+  assert.equal(noJson.status, 415);
+
+  const hugeAuth = await handleAlertHttpRequest(new Request("https://local.invalid/ingest", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${"x".repeat(8200)}` },
+    body: "{}",
+  }), { keyRegistry: registry, nowSeconds: now });
+  assert.equal(hugeAuth.status, 401);
+});
+
+test("HTTP boundary rejects oversized bodies before verification", async () => {
+  const { handleAlertHttpRequest } = await import("./http-boundary.mjs");
+  const response = await handleAlertHttpRequest(new Request("https://local.invalid/ingest", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer invalid" },
+    body: "x".repeat(256 * 1024 + 1),
+  }), { keyRegistry: registry, nowSeconds: now });
+  assert.equal(response.status, 413);
+});
+
+test("HTTP boundary never acknowledges a valid report without durable persistence", async () => {
+  const { handleAlertHttpRequest } = await import("./http-boundary.mjs");
+  const request = makeRequest();
+  const response = await handleAlertHttpRequest(new Request("https://local.invalid/ingest", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      authorization: request.authorization,
+    },
+    body: request.rawBody,
+  }), { keyRegistry: registry, nowSeconds: now });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { code: "temporary_failure" });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
 test("accepts a valid ES256 assertion and exact body hash", () => {
   const request = makeRequest();
   const consumed = new Set();
