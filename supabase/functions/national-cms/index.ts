@@ -8,8 +8,9 @@ const ORIGINS = new Set([
   "https://racam-argentina-elgallegodogonik5-4647.vercel.app",
   "https://racam-argentina-git-main-elgallegodogonik5-4647.vercel.app"
 ]);
+const allowedOrigin = (origin: string | null) => !!origin && (ORIGINS.has(origin) || /^https:\/\/racam-argentina-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin));
 const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ORIGINS.has(origin) ? origin : "null",
+  "Access-Control-Allow-Origin": allowedOrigin(origin) ? origin! : "null",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Vary": "Origin"
@@ -56,7 +57,7 @@ async function requireAdmin(request: Request) {
   const result = await db("racam_national_admins?select=role&auth_user_id=eq." + encodeURIComponent(user.id) + "&active=eq.true&limit=1");
   if (!result.ok) throw new Error("No se pudo verificar el rol nacional.");
   const admins = await result.json();
-  if (!admins.length || !["national_admin", "national_editor"].includes(admins[0].role)) {
+  if (!admins.length || !["national_admin", "national_editor", "national_supervisor"].includes(admins[0].role)) {
     throw new Response(JSON.stringify({ error: "La cuenta existe, pero todavía no tiene permisos de administración nacional." }), { status: 403 });
   }
   return { id: user.id as string, email: user.email as string, role: admins[0].role as string };
@@ -89,7 +90,7 @@ async function softHide(table: string, id: unknown, status: string, actor: strin
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
-  if (!origin || !ORIGINS.has(origin)) return reply({ error: "Origen no autorizado." }, 403, origin);
+  if (!allowedOrigin(origin)) return reply({ error: "Origen no autorizado." }, 403, origin);
   try {
     if (request.method === "GET") {
       const actor = await requireAdmin(request);
@@ -100,7 +101,15 @@ Deno.serve(async (request: Request) => {
         rows("racam_national_content_fields?select=*&order=position.asc"),
         rows("racam_national_media_assets?select=*&order=created_at.desc")
       ]);
-      return reply({ actor: { email: actor.email, role: actor.role }, items, sections, cards, fields, media }, 200, origin);
+      let admins: unknown[] = [];
+      if (actor.role === "national_admin") {
+        const adminRows = await rows("racam_national_admins?select=auth_user_id,role,active&active=eq.true&order=role.asc");
+        const usersResponse = await fetch(URL + "/auth/v1/admin/users?page=1&per_page=1000", { headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE } });
+        if (!usersResponse.ok) throw new Error("No se pudo consultar la lista de administradores.");
+        const users = (await usersResponse.json()).users || [];
+        admins = adminRows.map((a: any) => ({ id: a.auth_user_id, role: a.role, email: users.find((u: any) => u.id === a.auth_user_id)?.email || "Cuenta sin correo" }));
+      }
+      return reply({ actor: { email: actor.email, role: actor.role }, items, sections, cards, fields, media, admins }, 200, origin);
     }
     if (request.method !== "POST") return reply({ error: "Método no permitido." }, 405, origin);
     const actor = await requireAdmin(request);
@@ -137,6 +146,33 @@ Deno.serve(async (request: Request) => {
     }
     const body = await request.json();
     const action = str(body.action, 40);
+    if (action === "admin.assign" || action === "admin.revoke") {
+      if (actor.role !== "national_admin") return reply({ error: "Sólo el administrador nacional puede designar o revocar supervisores." }, 403, origin);
+      if (action === "admin.assign") {
+        const email = str(body.email, 254).toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "Ingresá un correo válido." }, 400, origin);
+        const usersResponse = await fetch(URL + "/auth/v1/admin/users?page=1&per_page=1000", { headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE } });
+        if (!usersResponse.ok) return reply({ error: "No se pudo verificar la cuenta." }, 503, origin);
+        let target = (await usersResponse.json()).users?.find((u: any) => String(u.email || "").toLowerCase() === email);
+        if (!target) {
+          const invite = await fetch(URL + "/auth/v1/invite", { method: "POST", headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE, "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+          const invited = await invite.json();
+          if (!invite.ok) return reply({ error: invited.msg || invited.message || "No se pudo invitar ese correo." }, 400, origin);
+          target = invited.user || invited;
+        }
+        if (!target?.id) return reply({ error: "No se pudo identificar la cuenta invitada." }, 502, origin);
+        const saved = await db("rpc/racam_national_assign_admin", { method: "POST", body: JSON.stringify({ p_auth_user_id: target.id, p_role: "national_supervisor", p_appointed_by: actor.id }) });
+        if (!saved.ok) return reply({ error: "No se pudo guardar el supervisor nacional." }, 500, origin);
+        await writeAudit(actor.id, "admin_assigned", "national_admin", target.id);
+        return reply({ ok: true, email }, 200, origin);
+      }
+      const targetId = str(body.id, 64);
+      if (!uuid(targetId) || targetId === actor.id) return reply({ error: "No podés revocar tu propio acceso ni usar un identificador inválido." }, 400, origin);
+      const removed = await db("rpc/racam_national_revoke_admin", { method: "POST", body: JSON.stringify({ p_auth_user_id: targetId, p_actor: actor.id }) });
+      if (!removed.ok || !(await removed.json())) return reply({ error: "No se pudo revocar el supervisor." }, 404, origin);
+      await writeAudit(actor.id, "admin_revoked", "national_admin", targetId);
+      return reply({ ok: true }, 200, origin);
+    }
     if (action === "item.save") {
       const id = body.id;
       const title = str(body.title, 200), slug = cleanSlug(body.slug || title);
