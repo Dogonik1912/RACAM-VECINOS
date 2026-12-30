@@ -186,3 +186,10 @@ El diseño detallado de correspondencias territoriales, recepción, idempotencia
 El contrato de ALERTA GPS no sustituye ni modifica el contrato de identidad comunitaria `identity-assertion.v1.json`. Ambos tienen propósitos, audiencias y datos distintos.
 
 La correspondencia territorial se habilita solo tras revisión y verificación administrativa. Hasta entonces, los casos permanecen en `national_review`. Los documentos complementarios son especificaciones; no son migraciones ni implementaciones.
+
+
+## 14. Máquina de estados y aceptación técnica — 30 de diciembre de 2026
+
+La máquina de estados canónica y la matriz de pruebas se documentan en `docs/MAQUINA_ESTADOS_Y_PRUEBAS_ALERTA_GPS.md`. Este documento define estados, transiciones permitidas, confirmación autenticada de destino, reintentos, reasignación serializada, rechazo, reapertura y pruebas funcionales/seguridad.
+
+No se considera apto para producción hasta aprobar la revisión legal, verificar correspondencias territoriales, confirmar el proyecto Supabase nacional y superar todas las pruebas en entorno aislado. No se han ejecutado pruebas de aplicación ni cambios de base de datos.
