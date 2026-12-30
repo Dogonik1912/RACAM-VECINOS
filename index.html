@@ -267,5 +267,6 @@ const enter=async()=>{document.body.classList.add("app-open");try{const {data}=a
 document.getElementById("landingEnter")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enter();});
 document.getElementById("landingRegister")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();markRegistered();});
 document.getElementById("landingInstall")?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return;}if(window.matchMedia("(display-mode: standalone)").matches){alert("RACAM ya está instalada en este dispositivo.");return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
+if(new URLSearchParams(location.search).get("vista")==="publica"){authClient.auth.getSession().then(({data})=>routeSession(data.session)).catch(()=>{});}
 })();
 </script></body></html>
