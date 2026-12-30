@@ -106,7 +106,7 @@ begin
 
   update alert_gps_private.alert_transfer_grants
   set revoked_at=null,expires_at=now_at-interval '1 second'
-  where g.grant_id=v_grant_id;
+  where alert_transfer_grants.grant_id=v_grant_id;
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
