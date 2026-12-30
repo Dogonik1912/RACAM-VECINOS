@@ -7,7 +7,7 @@ import {
 
 const AUDIENCE = "racam-argentina-alert-gps-ingest";
 const PURPOSE = "alert-gps-report";
-const SCHEMA_VERSION = "1.0.0";
+const SCHEMA_VERSION = "1.1.0";
 const MAX_LIFETIME_SECONDS = 120;
 const CLOCK_SKEW_SECONDS = 30;
 
@@ -71,7 +71,7 @@ function isRfc3339(value) {
 
 function validatePayload(payload) {
   const topKeys = ["schema_version", "incident_id", "created_at", "category_code",
-    "description", "location", "territory_hint", "attachments", "reporter_admin"];
+    "description", "location", "territory_hint", "attachments"];
   if (!hasExactKeys(payload, topKeys) || payload.schema_version !== SCHEMA_VERSION ||
       !isUuid(payload.incident_id) || !isRfc3339(payload.created_at)) {
     fail("invalid_payload");
@@ -120,13 +120,6 @@ function validatePayload(payload) {
     }
   }
 
-  const reporter = payload.reporter_admin;
-  if (!hasExactKeys(reporter, ["verified_email"]) ||
-      typeof reporter.verified_email !== "string" ||
-      reporter.verified_email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporter.verified_email)) {
-    fail("invalid_payload");
-  }
   return payload;
 }
 
