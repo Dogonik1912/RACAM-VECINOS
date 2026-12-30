@@ -156,6 +156,13 @@ test("rejects an unregistered issuer", () => {
 });
 
 
+test("rejects additional signed claims, including personal-data fields", () => {
+  const request = makeRequest({ claimOverrides: { reporter_email: "private@example.invalid" } });
+  assert.throws(() => verifyAlertRequest({
+    ...request, keyRegistry: registry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+});
+
 test("rejects an incorrect audience, purpose, or schema version", () => {
   for (const claimOverrides of [
     { aud: "wrong-audience" },
