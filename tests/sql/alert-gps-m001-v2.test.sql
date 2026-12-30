@@ -392,11 +392,22 @@ begin
   if has_schema_privilege(v_owner,'ci_alert_gps_handoff','CREATE') then
     raise exception 'temporary CREATE privilege was not revoked';
   end if;
-  if exists (
-    select 1 from pg_auth_members
-    where roleid=v_owner or member=v_owner
-  ) then
-    raise exception 'temporary role membership was not revoked';
+  -- PostgreSQL retains one immutable bootstrap-superuser grant created
+  -- when the non-superuser actor created this role. The temporary self-grant
+  -- must be gone; the surviving grant must not permit SET ROLE or inheritance.
+  if (select count(*) from pg_auth_members
+      where roleid=v_owner or member=v_owner) <> 1
+     or not exists (
+       select 1 from pg_auth_members m
+       join pg_roles g on g.oid=m.grantor
+       where m.roleid=v_owner
+         and m.member=(select oid from pg_roles where rolname='ci_alert_gps_migration_actor')
+         and g.rolsuper
+         and m.admin_option
+         and not m.set_option
+         and not m.inherit_option
+     ) then
+    raise exception 'only the immutable bootstrap ADMIN membership may remain';
   end if;
   if not exists (
     select 1 from pg_roles
