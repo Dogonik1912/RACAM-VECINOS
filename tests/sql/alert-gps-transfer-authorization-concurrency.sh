@@ -59,7 +59,7 @@ select alert_gps_private.claim_transfer_authorization_v1(
  '$grant',
  (select id from alert_gps_private.alert_community_registry where community_slug='$origin'),
  (select id from alert_gps_private.alert_community_registry where community_slug='$destination'),
- '$incident',9,'TRANSFERRACEGRANTJTI0001','TRANSFERRACEPROOFJTI0001',now());
+ '$incident',9,'TRANSFERRACEGRANTJTI0001','TRANSFERRACEPROOFJTI0001');
 SQL
 pid_a=$!
 psql -v ON_ERROR_STOP=1 -Atq <<SQL >"$out_b" 2>&1 &
@@ -67,7 +67,7 @@ select alert_gps_private.claim_transfer_authorization_v1(
  '$grant',
  (select id from alert_gps_private.alert_community_registry where community_slug='$origin'),
  (select id from alert_gps_private.alert_community_registry where community_slug='$destination'),
- '$incident',9,'TRANSFERRACEGRANTJTI0001','TRANSFERRACEPROOFJTI0002',now());
+ '$incident',9,'TRANSFERRACEGRANTJTI0001','TRANSFERRACEPROOFJTI0002');
 SQL
 pid_b=$!
 
