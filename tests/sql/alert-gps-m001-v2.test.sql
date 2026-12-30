@@ -41,6 +41,18 @@ begin
   r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000001',h2,'test');
   if r->>'code' <> 'replay_detected' then raise exception 'expected replay_detected, got %',r; end if;
 
+  -- Reusing that JTI for a different incident must not create a ghost incident.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',
+    '10000000-0000-4000-8000-000000000010','JTI00000000000001',h1,'test');
+  if r->>'code' <> 'replay_detected' then
+    raise exception 'expected replay_detected for cross-incident JTI reuse, got %',r;
+  end if;
+  if exists (
+    select 1 from alert_gps_private.alert_incidents
+    where issuer_community_id=a
+      and incident_id='10000000-0000-4000-8000-000000000010'
+  ) then raise exception 'replayed JTI created a cross-incident ghost'; end if;
+
   -- New JTI but changed body for same business incident is a conflict.
   r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000003',h2,'test');
   if r->>'code' <> 'idempotency_conflict' then raise exception 'expected idempotency_conflict, got %',r; end if;
