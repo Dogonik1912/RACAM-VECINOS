@@ -100,13 +100,15 @@ jobs:
           test -n "$DB_URL"
           AUTHORIZATION="$(cat authorization.txt)"
           URL='http://127.0.0.1:54321/functions/v1/alert-gps-ingest'
-          STATUS="$(curl --silent --show-error --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
+          CURL_EXIT=0
+          STATUS="$(curl --silent --show-error --max-time 30 --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
             --request POST "$URL" --header "apikey: $ANON_KEY" \
             --header "Authorization: $AUTHORIZATION" --header 'Content-Type: application/json' \
-            --data-binary @request.json)"
-          RESPONSE="$(cat /tmp/alert-gps-edge-response.json)"
-          if [[ "$STATUS" != "202" || "$RESPONSE" != '{"code":"accepted"}' ]]; then
-            echo "Durable receive failed: HTTP $STATUS; body: $RESPONSE"
+            --data-binary @request.json)" || CURL_EXIT=$?
+          RESPONSE="$(cat /tmp/alert-gps-edge-response.json 2>/dev/null || true)"
+          if [[ "$CURL_EXIT" != "0" || "$STATUS" != "202" || "$RESPONSE" != '{"code":"accepted"}' ]]; then
+            SAFE_CODE="$(printf '%s' "$RESPONSE" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')"
+            echo "Durable receive failed: curl_exit=$CURL_EXIT HTTP=${STATUS:-not_received} response_code=${SAFE_CODE:-unavailable}"
             exit 1
           fi
           COUNTS="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 <<'SQL'
