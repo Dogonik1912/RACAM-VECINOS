@@ -46,3 +46,12 @@ El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo d
 ## Alcance de las pruebas
 
 Las pruebas del verificador y de la frontera HTTP se ejecutan en GitHub Actions sin conexión a Supabase ni servicios externos. Una suite aprobada solo valida esos casos locales; no demuestra seguridad integral, concurrencia, persistencia, inspección binaria de imágenes ni funcionamiento productivo. El resto de la integración sigue pendiente.
+
+
+## Adaptador experimental Deno / Supabase Edge
+
+Se añadieron `receiver.deno.ts`, `edge-handler.ts` y `edge-handler.test.ts` como prototipo independiente basado en Web Crypto y APIs web estándar (`Request`, `Response`, streams). El adaptador mantiene el límite de 256 KiB como valor provisional de laboratorio, valida el JWS ES256, los claims, el hash exacto del cuerpo y la estructura de payload.
+
+La solicitud válida termina deliberadamente en **503 temporary_failure** con `Retry-After: 30`: no existe todavía reclamación durable de JTI, recibo ni transacción de persistencia. No aceptar incidentes ni usar clientes reales.
+
+La suite Deno ejecuta este adaptador con una aserción sintética firmada por Node.js. Esto prueba la compatibilidad del código con Deno y la frontera HTTP simulada; **no** equivale a ejecutar Supabase Edge Runtime. La validación de paridad del runtime gestionado requiere una prueba local con Supabase CLI y Docker o entorno equivalente, sin enlazar ni desplegar a proyectos RACAM.
