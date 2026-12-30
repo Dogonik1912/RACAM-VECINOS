@@ -31,7 +31,7 @@ jobs:
       - name: Instalar Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Generar aserción sintética efímera
         run: node prototypes/alert-gps-ingest/interop-node-fixture.mjs
@@ -154,5 +154,11 @@ jobs:
 
       - name: Detener stack local
         if: always()
-        working-directory: /tmp/racam-alert-gps-edge-smoke
-        run: supabase stop --no-backup
+        shell: bash
+        run: |
+          if [[ -d /tmp/racam-alert-gps-edge-smoke ]]; then
+            cd /tmp/racam-alert-gps-edge-smoke
+            supabase stop --no-backup
+          else
+            echo "No se creó el proyecto local; no hay stack que detener."
+          fi
