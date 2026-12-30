@@ -78,7 +78,7 @@ test("la bandera institucional local carga completa y permanece fija", async ({ 
   const flag = ribbon.locator("img");
   await expect(ribbon).toBeVisible();
   await expect(ribbon).toHaveAttribute("aria-label", /bandera argentina/i);
-  await expect(flag).toHaveAttribute("src", "/assets/bandera-argentina.svg?v=20261230");
+  await expect(flag).toHaveAttribute("src", "/assets/bandera-argentina.svg?v=20261230-vertical");
   await expect(flag).toHaveAttribute("alt", /Sol de Mayo/i);
   await expect.poll(() => flag.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect.poll(() => ribbon.evaluate(el => getComputedStyle(el).position)).toBe("fixed");
