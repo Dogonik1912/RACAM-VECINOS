@@ -6,13 +6,13 @@
 
 begin;
 
-create schema if not exists private;
+create schema if not exists alert_gps_private;
 
--- Keep the operational schema out of PostgREST/Data API exposure.
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
+-- Use a dedicated schema name and verify that it is not listed in Supabase Data API exposed schemas before any execution.
+revoke all on schema alert_gps_private from public, anon, authenticated;
+grant usage on schema alert_gps_private to service_role;
 
-create table if not exists private.alert_community_registry (
+create table if not exists alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
   community_slug text not null unique,
   display_name text not null,
@@ -22,9 +22,9 @@ create table if not exists private.alert_community_registry (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists private.alert_community_keys (
+create table if not exists alert_gps_private.alert_community_keys (
   id uuid primary key default gen_random_uuid(),
-  community_id uuid not null references private.alert_community_registry(id),
+  community_id uuid not null references alert_gps_private.alert_community_registry(id),
   key_id text not null,
   algorithm text not null default 'ES256' check (algorithm = 'ES256'),
   public_jwk jsonb not null,
@@ -36,10 +36,10 @@ create table if not exists private.alert_community_keys (
   check (not_after > not_before)
 );
 
-create table if not exists private.alert_incidents (
+create table if not exists alert_gps_private.alert_incidents (
   incident_id uuid primary key,
-  issuer_community_id uuid not null references private.alert_community_registry(id),
-  current_destination_community_id uuid references private.alert_community_registry(id),
+  issuer_community_id uuid not null references alert_gps_private.alert_community_registry(id),
+  current_destination_community_id uuid references alert_gps_private.alert_community_registry(id),
   status text not null default 'received'
     check (status in (
       'received','national_review','assigned','community_received',
@@ -62,12 +62,12 @@ create table if not exists private.alert_incidents (
 );
 
 create index if not exists alert_incidents_status_received_idx
-  on private.alert_incidents (status, received_at desc);
+  on alert_gps_private.alert_incidents (status, received_at desc);
 
-create table if not exists private.alert_event_receipts (
+create table if not exists alert_gps_private.alert_event_receipts (
   id uuid primary key default gen_random_uuid(),
-  issuer_community_id uuid not null references private.alert_community_registry(id),
-  incident_id uuid not null references private.alert_incidents(incident_id),
+  issuer_community_id uuid not null references alert_gps_private.alert_community_registry(id),
+  incident_id uuid not null references alert_gps_private.alert_incidents(incident_id),
   jti text not null,
   payload_sha256 bytea not null,
   result_code text not null,
@@ -77,9 +77,9 @@ create table if not exists private.alert_event_receipts (
   check (octet_length(payload_sha256) = 32)
 );
 
-create table if not exists private.alert_incident_events (
+create table if not exists alert_gps_private.alert_incident_events (
   id uuid primary key default gen_random_uuid(),
-  incident_id uuid not null references private.alert_incidents(incident_id),
+  incident_id uuid not null references alert_gps_private.alert_incidents(incident_id),
   event_type text not null,
   from_status text,
   to_status text not null
@@ -94,12 +94,12 @@ create table if not exists private.alert_incident_events (
 );
 
 create index if not exists alert_incident_events_incident_time_idx
-  on private.alert_incident_events (incident_id, created_at);
+  on alert_gps_private.alert_incident_events (incident_id, created_at);
 
-create table if not exists private.alert_outbox (
+create table if not exists alert_gps_private.alert_outbox (
   id uuid primary key default gen_random_uuid(),
-  incident_id uuid not null references private.alert_incidents(incident_id),
-  destination_community_id uuid references private.alert_community_registry(id),
+  incident_id uuid not null references alert_gps_private.alert_incidents(incident_id),
+  destination_community_id uuid references alert_gps_private.alert_community_registry(id),
   event_type text not null,
   event_version bigint not null default 1,
   status text not null default 'pending'
@@ -112,28 +112,28 @@ create table if not exists private.alert_outbox (
 );
 
 -- Defense in depth: no direct client policies are created in this draft.
-alter table private.alert_community_registry enable row level security;
-alter table private.alert_community_keys enable row level security;
-alter table private.alert_incidents enable row level security;
-alter table private.alert_event_receipts enable row level security;
-alter table private.alert_incident_events enable row level security;
-alter table private.alert_outbox enable row level security;
+alter table alert_gps_private.alert_community_registry enable row level security;
+alter table alert_gps_private.alert_community_keys enable row level security;
+alter table alert_gps_private.alert_incidents enable row level security;
+alter table alert_gps_private.alert_event_receipts enable row level security;
+alter table alert_gps_private.alert_incident_events enable row level security;
+alter table alert_gps_private.alert_outbox enable row level security;
 
-alter table private.alert_community_registry force row level security;
-alter table private.alert_community_keys force row level security;
-alter table private.alert_incidents force row level security;
-alter table private.alert_event_receipts force row level security;
-alter table private.alert_incident_events force row level security;
-alter table private.alert_outbox force row level security;
+alter table alert_gps_private.alert_community_registry force row level security;
+alter table alert_gps_private.alert_community_keys force row level security;
+alter table alert_gps_private.alert_incidents force row level security;
+alter table alert_gps_private.alert_event_receipts force row level security;
+alter table alert_gps_private.alert_incident_events force row level security;
+alter table alert_gps_private.alert_outbox force row level security;
 
-revoke all on all tables in schema private from public, anon, authenticated;
+revoke all on all tables in schema alert_gps_private from public, anon, authenticated;
 grant select, insert, update, delete on
-  private.alert_community_registry,
-  private.alert_community_keys,
-  private.alert_incidents,
-  private.alert_event_receipts,
-  private.alert_incident_events,
-  private.alert_outbox
+  alert_gps_private.alert_community_registry,
+  alert_gps_private.alert_community_keys,
+  alert_gps_private.alert_incidents,
+  alert_gps_private.alert_event_receipts,
+  alert_gps_private.alert_incident_events,
+  alert_gps_private.alert_outbox
 to service_role;
 
 -- NOTE: service_role is privileged and must never be exposed to clients.
