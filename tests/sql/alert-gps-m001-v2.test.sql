@@ -16,6 +16,19 @@ insert into alert_gps_private.alert_community_registry (community_slug,display_n
 values ('ci-emitter-a','CI Emitter A','active'),
        ('ci-emitter-b','CI Emitter B','active');
 
+-- Exercise the public PostgREST shim under service_role. It must reach the
+-- private transaction without granting table DML or exposing the private schema.
+set role service_role;
+select public.receive_alert_v1(
+  'ci-emitter-a',
+  '10000000-0000-4000-8000-000000000008'::uuid,
+  'JTI00000000000008',
+  decode(repeat('33',32),'hex'),
+  'rpc_shim_test'
+);
+reset role;
+
+
 do $$
 declare
   a uuid;
