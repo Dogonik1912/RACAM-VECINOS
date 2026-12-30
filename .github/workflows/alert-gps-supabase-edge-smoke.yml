@@ -48,6 +48,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receiver.deno.ts" supabase/functions/_shared/receiver.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/edge-handler.ts" supabase/functions/_shared/edge-handler.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts" supabase/functions/_shared/receive-alert-rpc.deno.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.ts" supabase/functions/_shared/issuer-key-registry-rpc.deno.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/edge-runtime.deno.ts" supabase/functions/_shared/edge-runtime.deno.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/alert-gps-runtime.deno.ts" supabase/functions/_shared/alert-gps-runtime.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/supabase-edge-smoke/index.ts" supabase/functions/alert-gps-ingest/index.ts
           printf '\n[functions.alert-gps-ingest]\nverify_jwt = false\n' >> supabase/config.toml
           node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); const fs=require("fs"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/supabase/functions/.env", "ALERT_GPS_TEST_JWK="+JSON.stringify(JSON.stringify(f.jwk))+"\nALERT_GPS_TEST_NOW="+f.nowSeconds+"\n"); const b=Buffer.from(f.rawBody.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-f.rawBody.length%4)%4),"base64"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/request.json",b); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/authorization.txt",f.authorization);'
@@ -56,26 +59,61 @@ jobs:
         working-directory: /tmp/racam-alert-gps-edge-smoke
         run: supabase start
 
-      - name: Invocar función en Edge Runtime real y comprobar 503 seguro
+      - name: Aplicar SQL borrador solo en PostgreSQL local y sembrar emisor sintético
+        working-directory: /tmp/racam-alert-gps-edge-smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql"
+          JWK="$(node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); process.stdout.write(JSON.stringify(f.jwk))')"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v jwk="$JWK" <<'SQL'
+          insert into alert_gps_private.alert_community_registry
+            (community_slug, display_name, status)
+          values ('fixture-community-node', 'Synthetic Edge Runtime Community', 'active');
+          insert into alert_gps_private.alert_community_keys
+            (community_id, key_id, public_jwk, not_before, not_after)
+          select id, 'node-fixture-key', :'jwk'::jsonb,
+            to_timestamp(1797999900), to_timestamp(1798003600)
+          from alert_gps_private.alert_community_registry
+          where community_slug='fixture-community-node';
+          SQL
+
+      - name: Invocar Edge Runtime y verificar recepción durable
         working-directory: /tmp/racam-alert-gps-edge-smoke
         shell: bash
         run: |
           set -euo pipefail
           ANON_KEY="$(supabase status -o env | sed -n 's/^ANON_KEY=//p' | tr -d '"')"
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$ANON_KEY"
+          test -n "$DB_URL"
           AUTHORIZATION="$(cat authorization.txt)"
+          URL='http://127.0.0.1:54321/functions/v1/alert-gps-ingest'
           STATUS="$(curl --silent --show-error --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
-            --request POST 'http://127.0.0.1:54321/functions/v1/alert-gps-ingest' \
-            --header "apikey: $ANON_KEY" \
-            --header "Authorization: $AUTHORIZATION" \
-            --header 'Content-Type: application/json' \
+            --request POST "$URL" --header "apikey: $ANON_KEY" \
+            --header "Authorization: $AUTHORIZATION" --header 'Content-Type: application/json' \
             --data-binary @request.json)"
           RESPONSE="$(cat /tmp/alert-gps-edge-response.json)"
-          if [[ "$STATUS" != "503" || "$RESPONSE" != '{"code":"temporary_failure"}' ]]; then
-            echo "Unexpected smoke-test response: HTTP $STATUS; body: $RESPONSE"
+          if [[ "$STATUS" != "202" || "$RESPONSE" != '{"code":"accepted"}' ]]; then
+            echo "Durable receive failed: HTTP $STATUS; body: $RESPONSE"
             exit 1
           fi
-          echo "Supabase Edge Runtime accepted and verified the synthetic request, then safely returned 503 without persistence."
+          COUNT="$(psql "$DB_URL" -Atc "select count(*) from alert_gps_private.alert_incidents i join alert_gps_private.alert_community_registry c on c.id=i.issuer_community_id where c.community_slug='fixture-community-node' and i.incident_id='123e4567-e89b-42d3-a456-426614174000'")"
+          CLAIMS="$(psql "$DB_URL" -Atc "select count(*) from alert_gps_private.alert_jti_claims j join alert_gps_private.alert_community_registry c on c.id=j.issuer_community_id where c.community_slug='fixture-community-node' and j.jti='node-fixture-jti-123456789012'")"
+          test "$COUNT" = "1"
+          test "$CLAIMS" = "1"
+          REPLAY_STATUS="$(curl --silent --show-error --output /tmp/alert-gps-replay-response.json --write-out '%{http_code}' \
+            --request POST "$URL" --header "apikey: $ANON_KEY" \
+            --header "Authorization: $AUTHORIZATION" --header 'Content-Type: application/json' \
+            --data-binary @request.json)"
+          REPLAY_BODY="$(cat /tmp/alert-gps-replay-response.json)"
+          if [[ "$REPLAY_STATUS" != "409" || "$REPLAY_BODY" != '{"code":"replay_detected"}' ]]; then
+            echo "Replay protection failed: HTTP $REPLAY_STATUS; body: $REPLAY_BODY"
+            exit 1
+          fi
+          echo "Supabase Edge Runtime verified ES256, committed the minimal incident/JTI receipt, and rejected a replay."
 
       - name: Detener stack local
         if: always()
