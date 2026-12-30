@@ -72,7 +72,7 @@ const checks = [
   ["El enlace administrativo no crea cuentas nuevas", /shouldCreateUser:false/.test(communityAdmin)],
   ["El panel administrativo comprueba sesión antes de mostrar el acceso", /id="authLoading"/.test(communityAdmin) && /api\.auth\.getSession\(\)/.test(communityAdmin)],
   ["Los administradores activos entran al panel sin pasar por la portada", /location\.replace\("\/admin\.html"\)/.test(communityHome)],
-  ["La restauración de sesión no se saltea con el parámetro portada", /authClient\.auth\.getSession\(\)\.then/.test(communityHome) && !/routeParams\.get\("portada"\)/.test(communityHome)],
+  ["La restauración de sesión no se saltea con el parámetro portada", /authClient\.auth\.getSession\(\)/.test(communityHome) && /if\(data\.session\) await routeSession\(data\.session\)/.test(communityHome) && !/routeParams\.get\("portada"\)/.test(communityHome)],
   ["La vista vecinal conserva acceso de retorno al panel para administradores", /getElementById\("adminAccess"\)\.hidden=false/.test(communityHome)],
   ["El botón Completar formulario abre el registro real", /openRegistrationFlow/.test(communityHome) && /landingRegister.*openRegistrationFlow/.test(communityHome)],
   ["Las solicitudes pendientes y rechazadas se muestran sin habilitar formularios", /status:data\.status\|\|"pending"/.test(communityHome) && /hideMainPanels\("existingRegistrationPanel"\)/.test(communityHome)],
