@@ -17,7 +17,7 @@ function toBase64Url(bytes: Uint8Array): string {
 
 function fromBase64Url(value: string): Uint8Array {
   assert(/^[A-Za-z0-9_-]+$/.test(value), "non-canonical base64url alphabet");
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
   const binary = atob(padded);
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
   assert(toBase64Url(bytes) === value, "non-canonical base64url encoding");
