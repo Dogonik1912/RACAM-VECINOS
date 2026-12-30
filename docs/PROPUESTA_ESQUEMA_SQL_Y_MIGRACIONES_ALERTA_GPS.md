@@ -33,7 +33,7 @@ Campos propuestos:
 - `status text`: estado validado por catálogo/constraint.
 - `routing_outcome text`: usar valores canónicos `verified_unique_match`, `needs_review`, `no_active_community` o `destination_unavailable`; los motivos específicos (baja precisión, ambigüedad, Georef no disponible) se registran como códigos separados de motivo, no como estados.
 - `category_code text`, `description_public_candidate text`: candidato sujeto a moderación; no publicar directamente.
-- `latitude_exact numeric null`, `longitude_exact numeric null`, `accuracy_meters numeric null`: acceso restringido; si no se necesita conservar precisión nacional, mantener solo en origen.
+- No incluir columnas `latitude_exact`/`longitude_exact` en Etapa A. El contrato 1.1.0 transmite coordenadas al receptor para procesamiento transitorio de routing; la nación persiste solo mapping verificado y área generalizada. Cualquier retención exacta requiere aprobación independiente.
 - `territory_resolution jsonb`: IDs Georef verificados y versión de mapping, sin confiar en datos enviados por cliente.
 - `created_at timestamptz`, `received_at timestamptz`, `updated_at timestamptz`.
 - `source_payload_hash bytea`: integridad de la entrega, nunca credenciales.
@@ -79,13 +79,9 @@ Decisión pendiente: minimizar la retención de coordenadas exactas en la nació
 - Confirmación del destino vinculada al mismo incidente, destino vigente, versión de evento y JTI único.
 - Una confirmación tardía de un destino revocado no modifica el destino actual.
 
-### 3.7 `private.alert_reporter_admin` — identificador administrativo restringido
+### 3.7 `private.alert_reporter_admin` — propuesta retirada
 
-- `incident_id`, correo verificado obtenido exclusivamente del contexto Auth de origen antes de firmar, fecha de recepción y propósito.
-- Sin nombre, DNI, teléfono ni domicilio.
-- Solo administrador nacional expresamente autorizado puede consultar el correo; toda consulta debe quedar auditada.
-- El correo no se replica en eventos generales, entregas a comunidades, logs, mapa, exportaciones ni mensajes de error.
-- La conservación de este dato depende de aprobación legal y política de retención.
+Esta entidad queda **fuera de Etapa A y no debe crearse**. El contrato 1.1.0 excluye identidad y correo del denunciante. Cualquier futura excepción requiere contrato independiente versionado y aprobación expresa de finalidad, aviso, base jurídica, retención, responsables y permisos auditados.
 
 ### 3.8 `private.alert_attachment_transfers` — autorización temporal de adjuntos
 
@@ -121,7 +117,7 @@ No conceder `service_role` al navegador, aplicación móvil, usuario final ni a 
 3. **M003 — Incident core**: incidentes, catálogo de estados/categorías y restricciones de integridad.
 4. **M004 — Receipts and events**: JTI, idempotencia, eventos append-only y transacciones atómicas.
 5. **M005 — Routing and outbox**: destinos, entregas, reintentos, confirmación y reasignación serializada.
-6. **M006 — Restricted reporter data**: correo administrativo restringido, únicamente tras aprobación legal y necesidad documentada.
+6. **M006 — Reserved / not in scope**: no crear persistencia nacional de identidad del denunciante bajo contrato 1.1.0. Requiere contrato independiente y aprobación expresa si se reconsidera.
 7. **M007 — Attachments**: autorizaciones temporales, metadatos de transferencia y Storage policies; solo tras diseño y aprobación legal.
 8. **M008 — Public projection**: vista/proyección pública allowlist y permisos de lectura mínimos.
 9. **M009 — RLS and grants audit**: revisión final por tabla, función, vista y operación, más pruebas automatizadas.
@@ -148,7 +144,7 @@ Cada migración deberá tener prueba de rollback, revisión de grants y RLS, y e
 1. Confirmar capacidad/cupo y staging aislado para el proyecto nacional ya identificado (`rmttldhnccirmvxgbmzw`); no usar Tafí como staging.
 2. Aprobar base jurídica, aviso al vecino, transferencias intercomunitarias y retención.
 3. Resolver si el backend nacional necesita almacenar coordenadas exactas o basta con referencia territorial generalizada.
-4. Definir administradores nacionales autorizados y política de acceso/consulta del correo.
+4. Confirmar que no se requiere persistencia nacional de identidad; cualquier excepción debe tramitarse como alcance contractual separado.
 5. Verificar correspondencias Georef y comunidades activas.
 6. Aprobar límites de tamaño/tipo/cantidad de fotos y mecanismo de escaneo/re-codificación.
 7. Revisar contrato de confirmación firmado del destino y su rotación de claves.
@@ -172,3 +168,8 @@ La fuente de verdad funcional es `docs/DECISIONES_CANONICAS_ALERTA_GPS_V1.md`. E
 ## Condición de privacidad vigente — contrato de evento 1.1.0
 
 La tabla/propuesta `private.alert_reporter_admin` queda fuera de la Etapa A y no debe implementarse ni poblarse. El contrato operativo 1.1.0 excluye correo e identidad del denunciante del cuerpo transferido. Cualquier incorporación futura requiere contrato versionado independiente y aprobación documentada de finalidad, aviso, base jurídica, retención, responsables y permisos auditados. No se debe interpretar la propuesta histórica de esta sección como autorización vigente.
+
+
+## Referencia de custodia
+
+Consultar `docs/CUSTODIA_COORDENADAS_Y_FOTOGRAFIAS_ALERTA_GPS.md` para el flujo de procesamiento transitorio de coordenadas/descripción, custodia de originales, autorización de transferencia al destino, derivados públicos y pruebas de retención. Este diseño no habilita persistencia ni despliegue.
