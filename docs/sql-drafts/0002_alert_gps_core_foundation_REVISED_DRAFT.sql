@@ -24,6 +24,10 @@ declare
   v_created boolean := false;
   v_memberships integer;
 begin
+  if current_user <> 'postgres' then
+    raise exception 'M001 must run as the Supabase postgres migration role';
+  end if;
+
   if not exists (select 1 from pg_roles where rolname = 'alert_gps_rpc_owner') then
     -- All privileged attributes are omitted (therefore false by default);
     -- NOINHERIT and BYPASSRLS are explicit.
@@ -327,9 +331,12 @@ alter table alert_gps_private.alert_incident_events owner to alert_gps_rpc_owner
 alter function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
   owner to alert_gps_rpc_owner;
 
--- Remove the migration executor's temporary SET ROLE path and the owner's
--- schema CREATE privilege. The owner retains ownership of its six objects,
--- but cannot create additional objects in this schema.
+-- Remove the migration executor's temporary self-granted SET ROLE path and
+-- the owner's schema CREATE privilege. PostgreSQL retains its immutable
+-- bootstrap-superuser-created ADMIN membership for the non-superuser role
+-- creator; that residual membership has SET=false and INHERIT=false. The
+-- migration actor is restricted above to Supabase's trusted postgres role.
+-- The owner retains its six objects but cannot create additional objects.
 revoke alert_gps_rpc_owner from current_user;
 revoke create on schema alert_gps_private from alert_gps_rpc_owner;
 
