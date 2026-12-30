@@ -228,7 +228,29 @@ begin
   if not exists (select 1 from pg_roles where oid=fn_owner and rolname='alert_gps_rpc_owner') then
     raise exception 'SECURITY DEFINER function is not owned by the dedicated least-privilege role';
   end if;
-end $$;
+  if exists (
+    select 1 from pg_roles
+    where oid=fn_owner
+      and (rolsuper or rolcanlogin or rolcreatedb or rolcreaterole or rolreplication or rolinherit)
+  ) then
+    raise exception 'RPC owner has an unexpected powerful role attribute';
+  end if;
+  if exists (
+    select 1 from pg_auth_members
+    where roleid=fn_owner or member=fn_owner
+  ) then
+    raise exception 'RPC owner must not participate in role memberships';
+  end if;
+  if has_schema_privilege(fn_owner,'alert_gps_private','CREATE') then
+    raise exception 'RPC owner must not create objects in the private schema';
+  end if;
+  if exists (
+    select 1 from pg_namespace
+    where nspname='alert_gps_private' and nspowner=fn_owner
+  ) then
+    raise exception 'RPC owner must not own the private schema';
+  end if;
+end $;
 -- Least-privilege assertions.
 do $$
 begin
