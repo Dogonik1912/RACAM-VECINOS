@@ -7,7 +7,7 @@ const PUBLISHABLE = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_
 const ORIGINS = new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
 const allowedOrigin = (origin: string | null) => !!origin && (ORIGINS.has(origin) || /^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin));
 const headers = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": allowedOrigin(origin) ? origin! : "null",
+  "Access-Control-Allow-Origin": origin === null ? "*" : allowedOrigin(origin) ? origin! : "null",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Vary":"Origin"
@@ -23,8 +23,8 @@ async function db(path: string, init: RequestInit = {}) {
 Deno.serve(async (req: Request) => {
   const origin=req.headers.get("origin");
   if(req.method==="OPTIONS") return new Response("ok",{headers:headers(origin)});
-  if(!allowedOrigin(origin)) return reply({error:"Origen no autorizado."},403,origin);
   const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
+  if(!allowedOrigin(origin) && !(origin===null && token)) return reply({error:"Origen no autorizado."},403,origin);
   if(!token) return reply({error:"Iniciá sesión para continuar."},401,origin);
   try {
     const auth=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLISHABLE,Authorization:"Bearer "+token}});
