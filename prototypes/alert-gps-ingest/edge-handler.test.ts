@@ -22,6 +22,38 @@ const keyRegistry = {
 };
 const options = { keyRegistry, nowSeconds: fixture.nowSeconds };
 
+function encodeBase64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+}
+async function signedBodyRequest(payload: Record<string, unknown>, suffix: string) {
+  const rawBody = new TextEncoder().encode(JSON.stringify(payload));
+  const header = encodeBase64url(new TextEncoder().encode(JSON.stringify({
+    alg: "ES256", kid: "node-fixture-key", typ: "JWT",
+  })));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", rawBody));
+  const claims = encodeBase64url(new TextEncoder().encode(JSON.stringify({
+    iss: "fixture-community-node",
+    aud: "racam-argentina-alert-gps-ingest",
+    iat: fixture.nowSeconds,
+    exp: fixture.nowSeconds + 90,
+    jti: "edge-negative-test-" + suffix.padEnd(20, "x"),
+    purpose: "alert-gps-report",
+    schema_version: "1.1.0",
+    payload_sha256: encodeBase64url(digest),
+  })));
+  const privateKey = await crypto.subtle.importKey(
+    "jwk", fixture.privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, privateKey,
+    new TextEncoder().encode(header + "." + claims),
+  ));
+  return { authorization: "Bearer " + header + "." + claims + "." + encodeBase64url(signature), rawBody };
+}
+
+
 Deno.test("Edge adapter rejects non-POST methods", async () => {
   const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest"), options);
   assertEquals(response.status, 405);
@@ -59,4 +91,20 @@ Deno.test("Edge adapter verifies Node-signed JWS but refuses false acceptance wi
   assertEquals(response.status, 503);
   assertEquals(await response.json(), { code: "temporary_failure" });
   assertEquals(response.headers.get("retry-after"), "30");
+});
+
+
+Deno.test("Edge adapter rejects reporter identity with a valid signature and body hash", async () => {
+  const payload = JSON.parse(new TextDecoder().decode(
+    Uint8Array.from(atob(fixture.rawBody.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - fixture.rawBody.length % 4) % 4)), c => c.charCodeAt(0)),
+  ));
+  payload.reporter_admin = { verified_email: "private@example.invalid" };
+  const signed = await signedBodyRequest(payload, "identity");
+  const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: signed.authorization },
+    body: signed.rawBody,
+  }), options);
+  assertEquals(response.status, 400);
+  assertEquals(await response.json(), { code: "invalid_payload" });
 });
