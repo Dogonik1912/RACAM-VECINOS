@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
       - 'tests/sql/alert-gps-m001-v2.test.sql'
+      - 'tests/sql/alert-gps-m001-v2-concurrency.sh'
       - '.github/workflows/alert-gps-m001-v2.yml'
   pull_request:
     paths:
@@ -43,4 +44,6 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: racam_alert_gps_test
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/alert-gps-m001-v2.test.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/alert-gps-m001-v2.test.sql
+          bash tests/sql/alert-gps-m001-v2-concurrency.sh
