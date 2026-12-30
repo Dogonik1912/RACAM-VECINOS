@@ -70,6 +70,11 @@ function validatePayload(p: any): void {
   if (!hasExactKeys(r, ["verified_email"]) || typeof r.verified_email !== "string" ||
       r.verified_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.verified_email)) fail("invalid_payload");
 }
+function toOwnedArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -119,11 +124,11 @@ export async function verifyAlertRequestDeno({
   try { publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); }
   catch { return fail("invalid_assertion"); }
   const signingInput = new TextEncoder().encode(encodedHeader + "." + encodedClaims);
-  const signatureOk = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, signature, signingInput);
+  const signatureOk = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, toOwnedArrayBuffer(signature), toOwnedArrayBuffer(signingInput));
   if (!signatureOk) fail("invalid_assertion");
   const expectedHash = decodeBase64urlStrict(claims.payload_sha256);
   if (expectedHash.length !== 32) fail("invalid_assertion");
-  const actualHash = new Uint8Array(await crypto.subtle.digest("SHA-256", rawBody));
+  const actualHash = new Uint8Array(await crypto.subtle.digest("SHA-256", toOwnedArrayBuffer(rawBody)));
   if (!equalBytes(expectedHash, actualHash)) fail("invalid_assertion");
   const payload = parseJsonBytes(rawBody, "invalid_payload");
   validatePayload(payload);
