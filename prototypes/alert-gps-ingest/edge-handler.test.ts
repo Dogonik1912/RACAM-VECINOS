@@ -123,20 +123,21 @@ function validSignedRequest() {
 }
 
 Deno.test("Edge adapter calls durable transaction with minimal projection and returns accepted only after commit", async () => {
-  let received: Record<string, unknown> | null = null;
+  const captured: Record<string, unknown>[] = [];
   const response = await handleAlertEdgeRequest(validSignedRequest(), {
     ...options,
     receiveDurably: async (input) => {
-      received = input;
+      captured.push(input);
       return "accepted";
     },
   });
   assertEquals(response.status, 202);
   assertEquals(await response.json(), { code: "accepted" });
-  assertEquals(Object.keys(received ?? {}).sort(), [
+  const received = captured[0];
+  assertEquals(Object.keys(received).sort(), [
     "categoryCode", "incidentId", "issuer", "jti", "payloadSha256Hex",
   ]);
-  assertEquals(received?.issuer, "fixture-community-node");
+  assertEquals(received.issuer, "fixture-community-node");
 });
 
 Deno.test("Edge adapter keeps 503 on RPC failure or missing durable transaction", async () => {
