@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
-const now = 1_798_000_000;
+const now = Math.floor(Date.now() / 1000);
 const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const jwk = publicKey.export({ format: "jwk" });
 const body = Buffer.from(JSON.stringify({
