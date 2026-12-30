@@ -71,7 +71,7 @@ create table alert_gps_private.alert_incidents (
 create table alert_gps_private.alert_jti_claims (
   issuer_community_id uuid not null
     references alert_gps_private.alert_community_registry(id),
-  jti text not null check (jti ~ '^[A-Za-z0-9_-]{16,256}$'),
+  jti text not null check (length(jti) between 16 and 256 and jti !~ '[^A-Za-z0-9_-]'),
   incident_id uuid not null,
   payload_sha256 bytea not null check (octet_length(payload_sha256) = 32),
   claimed_at timestamptz not null default now(),
@@ -141,7 +141,7 @@ declare
 begin
   if p_issuer_slug is null or length(btrim(p_issuer_slug)) = 0
      or p_incident_id is null
-     or p_jti is null or p_jti !~ '^[A-Za-z0-9_-]{16,256}$'
+     or p_jti is null or length(p_jti) not between 16 and 256 or p_jti ~ '[^A-Za-z0-9_-]'
      or p_payload_sha256 is null or octet_length(p_payload_sha256) <> 32
      or p_category_code is null or length(btrim(p_category_code)) = 0 then
     return jsonb_build_object('code','invalid_payload');
