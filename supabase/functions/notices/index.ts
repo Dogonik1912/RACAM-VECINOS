@@ -3,11 +3,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const PUBLISHABLE = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-const ADMIN_EMAILS = new Set(["lu1tsb.4rc978@gmail.com","elgallegodogonik@gmail.com"]);
 const ORIGINS = new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
 const cors = (origin:string|null) => ({
   "Access-Control-Allow-Origin": origin && ORIGINS.has(origin) ? origin : "null",
-  "Access-Control-Allow-Headers":"authorization, apikey, content-type",
+  "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-racam-mode",
   "Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS",
   "Vary":"Origin"
 });
@@ -28,7 +27,12 @@ async function identity(req:Request) {
   const u=await r.json();
   const email=String(u.email||"").trim().toLowerCase();
   if(!email) throw new Response(JSON.stringify({error:"No se pudo validar tu correo."}),{status:401});
-  const admin=ADMIN_EMAILS.has(email);
+  const membership=await db("racam_community_admins?select=role&community_id=eq.5a9366ba-104c-408b-b8fb-267682599a92&user_id=eq."+encodeURIComponent(u.id)+"&active=eq.true&limit=1");
+  if(!membership.ok) throw new Error("No se pudo verificar el permiso local.");
+  const roles=await membership.json();
+  const hasAdminRole=roles.some((x:any)=>["local_admin","local_moderator"].includes(x.role));
+  const memberMode=hasAdminRole && req.headers.get("x-racam-mode")==="member";
+  const admin=hasAdminRole && !memberMode;
   let memberName=admin ? "Administración RACAM" : "";
   if(!admin) {
     for(const [table,col] of [["neighbor_registrations","full_name"],["partner_registrations","organization_name"]] as const) {
