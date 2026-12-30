@@ -1,0 +1,46 @@
+name: ALERTA GPS M001 V2 SQL smoke tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
+      - 'tests/sql/alert-gps-m001-v2.test.sql'
+      - '.github/workflows/alert-gps-m001-v2.yml'
+  pull_request:
+    paths:
+      - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
+      - 'tests/sql/alert-gps-m001-v2.test.sql'
+      - '.github/workflows/alert-gps-m001-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: racam_alert_gps_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d racam_alert_gps_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated SQL smoke tests
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: racam_alert_gps_test
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/alert-gps-m001-v2.test.sql
