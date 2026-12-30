@@ -57,7 +57,10 @@ La ausencia o caída de Georef, la falta de cobertura verificada y la ambigüeda
 - RACAM Argentina conserva únicamente el registro nacional mínimo de coordinación, proyección pública sanitizada y auditoría autorizada.
 - No se crea un padrón nacional de vecinos.
 - No se publican nombre, DNI, correo, teléfono, domicilio, ID de Auth, coordenadas exactas, notas internas, tokens, referencias privadas ni EXIF/GPS.
-- El contrato operativo 1.1.0 excluye correo e identidad del denunciante. No se transfieren ni se conservan nacionalmente por defecto. Una excepción requiere contrato versionado separado y aprobación expresa documentada.
+- El contrato operativo 1.1.0 excluye correo e identidad del denunciante. No se transfieren ni se conservan nacionalmente. Una excepción requiere contrato versionado separado y aprobación expresa documentada.
+- Las coordenadas y descripción del evento sí se reciben transitoriamente en el backend nacional según el contrato 1.1.0; no se registran ni se persisten en Etapa A. La nación conserva el resultado territorial verificado y el área generalizada.
+- La descripción libre se considera privada y no se publica sin minimización/moderación. Los originales fotográficos permanecen en Storage privado de origen.
+- El flujo de custodia y transferencia al destino se especifica en `docs/CUSTODIA_COORDENADAS_Y_FOTOGRAFIAS_ALERTA_GPS.md`.
 - Una comunidad solo accede a los reportes derivados a su ámbito.
 - No se transfieren expedientes completos ni datos de registro comunitario a otra comunidad.
 
