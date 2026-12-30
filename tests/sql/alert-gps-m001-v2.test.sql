@@ -259,11 +259,25 @@ begin
   ) then
     raise exception 'RPC owner has an unexpected powerful role attribute';
   end if;
-  if exists (
-    select 1 from pg_auth_members
-    where roleid=fn_owner or member=fn_owner
-  ) then
-    raise exception 'RPC owner must not participate in role memberships';
+  -- On Supabase, the non-superuser postgres migration role has one
+  -- immutable bootstrap-created ADMIN membership in the dedicated owner role.
+  -- It must never carry SET or INHERIT. In the superuser CI harness there may
+  -- be no membership at all.
+  if (select count(*) from pg_auth_members
+      where roleid=fn_owner or member=fn_owner) > 1
+     or exists (
+       select 1 from pg_auth_members m
+       where (m.roleid=fn_owner or m.member=fn_owner)
+         and not (
+           m.roleid=fn_owner
+           and m.member=(select oid from pg_roles where rolname='postgres')
+           and m.admin_option
+           and not m.set_option
+           and not m.inherit_option
+           and exists (select 1 from pg_roles g where g.oid=m.grantor and g.rolsuper)
+         )
+     ) then
+    raise exception 'RPC owner has an unexpected or assumable role membership';
   end if;
   if has_schema_privilege(fn_owner,'alert_gps_private','CREATE') then
     raise exception 'RPC owner must not create objects in the private schema';
