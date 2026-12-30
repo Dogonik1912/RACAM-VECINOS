@@ -57,7 +57,7 @@ La ausencia o caída de Georef, la falta de cobertura verificada y la ambigüeda
 - RACAM Argentina conserva únicamente el registro nacional mínimo de coordinación, proyección pública sanitizada y auditoría autorizada.
 - No se crea un padrón nacional de vecinos.
 - No se publican nombre, DNI, correo, teléfono, domicilio, ID de Auth, coordenadas exactas, notas internas, tokens, referencias privadas ni EXIF/GPS.
-- El correo verificado, si se conserva para el historial administrativo nacional conforme al diseño aprobado, queda fuera de mapas, bandejas ordinarias, exportaciones y paneles comunitarios; cada consulta requiere permiso específico y auditoría.
+- El contrato operativo 1.1.0 excluye correo e identidad del denunciante. No se transfieren ni se conservan nacionalmente por defecto. Una excepción requiere contrato versionado separado y aprobación expresa documentada.
 - Una comunidad solo accede a los reportes derivados a su ámbito.
 - No se transfieren expedientes completos ni datos de registro comunitario a otra comunidad.
 
@@ -80,3 +80,8 @@ No se crearán recursos pagos ni ramas Supabase de desarrollo. No se usará Taf�
 - Se elimina la ambigüedad de `national_only`: se usa `national_review` más `routing_outcome = no_active_community`.
 - Se confirma que la aceptación de recepción no equivale a atención de emergencia ni a confirmación de recepción por una comunidad.
 - No se modifican archivos de aplicación, migraciones, tablas, políticas, buckets, secretos, Auth, funciones Edge ni despliegues.
+
+
+## Armonización con contrato operativo 1.1.0
+
+La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
