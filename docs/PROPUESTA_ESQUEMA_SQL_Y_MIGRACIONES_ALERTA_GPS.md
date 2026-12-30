@@ -167,3 +167,8 @@ Este archivo sigue siendo una propuesta de esquema y secuencia de migraciones, n
 ## 10. Armonización con decisiones canónicas v1 — 30 de diciembre de 2026
 
 La fuente de verdad funcional es `docs/DECISIONES_CANONICAS_ALERTA_GPS_V1.md`. El estado operativo no debe contener `national_only`: ausencia de comunidad activa se representa como `status = national_review` y `routing_outcome = no_active_community`. Los outcomes de enrutamiento no sustituyen los estados. El contrato de evento limita `attachments` a un máximo de dos elementos y el backend receptor debe rechazar el evento completo si supera el máximo.
+
+
+## Condición de privacidad vigente — contrato de evento 1.1.0
+
+La tabla/propuesta `private.alert_reporter_admin` queda fuera de la Etapa A y no debe implementarse ni poblarse. El contrato operativo 1.1.0 excluye correo e identidad del denunciante del cuerpo transferido. Cualquier incorporación futura requiere contrato versionado independiente y aprobación documentada de finalidad, aviso, base jurídica, retención, responsables y permisos auditados. No se debe interpretar la propuesta histórica de esta sección como autorización vigente.
