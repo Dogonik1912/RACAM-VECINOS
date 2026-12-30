@@ -250,7 +250,7 @@ begin
   ) then
     raise exception 'RPC owner must not own the private schema';
   end if;
-end $;
+end $block$;
 -- Least-privilege assertions.
 do $$
 begin
