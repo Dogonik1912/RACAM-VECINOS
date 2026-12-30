@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const html = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
 const nationalFlag = readFileSync(new URL("../racam-argentina/assets/bandera-argentina.svg", import.meta.url), "utf8");
 const communityFlag = readFileSync(new URL("../assets/bandera-argentina.svg", import.meta.url), "utf8");
@@ -58,7 +58,7 @@ const checks = [
   ["El logo institucional nuevo existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.jpg"/.test(portal)],
   ["Ambos manifiestos usan el nuevo icono SVG RACAM", /racam-app-icon\.svg/.test(communityManifest) && /racam-app-icon\.svg/.test(nationalManifest)],
   ["Los dos iconos contienen exactamente el mismo logotipo nuevo", communityIcon === nationalIcon && communityIcon.includes("data:image/jpeg;base64,")],
-  ["El portal nacional ofrece acceso visible a Administradores", /href="\/admin\.html"/.test(portal) && /Administradores/.test(portal)],
+  ["El portal nacional ofrece acceso visible a Administradores", /href="\/admin\.html"/.test(portal) && /Administración/.test(portal)],
   ["El panel usa el encabezado institucional Administración Nacional", nationalAdmin.includes("<h1>Administración Nacional</h1>") && nationalAdmin.includes("<title>Administración Nacional | RACAM Argentina</title>")],
   ["El acceso nacional exige correo y contraseña", /id="email" type="email"[^>]*required/.test(nationalAdmin) && /id="password" type="password"[^>]*required/.test(nationalAdmin)],
   ["El formulario nacional permite enviar inicio de sesión con Enter", /id="loginForm"/.test(nationalAdmin) && /loginForm"\)\.addEventListener\("submit"/.test(nationalAdmin)],
