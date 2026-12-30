@@ -176,7 +176,9 @@ export function verifyAlertRequest({
     fail("invalid_assertion");
   }
   const required = ["iss", "aud", "iat", "exp", "jti", "purpose", "schema_version", "payload_sha256"];
-  if (required.some((key) => !(key in claims))) fail("invalid_assertion");
+  // The signed assertion is restricted to protocol claims only; reject any
+  // additional field so personal/report data cannot be smuggled into the JWS.
+  if (!hasExactKeys(claims, required)) fail("invalid_assertion");
   if (typeof claims.iss !== "string" || typeof claims.aud !== "string" ||
       typeof claims.purpose !== "string" || typeof claims.schema_version !== "string" ||
       !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
