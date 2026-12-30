@@ -3,7 +3,7 @@
 Fecha: 30 de diciembre de 2026  
 Estado: especificación de diseño; **no implementada ni autorizada para producción**.  
 Ingreso nacional: contrato `alert-gps-event` 1.1.0.  
-Autorización de transferencia: `supabase/contracts/alert-gps-transfer-grant.v1.json` 1.0.0.
+Autorización de transferencia: `supabase/contracts/alert-gps-transfer-grant.v1.json` 1.0.0.\nTicket de fotografía: `supabase/contracts/alert-gps-attachment-ticket.v1.json` 1.0.0.\nAcuse del destino: `supabase/contracts/alert-gps-transfer-receipt.v1.json` 1.0.0.
 
 ## 1. Objetivo y límites
 
@@ -39,7 +39,7 @@ JOSE debe exigir `alg=ES256`, `typ=JWT`, `kid` registrado y firma de 64 bytes JO
 
 ### 3.2 Emisión del grant
 
-Nación registra una autorización durable y emite un JWS compacto con los claims definidos en `supabase/contracts/alert-gps-transfer-grant.v1.json`.
+Nación registra una autorización durable y emite un JWS compacto con los claims definidos en `supabase/contracts/alert-gps-transfer-grant.v1.json`. El JSON Schema exige `incident:read` y `location:read`; `description:read` es opcional y no existen scopes comodín.
 
 Reglas:
 - `iss=racam-argentina`, `aud` igual al slug exacto del destino y `purpose=alert-gps-transfer`.
@@ -77,7 +77,7 @@ Las fotografías no se incluyen en el JSON ni se exponen como URLs. Para cada `a
 
 1. El destino solicita al origen un ticket para ese ID, presentando grant y una nueva prueba firmada.
 2. El origen vuelve a consultar la vigencia del grant y verifica que el archivo pertenece al incidente, está en cuarentena/procesamiento aprobado y figura en `attachment_ids`.
-3. El origen emite un ticket ES256 de vida máxima 120 segundos, con claims exactos: `iss=issuer_community_id`, `aud=destination_community_id`, `purpose=alert-gps-attachment`, `grant_id`, `incident_id`, `assignment_version`, `attachment_id`, `media_type`, `byte_size`, `sha256`, `iat`, `exp`, `jti`.
+3. El origen emite un ticket ES256 de vida máxima 120 segundos, validado con `supabase/contracts/alert-gps-attachment-ticket.v1.json` 1.0.0, con claims exactos: `iss=issuer_community_id`, `aud=destination_community_id`, `purpose=alert-gps-attachment`, `grant_id`, `incident_id`, `assignment_version`, `attachment_id`, `media_type`, `byte_size`, `sha256`, `iat`, `exp`, `jti`.
 4. El destino solicita el binario al origen con el ticket y una prueba firmada propia que vincula el hash del ticket, destino, incidente y un `request_jti` nuevo.
 5. El origen vuelve a introspectar el grant y consume atómicamente el `jti` del ticket y el `request_jti` antes de transmitir bytes.
 6. El destino verifica MIME real, tamaño, SHA-256 y límites, y guarda el archivo en su Storage privado. Si la transferencia se interrumpe después de consumir el ticket, se solicita un ticket nuevo; el anterior no se reutiliza.
@@ -87,7 +87,7 @@ Límites: máximo dos archivos por incidente; solo JPEG/PNG/WebP validados por c
 
 ## 5. Confirmación durable del destino
 
-Una vez que la proyección y todos los adjuntos autorizados solicitados están guardados correctamente, el destino envía a Nación un acuse firmado ES256 con contrato propio versionado. Campos mínimos:
+Una vez que la proyección y todos los adjuntos autorizados solicitados están guardados correctamente, el destino envía a Nación un acuse firmado ES256 validado con `supabase/contracts/alert-gps-transfer-receipt.v1.json` 1.0.0. Campos mínimos:
 - `contract_version`, `iss=destination_community_id`, `aud=racam-argentina-alert-gps`, `purpose=alert-gps-transfer-receipt`;
 - `receipt_id`, `incident_id`, `issuer_community_id`, `destination_community_id`, `assignment_version`;
 - hash de la proyección recibida y lista de `attachment_id` + SHA-256 efectivamente almacenados;
