@@ -24,10 +24,11 @@
   },
   "delivery": {
     "transport": "HTTPS POST",
-    "retry": "at-least-once with bounded exponential backoff",
-    "idempotencyKey": "issuer + incident_id",
+    "retry": "at-least-once with bounded exponential backoff; each transmission uses a fresh signed assertion and fresh jti",
+    "idempotencyKey": "issuer + incident_id + payload_sha256",
     "sameIncidentIdOnRetryOrReassignment": true,
-    "rejectReplay": true
+    "rejectReplay": true,
+    "retryAssertion": "A retry keeps the same incident_id and identical payload bytes/hash, but creates a new JWS assertion with a new single-use jti and current iat/exp."
   },
   "requiredPayload": {
     "schema_version": "1.0.0",
@@ -80,6 +81,7 @@
   "receiverRequirements": [
     "Resolve iss to an active registered community and its current public key; never accept a key supplied by the request.",
     "Verify ES256 signature, exact audience, purpose, schema version, iat/exp window, payload hash and key status.",
+    "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical payload hash; a consumed jti is never executed again.",
     "Consume jti atomically and reject duplicate or replayed jti values.",
     "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
     "Derive the reporter email only from the verified community session before signing; store it in a restricted administrative field and never expose it publicly.",
