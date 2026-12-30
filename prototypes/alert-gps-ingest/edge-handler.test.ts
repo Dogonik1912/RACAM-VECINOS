@@ -108,3 +108,57 @@ Deno.test("Edge adapter rejects reporter identity with a valid signature and bod
   assertEquals(response.status, 400);
   assertEquals(await response.json(), { code: "invalid_payload" });
 });
+
+
+function validSignedRequest() {
+  const body = Uint8Array.from(
+    atob(fixture.rawBody.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - fixture.rawBody.length % 4) % 4)),
+    (c) => c.charCodeAt(0),
+  );
+  return new Request("https://local.test/ingest", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: fixture.authorization },
+    body,
+  });
+}
+
+Deno.test("Edge adapter calls durable transaction with minimal projection and returns accepted only after commit", async () => {
+  let received: Record<string, unknown> | null = null;
+  const response = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options,
+    receiveDurably: async (input) => {
+      received = input;
+      return "accepted";
+    },
+  });
+  assertEquals(response.status, 202);
+  assertEquals(await response.json(), { code: "accepted" });
+  assertEquals(Object.keys(received ?? {}).sort(), [
+    "categoryCode", "incidentId", "issuer", "jti", "payloadSha256Hex",
+  ]);
+  assertEquals(received?.issuer, "fixture-community-node");
+});
+
+Deno.test("Edge adapter keeps 503 on RPC failure or missing durable transaction", async () => {
+  const missing = await handleAlertEdgeRequest(validSignedRequest(), options);
+  assertEquals(missing.status, 503);
+  const failed = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options,
+    receiveDurably: async () => null,
+  });
+  assertEquals(failed.status, 503);
+  assertEquals(await failed.json(), { code: "temporary_failure" });
+});
+
+Deno.test("Edge adapter maps duplicate and conflict transaction outcomes safely", async () => {
+  const duplicate = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options, receiveDurably: async () => "duplicate",
+  });
+  assertEquals(duplicate.status, 200);
+  assertEquals(await duplicate.json(), { code: "duplicate" });
+  const conflict = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options, receiveDurably: async () => "idempotency_conflict",
+  });
+  assertEquals(conflict.status, 409);
+  assertEquals(await conflict.json(), { code: "idempotency_conflict" });
+});
