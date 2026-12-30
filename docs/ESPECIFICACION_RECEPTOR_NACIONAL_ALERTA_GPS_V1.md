@@ -40,7 +40,7 @@ Validar, en este orden lógico:
 3. `kid` identifica una clave pública registrada, vigente y no revocada para ese emisor.
 4. La firma verifica sobre los bytes exactos definidos por el formato JWS acordado.
 5. Claims obligatorios presentes y tipados: `iss`, `aud`, `iat`, `exp`, `jti`, `purpose`, `schema_version`, `payload_sha256`.
-6. `aud` coincide exactamente con `racam-argentina-alert-gps-ingest`; `purpose` coincide exactamente con `alert-gps-report`; versión admitida `1.0.0`.
+6. `aud` coincide exactamente con `racam-argentina-alert-gps-ingest`; `purpose` coincide exactamente con `alert-gps-report`; versión admitida `1.1.0` para el cuerpo operativo sin identidad del denunciante.
 7. `iat` y `exp` cumplen ventana máxima de 120 segundos, tolerancia de reloj explícita y límites de futuro/pasado.
 8. `jti` tiene longitud/formato limitado y no fue consumido previamente.
 9. SHA-256 del cuerpo HTTP original coincide en comparación de bytes con `payload_sha256`.
