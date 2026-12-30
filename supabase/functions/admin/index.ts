@@ -8,7 +8,7 @@ const ORIGINS = new Set(["https://racam-vecinos.vercel.app","https://racam-vecin
 const allowedOrigin = (origin: string | null) => !!origin && (ORIGINS.has(origin) || /^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin));
 const headers = (origin: string | null) => ({
   "Access-Control-Allow-Origin": allowedOrigin(origin) ? origin! : "null",
-  "Access-Control-Allow-Headers": "authorization,content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Vary":"Origin"
 });
