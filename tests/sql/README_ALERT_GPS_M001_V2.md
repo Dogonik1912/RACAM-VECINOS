@@ -10,14 +10,17 @@ Cobertura:
 - conflicto de idempotencia con hash distinto;
 - aislamiento de mismo UUID entre emisores;
 - emisor suspendido;
-- ausencia de permisos directos de escritura para service_role;\n- concurrencia real de dos sesiones independientes (un accepted, un duplicate, un incidente/evento, dos recibos y dos JTIs);
-- denegación a anon/authenticated y control de FK compuesta del recibo.
+- ausencia de permisos directos de escritura para service_role;
+- concurrencia real de dos sesiones independientes (un accepted, un duplicate, un incidente/evento, dos recibos y dos JTIs);
+- denegación a anon/authenticated y control de FK compuesta del recibo;
+- JWK sintética: rechaza claves privadas (d), curvas distintas de P-256, coordenadas mal formadas y ventanas de vigencia vacías;
+- propietario de la RPC: rol dedicado NOLOGIN, no superusuario, BYPASSRLS y privilegios de tabla limitados.
 
 Límites:
 - no prueba concurrencia sostenida de muchas sesiones ni carga distribuida;
 - prueba rollback con un fallo inyectado en la inserción del evento, pero no ante fallos en cada instrucción;
 - no prueba Data API/exposición de schemas en Supabase;
-- no prueba propietario/roles efectivos del proyecto Supabase;
+- no prueba propietario/roles efectivos del proyecto Supabase ni exposición real de esquemas en Data API;
 - no prueba Edge Function, firma JOSE, almacenamiento, adjuntos, mapa ni enrutamiento territorial.
 
 La workflow es un smoke test de diseño, no una certificación de seguridad ni autorización para ejecutar M001 en producción.
