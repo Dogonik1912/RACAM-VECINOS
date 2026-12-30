@@ -10,6 +10,7 @@ on:
       - 'docs/sql-drafts/0003_alert_gps_transfer_authorization_REVISED_DRAFT.sql'
       - 'tests/sql/alert-gps-transfer-authorization.test.sql'
       - 'tests/sql/alert-gps-transfer-authorization-concurrency.sh'
+      - 'tests/sql/alert-gps-transfer-reassignment-concurrency.sh'
       - 'prototypes/alert-gps-ingest/**'
       - '.github/workflows/alert-gps-m001-v2.yml'
   pull_request:
@@ -57,3 +58,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql-drafts/0003_alert_gps_transfer_authorization_REVISED_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/alert-gps-transfer-authorization.test.sql
           bash tests/sql/alert-gps-transfer-authorization-concurrency.sh
+          bash tests/sql/alert-gps-transfer-reassignment-concurrency.sh
