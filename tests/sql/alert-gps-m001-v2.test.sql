@@ -320,8 +320,7 @@ end $$;
 -- CREATEROLE + BYPASSRLS, but not SUPERUSER. PostgreSQL automatically creates
 -- an ADMIN membership back to the actor when it creates the dedicated role.
 create role ci_alert_gps_migration_actor nologin createrole bypassrls;
-create schema ci_alert_gps_handoff;
-grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_migration_actor;
+create schema ci_alert_gps_handoff authorization ci_alert_gps_migration_actor;
 
 set role ci_alert_gps_migration_actor;
 do $handoff_setup$
