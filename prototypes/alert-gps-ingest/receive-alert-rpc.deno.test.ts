@@ -15,14 +15,14 @@ const input = {
 Deno.test("durable receive adapter maps only minimal fields to the private transaction", async () => {
   let schemaName = "";
   let functionName = "";
-  let receivedArgs: Record<string, unknown> | null = null;
+  const capturedArgs: Record<string, unknown>[] = [];
   const receive = createDurableAlertReceiver({
     schema(name) {
       schemaName = name;
       return {
         async rpc(name, args) {
           functionName = name;
-          receivedArgs = args;
+          capturedArgs.push(args);
           return { data: { code: "accepted" }, error: null };
         },
       };
