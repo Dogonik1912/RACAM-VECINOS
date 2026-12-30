@@ -23,7 +23,7 @@ Estado: diseño lógico y de autorización; no es SQL ejecutable.
 | `community_alert_delivery_outbox` | `id`, `incident_id`, `event_version`, `payload_hash`, `attempt_count`, `next_attempt_at`, `last_result`, `delivered_at` | Cola técnica privada |
 | `community_alert_audit` | `id`, `incident_id`, `actor_auth_user_id`, `action`, `result`, `created_at` | Auditoría inmutable |
 
-El correo verificado se obtiene desde Auth en servidor y se transmite únicamente al historial administrativo nacional conforme a la autorización aprobada. No debe guardarse como dato de mapa ni enviarse por defecto a otra comunidad. El vínculo entre el usuario autenticado y el expediente se conserva localmente.
+El correo verificado se obtiene desde Auth únicamente en el backend comunitario. Su transferencia o persistencia nacional queda condicionada a aprobación expresa de finalidad, aviso, base jurídica, retención y rol autorizado. Hasta esa aprobación, no se transmite ni se replica; el vínculo entre usuario y expediente permanece localmente.
 
 ### 2.2 Proyecto nacional RACAM Argentina
 
@@ -31,7 +31,7 @@ El correo verificado se obtiene desde Auth en servidor y se transmite únicament
 |---|---|---|
 | `alert_community_keys` | `community_id`, `key_id`, `public_key`, `algorithm`, `valid_from`, `valid_to`, `revoked_at` | Secreto público técnico; solo backend administra |
 | `community_territory_mappings` | `id`, `community_id`, `georef_entity_type`, `georef_id`, `province_georef_id`, `department_georef_id`, `coverage_mode`, `status`, `valid_from`, `valid_to`, `verified_by`, `verified_at`, `evidence_source` | Administración territorial |
-| `alert_incidents` | `incident_id`, `issuer_community_id`, `destination_community_id`, `category_code`, `public_description`, `private_exact_location`, `public_area_label`, `reporter_verified_email`, `status`, `created_at`, `updated_at` | Coordinación nacional; campos sensibles restringidos |
+| `alert_incidents` | `incident_id`, `issuer_community_id`, `destination_community_id`, `category_code`, `public_description`, `public_area_label`, `status`, `created_at`, `updated_at` | Coordinación nacional mínima; sin correo ni coordenada exacta por defecto |
 | `alert_deliveries` | `id`, `issuer_community_id`, `jti`, `incident_id`, `payload_hash`, `received_at`, `validation_result` | Seguridad/idempotencia |
 | `alert_routing_events` | `id`, `incident_id`, `from_community_id`, `to_community_id`, `actor_auth_user_id`, `reason`, `created_at`, `destination_acknowledged_at` | Auditoría de derivación |
 | `alert_public_media` | `id`, `incident_id`, `private_storage_path`, `public_derivative_path`, `sanitization_status`, `moderation_status`, `created_at` | Derivado publicable |
@@ -80,7 +80,7 @@ Nunca exponer:
 
 ### Historial administrativo nacional
 
-Puede contener el correo verificado como identificador administrativo autorizado, incidente, emisor, destino, estados y auditoría. Acceso limitado a administradores nacionales expresamente habilitados, con registro de consultas y cambios cuando sea técnicamente viable.
+Solo podrá contener el correo verificado si se aprueban expresamente su transferencia, finalidad, retención y permisos. Hasta entonces, el historial nacional no almacena ese correo. Si se habilita, será un campo aislado, con permiso específico y auditoría de cada consulta.
 
 ## 5. Restricciones e invariantes de base de datos
 
@@ -120,3 +120,8 @@ Puede contener el correo verificado como identificador administrativo autorizado
 ## 8. Estado
 
 Este diccionario y matriz no son migraciones SQL ni políticas aplicables. No crean tablas, funciones, vistas, buckets, claves o pantallas. No cambian Supabase, Auth, Storage, Vercel ni las aplicaciones desplegadas.
+
+
+## Aclaración de privacidad — decisión previa a persistencia
+
+La arquitectura no debe interpretar las menciones anteriores al correo verificado como autorización automática para transferirlo o almacenarlo en RACAM Argentina. El valor por defecto es no compartir ni replicar identidad del denunciante entre proyectos. Cualquier excepción requiere aprobación expresa documentada de finalidad, aviso al usuario, base jurídica, retención, responsables y permisos de acceso auditados. El mapa y las bandejas operativas ordinarias nunca muestran correo ni otros datos personales. Esta aclaración no modifica el prototipo, el contrato firmado ni la base de datos: es una condición de diseño pendiente.
