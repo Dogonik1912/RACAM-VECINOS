@@ -370,6 +370,32 @@ test("rejects private, non-P-256, extended, or non-canonical JWK records", () =>
   }
 });
 
+test("rejects a correctly encoded P-256 JWK point that is not on the curve", () => {
+  const request = makeRequest();
+  const invalidPointJwk = {
+    kty: "EC",
+    crv: "P-256",
+    x: Buffer.alloc(32, 0).toString("base64url"),
+    y: Buffer.alloc(32, 0).toString("base64url"),
+  };
+  const invalidRegistry = {
+    "fixture-community-a": {
+      status: "active",
+      keys: {
+        "fixture-key-1": {
+          jwk: invalidPointJwk,
+          notBefore: now - 3600,
+          notAfter: now + 3600,
+          revokedAt: null,
+        },
+      },
+    },
+  };
+  assert.throws(() => verifyAlertRequest({
+    ...request, keyRegistry: invalidRegistry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+});
+
 test("rejects a payload hash that is not exactly 32 bytes", () => {
   const request = makeRequest({ claimOverrides: { payload_sha256: "YWJj" } });
   assert.throws(() => verifyAlertRequest({
