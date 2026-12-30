@@ -31,8 +31,8 @@ La descarga completa de Georef es una optimización opcional, no un requisito pa
 Flujo recomendado:
 1. Validar en backend que las coordenadas sean numéricas, estén dentro del territorio esperado y tengan precisión suficiente.
 2. Consultar el endpoint oficial de georreferenciación inversa `/georef/api/v2.0/ubicacion` con latitud y longitud.
-3. Interpretar provincia, departamento, municipio/gobierno local y demás unidades que devuelva la respuesta; no asumir que todas las respuestas identifican una localidad o comunidad RACAM inequívoca.
-4. Cruzar los identificadores/nombres territoriales devueltos con el directorio RACAM y las comunidades activas.
+3. Interpretar provincia, departamento y municipio cuando corresponda. El recurso `/ubicacion` no garantiza devolver una localidad: su respuesta documentada identifica provincia, departamento y municipio (si aplica). No inferir una localidad concreta a partir del municipio ni asumir que la respuesta identifica una comunidad RACAM inequívoca.
+4. Cruzar los identificadores/nombres territoriales devueltos con el directorio RACAM y las comunidades activas. Si el directorio no permite resolver una localidad con evidencia suficiente, mantener `national_review`; no realizar consultas adicionales masivas ni descargar catálogos completos como parte de este flujo.
 5. Si hay una sola coincidencia fiable, asignar automáticamente. Si hay ambigüedad, ausencia de localidad, precisión insuficiente, timeout, error o cuota agotada, crear el caso en `national_review`.
 6. Guardar fuente, fecha de consulta, versión/endpoint, resultado territorial y nivel de confianza para auditoría; no guardar datos personales innecesarios de la consulta.
 
