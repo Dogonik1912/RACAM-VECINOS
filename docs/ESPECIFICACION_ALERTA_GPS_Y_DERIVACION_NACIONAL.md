@@ -193,3 +193,12 @@ La correspondencia territorial se habilita solo tras revisión y verificación a
 La máquina de estados canónica y la matriz de pruebas se documentan en `docs/MAQUINA_ESTADOS_Y_PRUEBAS_ALERTA_GPS.md`. Este documento define estados, transiciones permitidas, confirmación autenticada de destino, reintentos, reasignación serializada, rechazo, reapertura y pruebas funcionales/seguridad.
 
 No se considera apto para producción hasta aprobar la revisión legal, verificar correspondencias territoriales, confirmar el proyecto Supabase nacional y superar todas las pruebas en entorno aislado. No se han ejecutado pruebas de aplicación ni cambios de base de datos.
+
+
+## 15. Propuesta de esquema nacional y secuencia de migraciones — 30 de diciembre de 2026
+
+La arquitectura de datos, separación de esquemas, entidades lógicas, permisos, pruebas SQL y orden de migraciones se detalla en:
+
+- `docs/PROPUESTA_ESQUEMA_SQL_Y_MIGRACIONES_ALERTA_GPS.md`
+
+La propuesta es para un proyecto Supabase nacional independiente. No debe aplicarse al proyecto comunitario existente. No se ha confirmado todavía el proyecto nacional ni se ha ejecutado SQL.
