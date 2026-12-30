@@ -130,3 +130,23 @@ Deno.test("compact JWS signing input preserves exact encoded header and claims b
     { name: "ECDSA", hash: "SHA-256" }, imported, fromBase64Url(parts[2]), signingInput,
   ), "compact JWS signing input must verify");
 });
+Deno.test("Deno Web Crypto verifies a compact ES256 assertion signed by Node.js", async () => {
+  const fixture = JSON.parse(await Deno.readTextFile("/tmp/alert-gps-node-fixture.json"));
+  const [scheme, compact] = fixture.authorization.split(" ");
+  assert(scheme === "Bearer", "fixture must use Bearer authorization");
+  const [header, claims, signature] = compact.split(".");
+  const jwk = fixture.jwk as JsonWebKey;
+  validatePublicJwk(jwk);
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+  const valid = await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    fromBase64Url(signature),
+    encoder.encode(header + "." + claims),
+  );
+  assert(valid, "Deno must verify Node.js JOSE P1363 signature");
+  const body = fromBase64Url(fixture.rawBody);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
+  const parsedClaims = JSON.parse(decoder.decode(fromBase64Url(claims)));
+  assert(toBase64Url(digest) === parsedClaims.payload_sha256, "Deno must reproduce Node body SHA-256");
+});
