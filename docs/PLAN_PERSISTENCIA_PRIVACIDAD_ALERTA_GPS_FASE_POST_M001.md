@@ -151,3 +151,24 @@ La repetición en Supabase Edge Runtime local para este mismo cambio se inició 
 ### Límites
 
 La versión 1.1.0 no cambia el 503 deliberado ni añade persistencia. No se ejecutó SQL en Supabase, no se modificó producción y no se desplegó ninguna función. La identidad del vecino permanece en el proyecto comunitario de origen; no se crea padrón nacional.
+
+
+## 11. Supabase Edge Runtime local — contrato 1.1.0 aprobado (2026-12-30)
+
+Workflow [52848467532](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52848467532) — **SUCCESS**.  
+Commit probado: `76840063fd6596698331691874a26b6a773d956a`.
+
+La prueba arrancó un stack Supabase local descartable sin vincular ningún proyecto remoto, invocó la Edge Function `alert-gps-ingest` en el Edge Runtime real y comprobó:
+- La aserción sintética ES256 1.1.0 fue aceptada y verificada por el runtime.
+- El receptor respondió exactamente HTTP 503 `{"code":"temporary_failure"}`, como condición de seguridad mientras no exista persistencia durable.
+- El stack local se detuvo correctamente al finalizar.
+
+Esto valida compatibilidad de la versión 1.1.0 con el Supabase Edge Runtime local probado. No valida recepción productiva, migraciones, RLS real, Storage, Auth ni persistencia; no se vinculó ni modificó Supabase remoto.
+
+## 12. Armonización documental de privacidad
+
+Se corrigieron las referencias históricas contradictorias en:
+- `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
+- `docs/DISENO_TERRITORIAL_Y_RECEPCION_ALERTA_GPS.md`
+
+Ambos documentos ahora reflejan que el contrato 1.1.0 excluye la identidad/correo del denunciante y que no existe autorización implícita para crear un historial nacional de identidad. La excepción futura exige contrato separado y aprobación expresa. Cambios solo documentales en la rama de trabajo.
