@@ -1,0 +1,134 @@
+# RACAM — Especificación funcional y técnica de ALERTA GPS
+
+Fecha: 30 de diciembre de 2026  
+Repositorio: `Dogonik1912/RACAM-VECINOS`  
+Rama: `main`  
+Estado: especificación aprobada para diseño; implementación pendiente de validación territorial y revisión de seguridad.
+
+## 1. Alcance
+
+El botón se denomina exactamente **ALERTA GPS** y estará disponible en RACAM VECINOS y RACAM Argentina. Debe conservar la identidad institucional existente y ubicarse de forma prominente debajo de los botones principales de portada/encabezado.
+
+La función permite a una persona registrada enviar un reporte geolocalizado. No sustituye ni promete conexión con policía, bomberos, ambulancias u otros servicios de emergencia.
+
+## 2. Flujo del vecino
+
+1. La persona autenticada toca ALERTA GPS.
+2. La aplicación solicita permiso de ubicación en ese momento, no antes.
+3. Obtiene coordenadas, precisión y hora de captura. Si el permiso se deniega, no hay señal o la precisión no es suficiente, permite corregir/indicar manualmente la ubicación y marca claramente el método usado.
+4. Selecciona una categoría desde un catálogo amplio con búsqueda y opción «Otro».
+5. Escribe una descripción libre.
+6. Puede adjuntar hasta dos fotografías.
+7. Revisa los datos y confirma el envío.
+8. Recibe un identificador y confirmación de recepción; no se promete atención de emergencia.
+
+Categorías iniciales: desastres naturales; accidentes; tránsito y rutas; incendios; infraestructura; servicios públicos; seguridad y prevención; salud; animales; ambiente; y otros. El catálogo debe ser extensible sin desplegar código para cada nueva categoría, con validación en servidor.
+
+## 3. Resolución territorial y derivación
+
+La asignación automática utiliza coordenadas y referencias territoriales oficiales (Georef), junto con el directorio RACAM y las comunidades activas. El código postal es un dato auxiliar, nunca la única clave territorial.
+
+Estados de enrutamiento:
+- `auto_assigned`: coincidencia territorial inequívoca con una comunidad activa.
+- `national_review`: ubicación ambigua, baja precisión, localidad sin correspondencia fiable o servicio territorial no disponible.
+- `national_only`: no existe comunidad RACAM activa para el territorio.
+- `community_received`: la comunidad confirmó recepción.
+- `reassigned`: la administración nacional corrigió el destino, conservando el historial.
+
+Una alerta dudosa no se descarta ni se asigna por aproximación. Queda en la bandeja nacional de pendientes. Los administradores nacionales revisan ubicación y referencias y derivan a la comunidad correspondiente. Si no existe comunidad activa, permanece bajo gestión nacional.
+
+La derivación debe mantener un único identificador lógico de incidente; no crear reportes duplicados. Toda derivación o reasignación guarda origen, destino, actor, fecha/hora y motivo opcional.
+
+## 4. Separación de datos entre comunidad y nación
+
+La arquitectura objetivo conserva cada comunidad en su propio proyecto Supabase independiente.
+
+### Proyecto de la comunidad
+Guarda el expediente operativo completo del reporte: ubicación precisa, precisión GPS, categoría, descripción, fotografías originales/sanitizadas, estado local y eventos de gestión. Solo los administradores autorizados de esa comunidad acceden a su historial.
+
+### Proyecto nacional RACAM Argentina
+Guarda el registro nacional necesario para el mapa público, la coordinación y la auditoría: identificador del incidente, fecha/hora, categoría, descripción publicable, localidad/provincia, ubicación pública generalizada, fotografías sanitizadas, estado público, comunidad destino y trazabilidad de derivación. Guarda además el correo de la cuenta autenticada como único identificador del denunciante en el historial administrativo nacional, según autorización expresa del propietario.
+
+No copiar a la nación nombre, DNI, teléfono, domicilio ni formularios comunitarios. El correo se obtiene exclusivamente en el backend a partir de la sesión autenticada; nunca se acepta el correo enviado por el navegador como dato fiable.
+
+## 5. Contrato de integración comunidad → nación
+
+No reutilizar `identity-assertion.v1.json` ni su propósito `community-membership-request`.
+
+Crear un contrato independiente y versionado para `alert-gps-report`, con:
+- emisor comunitario registrado;
+- audiencia fija del backend nacional;
+- identificador de evento único y protección contra repetición;
+- marca temporal y expiración breve;
+- autenticación/firma servidor a servidor;
+- versión de esquema;
+- lista explícita de campos permitidos;
+- idempotencia por identificador de incidente.
+
+La identidad del usuario no debe incluirse en claims públicos del token. El backend comunitario obtiene el correo desde la sesión verificada y lo transmite en el campo administrativo autorizado del evento, protegido por el canal y la firma servidor a servidor. El backend nacional valida el emisor, la comunidad, la firma, la vigencia, la audiencia y la idempotencia antes de guardar.
+
+## 6. Mapa público y privacidad
+
+El mapa nacional muestra fecha, hora, tipo de incidente, descripción publicable, estado, localidad/área y fotografías sanitizadas. Nunca muestra correo, nombre, DNI, teléfono, domicilio ni identificadores del denunciante.
+
+Las coordenadas exactas quedan restringidas a la gestión autorizada. La vista pública utiliza ubicación generalizada para evitar revelar domicilios o ubicaciones sensibles. La política de generalización debe ser consistente y documentada.
+
+Las imágenes deben eliminar metadatos EXIF/GPS antes de su publicación. El almacenamiento debe separar originales privados y derivados públicos, con validación de tipo/tamaño y acceso firmado o controlado. Límite: dos imágenes por reporte.
+
+## 7. Panel nacional y panel comunitario
+
+### RACAM Argentina
+- Bandeja de alertas sin comunidad confirmada.
+- Mapa y ficha de ubicación para revisión autorizada.
+- Identificación de provincia/localidad y comunidades candidatas.
+- Derivar, reasignar y registrar motivo.
+- Seguimiento de pendientes, recibidas, en curso y resueltas.
+- Historial administrativo con el correo del denunciante como único identificador personal autorizado.
+- Registro inmutable de derivaciones, cambios críticos y eliminaciones.
+
+### Comunidad
+- Ver exclusivamente reportes derivados a su comunidad.
+- Consultar ubicación precisa y datos operativos según su rol.
+- Actualizar estado y dejar constancia de la gestión.
+- No consultar reportes de otras comunidades ni el correo del denunciante en el mapa público.
+
+## 8. Estados operativos sugeridos
+
+`received`, `national_review`, `assigned`, `community_received`, `in_progress`, `resolved`, `rejected`, `reassigned`.
+
+Los cambios de estado deben validarse en servidor y conservar eventos históricos; no sobrescribir el historial.
+
+## 9. Auditoría y borrado
+
+Toda acción administrativa relevante registra: incidente, actor, ámbito/comunidad, acción, fecha/hora, destino anterior/nuevo y motivo cuando corresponda.
+
+Si un administrador elimina un reporte, se conserva un registro de auditoría no eliminable desde los paneles, con identificador del reporte, administrador, fecha/hora, ámbito y motivo opcional. El borrado de la vista pública no debe borrar la evidencia de auditoría. Deben definirse retención y acceso antes de producción.
+
+## 10. Seguridad y controles obligatorios
+
+- Requerir sesión autenticada y registro habilitado para enviar.
+- Derivar identidad y correo desde Auth en backend.
+- No aceptar permisos/roles declarados por el cliente.
+- Mantener RLS y acceso directo denegado; toda operación pasa por funciones de servidor con autorización por ámbito.
+- No reutilizar `neighbor_gestiones` ni `neighbor_notices`.
+- Limitar frecuencia y tamaño de reportes; proteger contra spam y abuso.
+- Validar MIME real, tamaño y cantidad de imágenes.
+- Evitar registrar tokens, coordenadas privadas o correos en logs técnicos.
+- Probar rechazo de eventos falsificados, repetidos, vencidos o emitidos por una comunidad no registrada.
+- Probar aislamiento: administrador local A no puede leer reportes de B; administrador nacional solo ve el ámbito nacional permitido.
+- Si falla la geolocalización o el servicio territorial, mantener la alerta en revisión nacional; nunca inventar comunidad.
+
+## 11. Fases antes de producción
+
+1. Completar cruce territorial RACAM–Georef y revisar excepciones.
+2. Aprobar contrato comunidad→nación y modelo de datos nacional/comunitario.
+3. Diseñar migraciones y políticas RLS separadas, con pruebas negativas.
+4. Implementar almacenamiento y sanitización de fotografías.
+5. Implementar backend de recepción, bandeja nacional, derivación y paneles.
+6. Implementar botón y flujo de envío en las dos aplicaciones, preservando identidad institucional.
+7. Ejecutar pruebas funcionales, seguridad, privacidad, idempotencia, fallos de red y rutas de derivación.
+8. Desplegar web y verificarla; preparar y verificar Android por separado. Un despliegue web no actualiza por sí mismo el paquete Android.
+
+## 12. Límites de esta especificación
+
+Este documento registra el comportamiento acordado; no es una migración ni autoriza cambios directos en producción. No se han creado tablas, políticas, buckets, funciones ni pantallas. No se ha realizado ningún despliegue. La implementación queda pendiente de completar la validación territorial, revisar la topología comunitaria y aprobar los controles de seguridad.
