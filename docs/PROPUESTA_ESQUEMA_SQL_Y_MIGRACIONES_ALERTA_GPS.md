@@ -7,12 +7,7 @@ Estado: propuesta de arquitectura de base de datos; no es SQL ejecutable ni auto
 
 ALERTA GPS necesita un backend nacional propio y cada comunidad conserva su backend aislado. Esta propuesta describe el **esquema nacional**. No se debe aplicar sobre el proyecto Supabase comunitario existente ni sobre el proyecto que contiene los datos de Tafí del Valle.
 
-No se confirmó todavía un proyecto Supabase nacional independiente, su organización, su cupo ni su disponibilidad. Por tanto:
-- no ejecutar SQL;
-- no crear proyecto;
-- no copiar ni migrar registros de vecinos;
-- no cambiar Auth, Storage, RLS, claves o Edge Functions existentes;
-- no usar una clave `service_role` compartida entre proyectos.
+El proyecto nacional independiente fue identificado y verificado: `RACAM ARGENTINA`, ref `rmttldhnccirmvxgbmzw`, organización `UNO`, región `sa-east-1`, estado `ACTIVE_HEALTHY`. El proyecto comunitario `RACAM VECINOS` (`xmkztxreosmcaffrikfd`) permanece separado. La existencia del proyecto nacional no constituye autorización para ejecutar SQL ni para modificar Auth, Storage, RLS, claves o Edge Functions. No copiar ni migrar registros de vecinos y no compartir `service_role` entre proyectos.
 
 El backend nacional recibe únicamente el evento autenticado y los datos mínimos de coordinación definidos en el contrato. El expediente privado permanece en el proyecto comunitario de origen.
 
@@ -150,7 +145,7 @@ Cada migración deberá tener prueba de rollback, revisión de grants y RLS, y e
 
 ## 7. Decisiones que bloquean SQL ejecutable
 
-1. Confirmar proyecto Supabase nacional independiente, ref, organización y cupo autorizado.
+1. Confirmar capacidad/cupo y staging aislado para el proyecto nacional ya identificado (`rmttldhnccirmvxgbmzw`); no usar Tafí como staging.
 2. Aprobar base jurídica, aviso al vecino, transferencias intercomunitarias y retención.
 3. Resolver si el backend nacional necesita almacenar coordenadas exactas o basta con referencia territorial generalizada.
 4. Definir administradores nacionales autorizados y política de acceso/consulta del correo.
@@ -166,4 +161,4 @@ Cada migración deberá tener prueba de rollback, revisión de grants y RLS, y e
 
 ## 9. Estado y límite de esta propuesta
 
-Este archivo es una propuesta de esquema y secuencia de migraciones. No contiene una migración ejecutable ni cambia base de datos. No se ejecutó SQL, no se creó proyecto Supabase, no se modificaron Auth/Storage/RLS, no se generaron secretos y no se desplegaron funciones.
+Este archivo sigue siendo una propuesta de esquema y secuencia de migraciones, no una migración ejecutable. El proyecto nacional ya está identificado (`rmttldhnccirmvxgbmzw`), pero no se ejecutó SQL, no se creó otro proyecto, no se modificaron Auth/Storage/RLS, no se generaron secretos y no se desplegaron funciones. Para el inventario vigente y el diseño técnico detallado, consultar `docs/IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md`.
