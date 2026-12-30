@@ -261,3 +261,7 @@ La revisión estática de las funciones `national-directory` y `national-cms`, s
 - `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
 
 Antes de crear endpoints de ALERTA GPS deben revisarse el RPC público, la autorización por acción/rol, la auditoría, los límites de solicitudes y la validación de archivos. El bucket institucional existente es público y no se reutilizará para fotografías privadas. No se modificó código ni configuración durante la revisión.
+
+## Documento técnico del backend nacional
+
+La implementación técnica detallada, contrastada con el proyecto Supabase RACAM Argentina ya identificado (`rmttldhnccirmvxgbmzw`), se mantiene en [IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md](IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md). Es un diseño previo: no se han aplicado migraciones ni desplegado funciones.
