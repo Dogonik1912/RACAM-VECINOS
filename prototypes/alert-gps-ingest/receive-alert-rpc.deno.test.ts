@@ -38,6 +38,7 @@ Deno.test("durable receive adapter maps only minimal fields to the private trans
   assert(receivedArgs.p_payload_sha256 === "\\\\x" + input.payloadSha256Hex, "bytea hash mapped");
   assert(receivedArgs.p_category_code === input.categoryCode, "category mapped");
   assert(Object.keys(receivedArgs).length === 5, "no description, coordinates, identity or attachment data sent");
+});
 
 Deno.test("durable receive adapter accepts only known transaction result codes", async () => {
   for (const code of ["duplicate", "replay_detected", "idempotency_conflict", "issuer_not_allowed", "invalid_payload"]) {
