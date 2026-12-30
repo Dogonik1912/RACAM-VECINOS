@@ -6,6 +6,7 @@ on:
       - work/alert-gps-deno-compatibility
     paths:
       - "prototypes/alert-gps-ingest/transfer-*.deno.*"
+      - "prototypes/alert-gps-ingest/destination-proof.deno.*"
       - ".github/workflows/alert-gps-transfer-authorization.yml"
   pull_request:
     paths:
