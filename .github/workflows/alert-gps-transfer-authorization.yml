@@ -28,5 +28,6 @@ jobs:
       - name: Run grant and authorization orchestration tests
         run: |
           deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
+          deno test prototypes/alert-gps-ingest/destination-proof.deno.test.ts
           deno test prototypes/alert-gps-ingest/transfer-authorization.deno.test.ts
           deno test prototypes/alert-gps-ingest/transfer-authorization-rpc.deno.test.ts
