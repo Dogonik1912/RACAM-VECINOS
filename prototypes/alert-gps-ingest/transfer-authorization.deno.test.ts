@@ -199,6 +199,7 @@ Deno.test("authorization uses the built-in ES256 destination proof verifier", as
     },
   };
   const { dependencies, calls } = deps({
+    verifyDestinationProof: undefined,
     sha256Base64url: async () => grantHash,
   });
   const verifiedProof = await verifyDestinationProofDeno({
