@@ -135,7 +135,7 @@ Deno.serve(async (request: Request) => {
     const body = await request.json();
     const hasBearer = (request.headers.get("authorization") || "").startsWith("Bearer ");
     // Installed Android web-app contexts may omit Origin. Permit only authenticated session checks.
-    if (!allowed(origin) && !(origin === null && ((body.action === "check" && hasBearer) || body.action === "request")))
+    if (!allowed(origin) && !(origin === null && body.action === "check" && hasBearer))
       return reply({ error: "Solicitud no autorizada." }, 403, origin);
 
     if (body.action === "lookup") {
