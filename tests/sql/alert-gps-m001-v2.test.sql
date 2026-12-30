@@ -73,7 +73,7 @@ end $$;
 
 
 -- Public-key registry shape and issuer-scoped key identity checks.
-do $
+do $$
 declare
   v_community_id uuid;
   rejected boolean;
@@ -82,9 +82,9 @@ begin
     where community_slug='ci-emitter-a';
 
   insert into alert_gps_private.alert_community_keys
-    (v_community_id,key_id,public_jwk,not_before,not_after)
+    (community_id,key_id,public_jwk,not_before,not_after)
   values
-    (community_id,'fixture-valid-key',
+    (v_community_id,'fixture-valid-key',
      jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43)),
      now()-interval '1 hour',now()+interval '1 hour');
 
@@ -93,7 +93,7 @@ begin
     insert into alert_gps_private.alert_community_keys
       (community_id,key_id,public_jwk,not_before,not_after)
     values
-      (community_id,'fixture-private-key',
+      (v_community_id,'fixture-private-key',
        jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43),'d',repeat('C',43)),
        now()-interval '1 hour',now()+interval '1 hour');
   exception when check_violation then rejected := true;
@@ -105,7 +105,7 @@ begin
     insert into alert_gps_private.alert_community_keys
       (community_id,key_id,public_jwk,not_before,not_after)
     values
-      (community_id,'fixture-wrong-curve',
+      (v_community_id,'fixture-wrong-curve',
        jsonb_build_object('kty','EC','crv','P-384','x',repeat('A',43),'y',repeat('B',43)),
        now()-interval '1 hour',now()+interval '1 hour');
   exception when check_violation then rejected := true;
@@ -117,7 +117,7 @@ begin
     insert into alert_gps_private.alert_community_keys
       (community_id,key_id,public_jwk,not_before,not_after)
     values
-      (community_id,'fixture-short-coordinate',
+      (v_community_id,'fixture-short-coordinate',
        jsonb_build_object('kty','EC','crv','P-256','x','short','y',repeat('B',43)),
        now()-interval '1 hour',now()+interval '1 hour');
   exception when check_violation then rejected := true;
@@ -129,7 +129,7 @@ begin
     insert into alert_gps_private.alert_community_keys
       (community_id,key_id,public_jwk,not_before,not_after)
     values
-      (community_id,'fixture-invalid-window',
+      (v_community_id,'fixture-invalid-window',
        jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43)),
        now(),now());
   exception when check_violation then rejected := true;
@@ -140,7 +140,7 @@ begin
     select 1 from alert_gps_private.alert_community_keys
     where alert_community_keys.community_id=v_community_id and key_id='fixture-valid-key'
   ) then raise exception 'valid synthetic public key was not stored'; end if;
-end $;
+end $$;
 
 -- Atomic rollback test: force failure after JTI claim and incident insert.
 create or replace function alert_gps_private.ci_fail_event_insert()
