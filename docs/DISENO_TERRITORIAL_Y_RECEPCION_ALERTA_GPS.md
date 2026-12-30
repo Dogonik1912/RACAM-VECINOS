@@ -75,7 +75,7 @@ La inspección de solo lectura del 30-12-2026 encontró una comunidad activa, Ta
 ### 3.1 Origen comunitario
 
 1. El backend comunitario autentica la sesión del vecino y comprueba que puede enviar alertas.
-2. Obtiene el correo verificado desde Auth en servidor; ignora cualquier correo incluido por el navegador.
+2. Verifica la sesión del usuario y obtiene la identidad únicamente para la gestión local comunitaria; no la incluye en el evento nacional 1.1.0.
 3. Crea el incidente local y genera una sola vez `incident_id`.
 4. Guarda el expediente operativo privado y sus fotografías en el proyecto comunitario.
 5. Prepara una proyección nacional permitida, firma el evento con la clave privada de esa comunidad y envía HTTPS al receptor nacional.
@@ -122,7 +122,7 @@ Estas son entidades conceptuales. Los nombres, tipos, claves foráneas, retenci�
 
 ### 4.3 Datos que no se replican
 
-No enviar nombre, DNI, teléfono, domicilio, respuestas de formularios, roles comunitarios, contraseñas ni tokens. El correo verificado es la única identidad del denunciante autorizada para el historial administrativo nacional y debe residir en un campo restringido, nunca en el mapa público ni en logs técnicos.
+No enviar nombre, DNI, correo, teléfono, domicilio, respuestas de formularios, roles comunitarios, contraseñas ni tokens. El contrato operativo 1.1.0 excluye toda identidad del denunciante; no crear un campo nacional de correo. Cualquier excepción exige contrato separado y aprobación expresa documentada.
 
 Las fotografías no se exponen mediante URL pública. El diseño de transferencia de adjuntos debe usar referencias opacas, de vida breve y uso limitado; el backend receptor valida contenido y vuelve a generar derivados sin EXIF antes de publicación.
 
@@ -133,7 +133,7 @@ El contrato `supabase/contracts/alert-gps-event.v1.json` define el mensaje y con
 - Clave privada ES256 exclusiva por comunidad y guardada en secretos del proyecto comunitario.
 - Clave pública registrada por RACAM Argentina fuera de banda, con `key_id`, estado, fechas de vigencia y rotación.
 - JWT/JWS con claims técnicos mínimos y hash SHA-256 del cuerpo exacto; los datos personales del reporte no forman parte de los claims del token.
-- El cuerpo HTTPS contiene la proyección permitida y el correo administrativo derivado de Auth en el servidor comunitario.
+- El cuerpo HTTPS contiene únicamente la proyección operativa permitida por el contrato 1.1.0; no contiene identidad ni correo del denunciante.
 - Ventana máxima de 120 segundos, `jti` único, audiencia fija y propósito exclusivo.
 - El receptor consume `jti` de forma atómica y aplica idempotencia independiente por `issuer + incident_id`.
 - Rotación de claves con período de solapamiento limitado, revocación inmediata y registro de auditoría.
@@ -214,3 +214,8 @@ La máquina rechaza transiciones no listadas; la confirmación del destino es ob
 ## 13. Armonización con decisiones canónicas v1 — 30 de diciembre de 2026
 
 La decisión canónica vigente está en `docs/DECISIONES_CANONICAS_ALERTA_GPS_V1.md`. En caso de discrepancia prevalece ese documento. Los estados operativos válidos son `received`, `national_review`, `assigned`, `community_received`, `in_progress`, `resolved`, `rejected` y `reassigned`. La ausencia de comunidad activa se representa como `status = national_review` y `routing_outcome = no_active_community`; `national_only` no es un estado. La asignación automática requiere correspondencia territorial única, verificada, vigente y sin conflicto. El límite de adjuntos es cero a dos fotografías y se valida en el receptor nacional.
+
+
+## Actualización de privacidad — contrato operativo 1.1.0
+
+Este documento queda armonizado con `supabase/contracts/alert-gps-event.v1.json` versión 1.1.0. Toda referencia histórica a un correo verificado en el historial nacional queda sustituida por la regla vigente: no transferir ni persistir identidad del denunciante. Las futuras excepciones requieren contrato separado y aprobación expresa. Esta actualización es documental y no modifica sistemas desplegados.
