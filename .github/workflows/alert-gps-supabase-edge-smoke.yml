@@ -6,6 +6,7 @@ on:
       - work/alert-gps-deno-compatibility
     paths:
       - "prototypes/alert-gps-ingest/**"
+      - "docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql"
       - ".github/workflows/alert-gps-supabase-edge-smoke.yml"
   workflow_dispatch:
 
