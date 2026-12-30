@@ -27,5 +27,5 @@ jobs:
           deno-version: v2.x
       - name: Run grant and authorization orchestration tests
         run: |
-          deno test --no-check prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
+          deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
           deno test prototypes/alert-gps-ingest/transfer-authorization.deno.test.ts
