@@ -49,14 +49,17 @@
       "locality_georef_id": "string or null",
       "postal_code": "string or null"
     },
-    "attachments": [
-      {
+    "attachments": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "Zero, one or two image attachments only.",
+      "item": {
         "attachment_id": "UUID",
         "private_transfer_reference": "opaque short-lived reference; never a public URL",
         "media_type": "image/jpeg | image/png | image/webp",
         "byte_size": "integer"
       }
-    ],
+    },
     "reporter_admin": {
       "verified_email": "email obtained server-side from the authenticated community session; administrative use only"
     }
@@ -79,11 +82,11 @@
     "Verify ES256 signature, exact audience, purpose, schema version, iat/exp window, payload hash and key status.",
     "Consume jti atomically and reject duplicate or replayed jti values.",
     "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
-    "Validate every field, size, coordinate range, category and attachment reference on the server.",
     "Derive the reporter email only from the verified community session before signing; store it in a restricted administrative field and never expose it publicly.",
     "Keep exact coordinates and private attachment references out of public map projections.",
     "Return the same logical incident_id for accepted, duplicate and retry outcomes without leaking private data.",
-    "Write append-only receipt, routing and reassignment audit events."
+    "Write append-only receipt, routing and reassignment audit events.",
+    "Enforce attachments as an array with at most two items; reject the entire event with a non-sensitive 4xx error when more than two are supplied. Validate each attachment field, media type, byte size and private transfer reference on the server."
   ],
   "response": {
     "accepted": "202 with incident_id and receipt_status",
