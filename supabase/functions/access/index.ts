@@ -12,7 +12,7 @@ const allowed = (origin: string | null) => !!origin && (
   /^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin)
 );
 const headers = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": allowed(origin) ? origin! : "null",
+  "Access-Control-Allow-Origin": origin === null ? "*" : allowed(origin) ? origin! : "null",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin"
@@ -128,15 +128,21 @@ async function accessRateLimited(ip: string, email: string) {
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
-  if (request.method !== "POST" || !allowed(origin))
-    return reply({ error: "Solicitud no autorizada." }, 403, origin);
+  if (request.method !== "POST")
+    return reply({ error: "Método no permitido." }, 405, origin);
 
   try {
     const body = await request.json();
+    const hasBearer = (request.headers.get("authorization") || "").startsWith("Bearer ");
+    // Some installed Android web-app contexts omit Origin. Permit only the
+    // authenticated session check in that case; public email actions remain origin-restricted.
+    if (!allowed(origin) && !(origin === null && body.action === "check" && hasBearer))
+      return reply({ error: "Solicitud no autorizada." }, 403, origin);
 
     if (body.action === "lookup") {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       if (!validEmail(email)) return reply({ error: "Ingresá un correo válido." }, 400, origin);
+      // Do not disclose whether an email exists or expose a registration status.
       return reply({ registered: false }, 200, origin);
     }
 
@@ -156,11 +162,14 @@ Deno.serve(async (request: Request) => {
       const invitedAdmin = existingUser?.id ? await isCommunityAdmin(existingUser.id) : false;
 
       if (record) {
+        // Create an unprivileged Auth identity only for an existing application.
+        // The person must still prove access to the email through the magic link.
         await ensureAuthUser(email, existingUser);
       } else if (invitedAdmin) {
         // Invited administrators already have an Auth identity and active membership.
       }
 
+      // Identical public response for existing and unknown addresses.
       return reply({ ok: true }, 200, origin);
     }
 
