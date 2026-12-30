@@ -1,4 +1,4 @@
--- DRAFT V2 ONLY — DO NOT APPLY DIRECTLY.
+-- DRAFT V2.1 ONLY — DO NOT APPLY DIRECTLY.
 -- ALERTA GPS M001 revised design: composite identity, one-time JTI claim,
 -- append-only evidence, and one atomic receive RPC.
 -- This file intentionally remains under docs/sql-drafts, outside supabase/migrations.
@@ -22,6 +22,34 @@ begin
 end $$;
 alter role alert_gps_rpc_owner nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
 grant usage on schema alert_gps_private to alert_gps_rpc_owner;
+
+-- Fail closed if this pre-existing role is already connected to other roles
+-- or owns unrelated objects. Do not silently adopt an administrator's role.
+do $role_preflight$
+declare
+  v_owner_oid oid;
+begin
+  select oid into v_owner_oid from pg_roles
+  where rolname = 'alert_gps_rpc_owner';
+
+  if exists (
+    select 1 from pg_auth_members
+    where roleid = v_owner_oid or member = v_owner_oid
+  ) then
+    raise exception 'alert_gps_rpc_owner has pre-existing role memberships';
+  end if;
+
+  if exists (
+    select 1 from pg_shdepend
+    where refclassid = 'pg_authid'::regclass
+      and refobjid = v_owner_oid
+      and deptype = 'o'
+  ) then
+    raise exception 'alert_gps_rpc_owner already owns unrelated objects';
+  end if;
+end
+$role_preflight$;
+
 create table alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
   community_slug text not null unique
@@ -249,6 +277,14 @@ grant execute on function alert_gps_private.receive_alert_v1(text, uuid, text, b
   to service_role;
 
 
+-- PostgreSQL requires the new owner to have CREATE on the containing schema
+-- and the migration executor to be able to SET ROLE to the new owner.
+-- Grant both only for this ownership handoff, then revoke them immediately.
+-- INHERIT FALSE prevents privilege inheritance; SET TRUE permits the required
+-- ownership transfer. This is not a permanent membership.
+grant create on schema alert_gps_private to alert_gps_rpc_owner;
+grant alert_gps_rpc_owner to current_user with inherit false, set true;
+
 -- The definer identity is a dedicated NOLOGIN role, never postgres or
 -- service_role. BYPASSRLS is paired with narrow object grants and no login.
 -- The NOLOGIN definer role owns only this private schema's six tables;
@@ -261,6 +297,12 @@ alter table alert_gps_private.alert_event_receipts owner to alert_gps_rpc_owner;
 alter table alert_gps_private.alert_incident_events owner to alert_gps_rpc_owner;
 alter function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
   owner to alert_gps_rpc_owner;
+
+-- Remove the migration executor's temporary SET ROLE path and the owner's
+-- schema CREATE privilege. The owner retains ownership of its six objects,
+-- but cannot create additional objects in this schema.
+revoke alert_gps_rpc_owner from current_user;
+revoke create on schema alert_gps_private from alert_gps_rpc_owner;
 
 -- Explicitly not included in M001: attachment transfer/storage, public map
 -- projections, territory routing, outbox delivery, admin CRUD and retention jobs.
