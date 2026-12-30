@@ -152,7 +152,7 @@ begin
   end if;
 end $$;
 -- Least-privilege assertions.
-do $
+do $$
 begin
   if has_table_privilege('anon','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
     raise exception 'anon has incident table access';
