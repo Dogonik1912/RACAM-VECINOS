@@ -62,6 +62,7 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 <div class="actions"><button class="primary" id="accessSend" type="button">Solicitar acceso</button><span class="notice">Solo podrán ingresar registros aprobados.</span></div>
 <div class="status" id="accessStatus" role="status" aria-live="polite"></div>
 </section>
+<section class="panel" id="existingRegistrationPanel" hidden><h2>Tu solicitud ya está registrada</h2><p class="hint" id="existingRegistrationMessage" role="status" aria-live="polite"></p></section>
 <section class="panel" id="adminArea" hidden><h2>Administración RACAM · Tafí del Valle</h2><p class="hint" id="adminWelcome">Tu cuenta tiene permisos administrativos activos en esta comunidad.</p><div class="actions"><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Abrir panel de administración</a><a class="primary" href="/?vista=publica" style="display:inline-block;text-decoration:none">👁️ Ver aplicación como vecino</a><a class="primary" href="/?portada=1" style="display:inline-block;text-decoration:none">← Volver a la portada</a><button class="primary" id="adminLogout" type="button">Cerrar sesión</button></div><div class="status" id="adminCheckStatus" role="status" aria-live="polite"></div><div class="actions"><button class="primary" id="adminRetry" type="button">Volver a comprobar permisos</button></div></section>
 <section class="panel" id="memberArea" hidden>
 <h2>Mi espacio RACAM</h2><p class="hint" id="memberWelcome"></p><div class="actions" id="adminAccess" hidden><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Administración RACAM · Panel exclusivo</a></div>
@@ -208,16 +209,28 @@ const REGISTER_URL='https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/regist
 const tabs=[...document.querySelectorAll('[data-tab]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
 function validCuit(value){const d=value.replace(/[^0-9]/g,'');if(!/^\d{11}$/.test(d))return false;const w=[5,4,3,2,7,6,5,4,3,2];let s=0;for(let i=0;i<10;i++)s+=Number(d[i])*w[i];let r=11-(s%11);if(r===11)r=0;else if(r===10)r=9;return r===Number(d[10]);}
-async function submitForm(form,type,fields){const status=form.querySelector('.status'),button=form.querySelector('button[type=submit]');status.className='status';status.style.display='none';if(!form.reportValidity())return;const data=Object.fromEntries(fields.map(k=>[k,form.elements[k].value.trim()]));if(type==='partner'&&!validCuit(data.cuit)){status.textContent='El CUIT ingresado no supera la validación del dígito verificador.';status.classList.add('error');status.style.display='block';return;}if(type==='neighbor'&&data.callsign==='')data.callsign=null;const payload={type,...data,consent:form.elements.consent.checked,website:''};button.disabled=true;button.textContent='Enviando…';try{const res=await fetch(REGISTER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});let response={};try{response=await res.json()}catch{}if(!res.ok)throw new Error(response.error||'No se pudo guardar el registro. Intentá nuevamente.');form.reset();sessionStorage.setItem('racam-registration-complete','1');window.racamMarkRegistered?.();status.textContent='¡Registro recibido! Quedó guardado como pendiente de revisión. No se publicará tu información personal.';status.style.display='block';}catch(err){status.textContent=err.message||'No se pudo conectar con el servicio. Intentá nuevamente más tarde.';status.classList.add('error');status.style.display='block';}finally{button.disabled=false;button.textContent='Enviar registro';}}
+async function submitForm(form,type,fields){const status=form.querySelector('.status'),button=form.querySelector('button[type=submit]');status.className='status';status.style.display='none';if(!form.reportValidity())return;const data=Object.fromEntries(fields.map(k=>[k,form.elements[k].value.trim()]));if(type==='partner'&&!validCuit(data.cuit)){status.textContent='El CUIT ingresado no supera la validación del dígito verificador.';status.classList.add('error');status.style.display='block';return;}if(type==='neighbor'&&data.callsign==='')data.callsign=null;const payload={type,...data,consent:form.elements.consent.checked,website:''};button.disabled=true;button.textContent='Enviando…';try{const res=await fetch(REGISTER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});let response={};try{response=await res.json()}catch{}if(!res.ok)throw new Error(response.error||'No se pudo guardar el registro. Intentá nuevamente.');form.reset();sessionStorage.setItem('racam-registration-complete','1');window.racamShowExistingRegistration?.({registered:true,status:"pending"});status.textContent='¡Registro recibido! Quedó guardado como pendiente de revisión. No se publicará tu información personal.';status.style.display='block';}catch(err){status.textContent=err.message||'No se pudo conectar con el servicio. Intentá nuevamente más tarde.';status.classList.add('error');status.style.display='block';}finally{button.disabled=false;button.textContent='Enviar registro';}}
 document.getElementById('partnerForm').addEventListener('submit',e=>{e.preventDefault();submitForm(e.currentTarget,'partner',['organization_name','cuit','representative_name','email','phone','coordinator_name']);});
 document.getElementById('neighborForm').addEventListener('submit',e=>{e.preventDefault();submitForm(e.currentTarget,'neighbor',['full_name','dni','email','phone','address','profile','callsign']);});
 const landingReg=document.getElementById("landingRegister");
 const markRegistered=()=>{if(!landingReg)return;landingReg.textContent="REGISTRO REALIZADO";landingReg.classList.add("registered");landingReg.setAttribute("aria-label","Registro realizado. No es necesario volver a registrarse.");landingReg.disabled=true;};
 window.racamMarkRegistered=markRegistered;
-markRegistered();
+function showExistingRegistration(data){
+ if(!data?.registered)return;
+ markRegistered();
+ const status=String(data.status||"pending").toLowerCase();
+ const messages={pending:"Tu solicitud ya fue recibida y está pendiente de aprobación. No vuelvas a completar el formulario: administración continuará la revisión de la solicitud existente.",approved:"Tu registro ya está aprobado. No necesitás registrarte nuevamente; ingresá con el enlace seguro enviado a tu correo.",rejected:"Tu solicitud ya fue revisada. Para conocer el motivo o solicitar una revisión, comunicate con la administración. No envíes otra solicitud."};
+ document.getElementById("existingRegistrationMessage").textContent=messages[status]||"Ya existe una solicitud asociada a este correo. No vuelvas a registrarte; consultá su estado con administración.";
+ document.getElementById("existingRegistrationPanel").hidden=false;
+ document.querySelector(".intro").hidden=true;
+ document.querySelector(".tabs").hidden=true;
+ document.getElementById("partner").hidden=true;
+ document.getElementById("vecino").hidden=true;
+}
+window.racamShowExistingRegistration=showExistingRegistration;
 async function lookupRegistration(input){
- const email=input.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
- try{const res=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup",email})});if(!res.ok)return;const d=await res.json();if(d.registered)markRegistered();}catch(_e){}
+ const email=input.value.trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return;
+ try{const res=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup",email})});if(!res.ok)return;const d=await res.json();if(d.registered)showExistingRegistration(d);}catch(_e){}
 }
  document.querySelectorAll('#partnerForm input[name="email"],#neighborForm input[name="email"],#accessEmail').forEach(input=>{input.addEventListener("blur",()=>lookupRegistration(input));input.addEventListener("change",()=>lookupRegistration(input));});
 
@@ -274,6 +287,8 @@ const showInstalled=()=>{if(!isInstalled())return;try{localStorage.setItem("raca
 showInstalled();
 window.addEventListener("appinstalled",()=>{try{localStorage.setItem("racam-installed","1");}catch(_e){}showInstalled();});
 document.getElementById("landingInstall")?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(isInstalled()){showInstalled();return;}if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice?.outcome==="accepted"){try{localStorage.setItem("racam-installed","1");}catch(_e){}showInstalled();}return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
-if(new URLSearchParams(location.search).get("vista")==="publica"){authClient.auth.getSession().then(({data})=>routeSession(data.session)).catch(()=>{});}
+const routeParams=new URLSearchParams(location.search);
+if(routeParams.get("vista")==="publica"||routeParams.get("portada")!=="1")authClient.auth.getSession().then(({data})=>{if(data.session)routeSession(data.session)}).catch(()=>{});
+authClient.auth.onAuthStateChange((event,session)=>{if(session&&["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED"].includes(event))routeSession(session);});
 })();
 </script></body></html>
