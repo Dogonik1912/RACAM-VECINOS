@@ -1,0 +1,58 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { handleAlertEdgeRequest } from "./edge-handler.ts";
+
+const fixturePath = "/tmp/alert-gps-node-fixture.json";
+const fixture = JSON.parse(await Deno.readTextFile(fixturePath));
+const keyRegistry = {
+  "fixture-community-node": {
+    status: "active",
+    keys: {
+      "node-fixture-key": {
+        jwk: fixture.jwk,
+        notBefore: fixture.nowSeconds - 60,
+        notAfter: fixture.nowSeconds + 3600,
+        revokedAt: null,
+      },
+    },
+  },
+};
+const options = { keyRegistry, nowSeconds: fixture.nowSeconds };
+
+Deno.test("Edge adapter rejects non-POST methods", async () => {
+  const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest"), options);
+  assertEquals(response.status, 405);
+  assertEquals(response.headers.get("allow"), "POST");
+});
+Deno.test("Edge adapter requires JSON before reading body", async () => {
+  const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest", {
+    method: "POST", headers: { "content-type": "text/plain", authorization: "Bearer x" }, body: "x",
+  }), options);
+  assertEquals(response.status, 415);
+});
+Deno.test("Edge adapter rejects missing or combined authorization", async () => {
+  for (const auth of [null, "Bearer a, Bearer b"]) {
+    const headers = new Headers({ "content-type": "application/json" });
+    if (auth) headers.set("authorization", auth);
+    const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest", {
+      method: "POST", headers, body: "{}",
+    }), options);
+    assertEquals(response.status, 401);
+  }
+});
+Deno.test("Edge adapter bounds body while streaming", async () => {
+  const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest", {
+    method: "POST", headers: { "content-type": "application/json", authorization: "Bearer x" },
+    body: "x".repeat(256 * 1024 + 1),
+  }), options);
+  assertEquals(response.status, 413);
+});
+Deno.test("Edge adapter verifies Node-signed JWS but refuses false acceptance without persistence", async () => {
+  const response = await handleAlertEdgeRequest(new Request("https://local.test/ingest", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: fixture.authorization },
+    body: Uint8Array.from(atob(fixture.rawBody.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - fixture.rawBody.length % 4) % 4)), c => c.charCodeAt(0)),
+  }), options);
+  assertEquals(response.status, 503);
+  assertEquals(await response.json(), { code: "temporary_failure" });
+  assertEquals(response.headers.get("retry-after"), "30");
+});
