@@ -197,3 +197,13 @@ Se armonizaron además la matriz de permisos, las decisiones canónicas y la imp
 Validación realizada en esta revisión: los tres archivos JSON se pudieron parsear correctamente; los esquemas son estrictos (`additionalProperties: false`) y limitan adjuntos a dos. Esto no equivale aún a validación con un validador JSON Schema completo ni a pruebas criptográficas/interoperabilidad.
 
 Estado: diseño y contratos de datos únicamente. No hay código de transferencia implementado, no se emitieron claves/grants reales, no se crearon tablas/endpoints/buckets ni se ejecutó SQL. No se modificaron Supabase remoto, Vercel, producción, `main` ni Tafí del Valle. El receptor de ingreso continúa respondiendo HTTP 503.
+
+## 15. Verificación criptográfica aislada del grant de transferencia
+
+Se añadió `prototypes/alert-gps-ingest/transfer-grant.deno.ts` y su suite `transfer-grant.deno.test.ts`. El verificador comprueba JWS compacto ES256/P-256, header JOSE exacto, `kid` y clave pública activa/no revocada dentro de vigencia, firma P1363 de 64 bytes, claims exactos del contrato 1.0.0, issuer/purpose/audiencia ligada al destino, ventana temporal máxima de 120 segundos, scopes obligatorios (`incident:read` y `location:read`), rechazo de scopes desconocidos/duplicados y máximo de dos IDs de adjuntos UUID únicos.
+
+La suite usa claves efímeras y cubre grant válido, sustitución de destino, expiración/ventana excesiva/futuro, scopes insuficientes o no permitidos, adjuntos inválidos/excesivos/duplicados, claims extra, issuer/purpose/version incorrectos, firma alterada, `kid` desconocido, clave revocada/inactiva/vencida y JWS malformado. Se incorporó al workflow Deno de la rama.
+
+GitHub Actions: `ALERTA GPS · compatibilidad Deno Edge` terminó **SUCCESS** en run `52851114735`, SHA `336b1b58b1baf00abdd0436f37edae63f73373ed`: https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52851114735. Los pasos de Web Crypto, frontera HTTP, receptor Deno, grants de transferencia y verificación cruzada Deno→Node terminaron correctamente.
+
+Límite no negociable: esta pieza verifica firma y estructura del grant, pero **no** consume JTI durablemente, no hace introspección nacional, no comprueba transaccionalmente la asignación vigente, no descarga archivos y no entrega información. No es un endpoint ni está conectada al flujo real. No se debe considerar habilitada la transferencia hasta implementar esas operaciones con persistencia/revocación atómica y pruebas concurrentes. No se tocó SQL ni Supabase remoto.
