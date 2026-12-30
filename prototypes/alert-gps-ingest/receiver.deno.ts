@@ -1,6 +1,6 @@
 const AUDIENCE = "racam-argentina-alert-gps-ingest";
 const PURPOSE = "alert-gps-report";
-const SCHEMA_VERSION = "1.0.0";
+const SCHEMA_VERSION = "1.1.0";
 const MAX_LIFETIME_SECONDS = 120;
 const CLOCK_SKEW_SECONDS = 30;
 const MAX_BODY_BYTES = 256 * 1024;
@@ -44,7 +44,7 @@ function isRfc3339(value: unknown): boolean {
     Number.isFinite(Date.parse(value));
 }
 function validatePayload(p: any): void {
-  const top = ["schema_version","incident_id","created_at","category_code","description","location","territory_hint","attachments","reporter_admin"];
+  const top = ["schema_version","incident_id","created_at","category_code","description","location","territory_hint","attachments"];
   if (!hasExactKeys(p, top) || p.schema_version !== SCHEMA_VERSION || !isUuid(p.incident_id) || !isRfc3339(p.created_at)) fail("invalid_payload");
   if (typeof p.category_code !== "string" || p.category_code.length < 1 || p.category_code.length > 64 ||
       typeof p.description !== "string" || p.description.trim().length < 1 || p.description.length > 5000) fail("invalid_payload");
@@ -66,9 +66,6 @@ function validatePayload(p: any): void {
         !["image/jpeg","image/png","image/webp"].includes(a.media_type) ||
         !Number.isSafeInteger(a.byte_size) || a.byte_size <= 0 || a.byte_size > 10 * 1024 * 1024) fail("invalid_payload");
   }
-  const r = p.reporter_admin;
-  if (!hasExactKeys(r, ["verified_email"]) || typeof r.verified_email !== "string" ||
-      r.verified_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.verified_email)) fail("invalid_payload");
 }
 function toOwnedArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
