@@ -36,6 +36,7 @@ export type AtomicClaim = Readonly<{
 }>;
 
 export type TransferAuthorizationDependencies = Readonly<{
+  verifyGrant: typeof verifyTransferGrantDeno;
   verifyDestinationProof: (input: {
     compactJws: string;
     expectedIssuerCommunityId: string;
@@ -88,7 +89,7 @@ export async function authorizeCommunityTransfer(input: {
   expiresAt: number;
 }>> {
   const now = input.nowSeconds ?? Math.floor(Date.now() / 1000);
-  const grant = await verifyTransferGrantDeno({
+  const grant = await dependencies.verifyGrant({
     compactJws: input.grantJws,
     expectedDestination: input.expectedDestination,
     keyRegistry: input.keyRegistry,
