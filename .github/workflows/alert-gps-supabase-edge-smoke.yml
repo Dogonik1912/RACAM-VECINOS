@@ -41,6 +41,9 @@ jobs:
           mkdir -p /tmp/racam-alert-gps-edge-smoke
           cd /tmp/racam-alert-gps-edge-smoke
           supabase init
+          # The current CLI prefers config.jsonc over config.toml. Remove the
+          # generated JSONC so the explicit per-function TOML setting is used.
+          rm -f supabase/config.jsonc
           mkdir -p supabase/functions/_shared supabase/functions/alert-gps-ingest
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receiver.deno.ts" supabase/functions/_shared/receiver.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/edge-handler.ts" supabase/functions/_shared/edge-handler.ts
@@ -66,8 +69,11 @@ jobs:
             --header "Authorization: $AUTHORIZATION" \
             --header 'Content-Type: application/json' \
             --data-binary @request.json)"
-          test "$STATUS" = "503"
-          test "$(cat /tmp/alert-gps-edge-response.json)" = '{"code":"temporary_failure"}'
+          RESPONSE="$(cat /tmp/alert-gps-edge-response.json)"
+          if [[ "$STATUS" != "503" || "$RESPONSE" != '{"code":"temporary_failure"}' ]]; then
+            echo "Unexpected smoke-test response: HTTP $STATUS; body: $RESPONSE"
+            exit 1
+          fi
           echo "Supabase Edge Runtime accepted and verified the synthetic request, then safely returned 503 without persistence."
 
       - name: Detener stack local
