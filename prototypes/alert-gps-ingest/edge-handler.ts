@@ -1,4 +1,5 @@
 import { verifyAlertRequestDeno } from "./receiver.deno.ts";
+import { createDurableAlertReceiver, type ReceiveAlertRpcClient } from "./receive-alert-rpc.deno.ts";
 
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_AUTHORIZATION_CHARS = 8192;
@@ -39,6 +40,7 @@ function mapError(error: any) {
 export async function handleAlertEdgeRequest(request: Request, options: {
   keyRegistry: Record<string, any>;
   nowSeconds?: number;
+  rpcClient?: ReceiveAlertRpcClient;
   receiveDurably?: (input: Readonly<{
     issuer: string;
     incidentId: string;
@@ -68,10 +70,12 @@ export async function handleAlertEdgeRequest(request: Request, options: {
   } catch (error) { return mapError(error); }
 
   // No callback means no durable receipt. Never report acceptance from memory.
-  if (!options.receiveDurably) return reply(503, "temporary_failure", { "retry-after": "30" });
-  let result: Awaited<ReturnType<NonNullable<typeof options.receiveDurably>>>;
+  const receiveDurably = options.receiveDurably ??
+    (options.rpcClient ? createDurableAlertReceiver(options.rpcClient) : undefined);
+  if (!receiveDurably) return reply(503, "temporary_failure", { "retry-after": "30" });
+  let result: Awaited<ReturnType<typeof receiveDurably>>;
   try {
-    result = await options.receiveDurably({
+    result = await receiveDurably({
       issuer: verified.issuer,
       incidentId: verified.incidentId,
       jti: verified.jti,
