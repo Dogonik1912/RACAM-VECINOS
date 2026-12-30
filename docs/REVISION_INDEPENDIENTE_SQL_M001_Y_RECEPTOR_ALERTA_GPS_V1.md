@@ -93,3 +93,18 @@ Estos controles no sustituyen la prueba de privilegios real en Supabase ni la re
 ## Decisión
 
 **M001 V2 continúa como borrador no ejecutable.** No se ejecutó SQL, no se modificó Supabase ni Vercel, no se desplegó el receptor y no se modificó RACAM VECINOS — Tafí del Valle.
+
+
+## Actualización de cobertura criptográfica verificada en el repositorio
+
+Al revisar el estado actual de `main` el 30 de diciembre de 2026, se confirmó que `prototypes/alert-gps-ingest/receiver.test.mjs` ya incluye vectores locales con pares ES256 P-256 generados efímeramente por Node.js:
+
+- rotación controlada con solapamiento entre dos `kid`;
+- rechazo de la clave anterior tras revocación, manteniendo válida la nueva;
+- aislamiento del mismo `kid` entre emisores distintos;
+- rechazo de JWK con material privado `d`, curva distinta, propiedades adicionales, coordenadas mal codificadas o longitud no canónica;
+- rechazo de un punto P-256 correctamente codificado pero fuera de la curva.
+
+Estas pruebas cubren los casos criptográficos locales indicados en REV-05 para el verificador Node.js. **No** prueban la importación de claves en el runtime Deno de Supabase, la propagación/invalidez de caché de una Edge Function, el almacenamiento real del registro de claves ni la integración con la RPC. Tampoco sustituyen la prueba de aceptación de privilegios del rol real de migración Supabase.
+
+Por tanto, REV-05 queda cubierto a nivel de pruebas unitarias locales para el verificador actual; la integración productiva y la aceptación Supabase siguen bloqueadas. El siguiente trabajo técnico útil requiere un entorno Supabase desechable/aislado y una implementación Edge Function revisable, sin desplegarla en producción.
