@@ -47,6 +47,7 @@ jobs:
           mkdir -p supabase/functions/_shared supabase/functions/alert-gps-ingest
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receiver.deno.ts" supabase/functions/_shared/receiver.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/edge-handler.ts" supabase/functions/_shared/edge-handler.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts" supabase/functions/_shared/receive-alert-rpc.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/supabase-edge-smoke/index.ts" supabase/functions/alert-gps-ingest/index.ts
           printf '\n[functions.alert-gps-ingest]\nverify_jwt = false\n' >> supabase/config.toml
           node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); const fs=require("fs"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/supabase/functions/.env", "ALERT_GPS_TEST_JWK="+JSON.stringify(JSON.stringify(f.jwk))+"\nALERT_GPS_TEST_NOW="+f.nowSeconds+"\n"); const b=Buffer.from(f.rawBody.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-f.rawBody.length%4)%4),"base64"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/request.json",b); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/authorization.txt",f.authorization);'
