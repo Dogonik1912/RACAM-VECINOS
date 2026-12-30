@@ -5,7 +5,7 @@
   "audience": "racam-argentina-alert-gps-ingest",
   "purpose": "alert-gps-report",
   "signature": {
-    "format": "JWS",
+    "format": "JWS compact with embedded payload; transmitted as Authorization: Bearer",
     "algorithm": "ES256",
     "keyId": "registered-community-key-id",
     "requiredClaims": [
@@ -20,15 +20,23 @@
     ],
     "maximumLifetimeSeconds": 120,
     "singleUseJti": true,
-    "payloadHash": "SHA-256 of the exact UTF-8 request body bytes"
+    "payloadHash": "SHA-256 of exact raw HTTP request body bytes, encoded base64url without padding; compare before JSON parsing",
+    "protectedHeader": {
+      "alg": "ES256",
+      "kid": "registered-community-key-id",
+      "typ": "JWT"
+    },
+    "payloadClaimsEncoding": "Base64url-encoded UTF-8 JSON claims; JWS signing input is the exact ASCII protected-header segment + '.' + payload segment",
+    "clockSkewToleranceSeconds": 30,
+    "jwsSignatureEncoding": "JOSE R||S 64-byte IEEE P1363"
   },
   "delivery": {
     "transport": "HTTPS POST",
-    "retry": "at-least-once with bounded exponential backoff; each transmission uses a fresh signed assertion and fresh jti",
+    "retry": "at-least-once with bounded exponential backoff; each transmission uses a fresh compact JWS assertion and fresh jti",
     "idempotencyKey": "issuer + incident_id + payload_sha256",
     "sameIncidentIdOnRetryOrReassignment": true,
     "rejectReplay": true,
-    "retryAssertion": "A retry keeps the same incident_id and identical payload bytes/hash, but creates a new JWS assertion with a new single-use jti and current iat/exp."
+    "retryAssertion": "A retry keeps the same incident_id and exact request-body bytes/hash, but creates a new JWS assertion with a new single-use jti and current iat/exp."
   },
   "requiredPayload": {
     "schema_version": "1.0.0",
@@ -79,8 +87,11 @@
     "EXIF_or_embedded_GPS_metadata"
   ],
   "receiverRequirements": [
-    "Resolve iss to an active registered community and its current public key; never accept a key supplied by the request.",
-    "Verify ES256 signature, exact audience, purpose, schema version, iat/exp window, payload hash and key status.",
+    "Read one compact JWS from Authorization: Bearer; require protected header alg=ES256, typ=JWT and a registered kid. Reject jku, x5u, embedded keys and unknown critical headers.",
+    "Resolve iss to an active registered community and its current public key by iss+kid; never accept a key supplied by the request.",
+    "Verify the compact JWS signature using JOSE 64-byte R||S IEEE P1363 encoding. Verify exact aud, purpose, schema version, integer iat/exp, 30-second clock tolerance and maximum 120-second lifetime.",
+    "Compute SHA-256 over the exact raw HTTP body bytes before JSON parsing; compare in constant time with payload_sha256 decoded from base64url without padding.",
+    "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical raw body bytes/hash; a consumed jti is never executed again.",
     "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical payload hash; a consumed jti is never executed again.",
     "Consume jti atomically and reject duplicate or replayed jti values.",
     "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
@@ -101,6 +112,7 @@
     "The signed assertion contains only technical claims and a hash; personal report fields remain in the HTTPS body and are covered by the payload hash.",
     "The national receiver verifies the community signature using a public key registered out of band; private keys remain in each community project's server-side secrets.",
     "Do not use browser CORS, publishable keys, a shared service-role key, or a client-provided community_id as server-to-server authentication.",
-    "No event may be accepted solely because its issuer slug or community ID appears in the JSON body."
+    "No event may be accepted solely because its issuer slug or community ID appears in the JSON body.",
+    "The JWS is a compact embedded-payload assertion in Authorization: Bearer; it contains technical claims only. The HTTP JSON body is bound by a signed base64url-no-padding SHA-256 digest over exact raw bytes."
   ]
 }
