@@ -182,3 +182,18 @@ Aclaración técnica importante del contrato 1.1.0: el cuerpo HTTPS sí incluye 
 Los originales fotográficos permanecen privados en origen. El contrato incluye referencias opacas temporales, pero eso no autoriza a descargar o publicar los originales. La transferencia de ubicación y adjuntos al destino requiere un contrato servidor-a-servidor separado, autorización de un solo uso, versión de asignación vigente y aprobación legal/operativa. La descripción libre puede contener PII incidental: se trata como privada y no se publica sin minimización/moderación.
 
 Esta actualización es documental. No cambia el contrato 1.1.0 ni el código del receptor, no crea SQL, tablas, buckets, políticas, endpoints o funciones y no modifica Supabase remoto ni producción. El receptor continúa en HTTP 503 hasta que la persistencia atómica y el flujo de custodia estén implementados y aprobados.
+
+## 14. Transferencia firmada entre comunidades — especificación v1
+
+Se documentó `docs/CONTRATO_TRANSFERENCIA_COMUNIDADES_ALERTA_GPS_V1.md` y se añadieron tres JSON Schemas versionados:
+- `supabase/contracts/alert-gps-transfer-grant.v1.json` 1.0.0: grant nacional limitado al destino, incidente, versión, scopes y hasta dos IDs de adjuntos.
+- `supabase/contracts/alert-gps-attachment-ticket.v1.json` 1.0.0: autorización de vida breve y un solo uso para un archivo concreto, con MIME, tamaño y SHA-256.
+- `supabase/contracts/alert-gps-transfer-receipt.v1.json` 1.0.0: acuse firmado por el destino con hashes y versión, sin contenido privado.
+
+El flujo propuesto es origen-a-destino, sin hacer que RACAM Argentina almacene el expediente completo: el destino prueba su identidad con su clave; el origen verifica el grant y consulta en línea a la nación antes de entregar datos; los binarios se descargan con tickets individuales; el destino confirma persistencia con un acuse firmado. Una reasignación incrementa `assignment_version` y revoca autorizaciones anteriores. La indisponibilidad de la nación produce fallo cerrado, nunca una transferencia no verificada.
+
+Se armonizaron además la matriz de permisos, las decisiones canónicas y la implementación técnica para eliminar la idea de que el administrador nacional tiene acceso a coordenadas exactas persistidas. La nación procesa coordenadas transitoriamente para routing; el origen entrega la ubicación operativa al destino autorizado.
+
+Validación realizada en esta revisión: los tres archivos JSON se pudieron parsear correctamente; los esquemas son estrictos (`additionalProperties: false`) y limitan adjuntos a dos. Esto no equivale aún a validación con un validador JSON Schema completo ni a pruebas criptográficas/interoperabilidad.
+
+Estado: diseño y contratos de datos únicamente. No hay código de transferencia implementado, no se emitieron claves/grants reales, no se crearon tablas/endpoints/buckets ni se ejecutó SQL. No se modificaron Supabase remoto, Vercel, producción, `main` ni Tafí del Valle. El receptor de ingreso continúa respondiendo HTTP 503.
