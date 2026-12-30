@@ -177,7 +177,7 @@ end $$;
 drop trigger ci_fail_event_insert on alert_gps_private.alert_incident_events;
 drop function alert_gps_private.ci_fail_event_insert();
 -- Schema ACL, forced RLS, and SECURITY DEFINER owner assertions.
-do $$
+do $block$
 declare
   t text;
   fn_owner oid;
