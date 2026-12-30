@@ -183,6 +183,23 @@ test("rejects a replayed JTI", () => {
   }), { code: "replay_detected" });
 });
 
+test("accepts zero, one, or two attachment metadata entries", () => {
+  for (const count of [0, 1, 2]) {
+    const attachments = Array.from({ length: count }, () => ({
+      attachment_id: randomUUID(),
+      private_transfer_reference: "opaque_fixture_reference_123456",
+      media_type: "image/webp",
+      byte_size: 128,
+    }));
+    const request = makeRequest({ payload: makePayload({ attachments }) });
+    const result = verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    });
+    assert.equal(result.receiptStatus, "verified_local_prototype");
+    assert.equal(result.incidentId, request.claims ? JSON.parse(request.rawBody).incident_id : null);
+  }
+});
+
 test("rejects more than two attachments before marking JTI consumed", () => {
   const attachments = [1, 2, 3].map(() => ({
     attachment_id: randomUUID(),
