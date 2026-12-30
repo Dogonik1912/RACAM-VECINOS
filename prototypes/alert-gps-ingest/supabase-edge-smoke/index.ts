@@ -1,24 +1,39 @@
-import { handleAlertEdgeRequest } from "../_shared/edge-handler.ts";
+import { createAlertGpsRuntimeFromRpc, type AlertGpsRuntimeRpcClient } from "../alert-gps-runtime.deno.ts";
 
-const jwkRaw = Deno.env.get("ALERT_GPS_TEST_JWK");
-const nowRaw = Deno.env.get("ALERT_GPS_TEST_NOW");
-if (!jwkRaw || !nowRaw) throw new Error("Missing isolated smoke-test environment");
-const jwk = JSON.parse(jwkRaw);
-const nowSeconds = Number(nowRaw);
-if (!Number.isSafeInteger(nowSeconds)) throw new Error("Invalid isolated smoke-test clock");
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-const keyRegistry = {
-  "fixture-community-node": {
-    status: "active",
-    keys: {
-      "node-fixture-key": {
-        jwk,
-        notBefore: nowSeconds - 60,
-        notAfter: nowSeconds + 3600,
-        revokedAt: null,
-      },
+const rpcClient: AlertGpsRuntimeRpcClient = {
+  rpc: async (
+    functionName: "get_alert_gps_issuer_keys_v1" | "receive_alert_v1",
+    args: { p_issuer_slug: string } | {
+      p_issuer_slug: string;
+      p_incident_id: string;
+      p_jti: string;
+      p_payload_sha256: string;
+      p_category_code: string;
     },
+  ) => {
+    if (!supabaseUrl || !serviceRoleKey) return { data: null, error: { code: "runtime_config_missing" } };
+    try {
+      const response = await fetch(
+        supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + functionName,
+        {
+          method: "POST",
+          headers: {
+            apikey: serviceRoleKey,
+            authorization: "Bearer " + serviceRoleKey,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(args),
+        },
+      );
+      if (!response.ok) return { data: null, error: { status: response.status } };
+      return { data: await response.json(), error: null };
+    } catch {
+      return { data: null, error: { code: "rpc_transport_failure" } };
+    }
   },
 };
 
-Deno.serve((request) => handleAlertEdgeRequest(request, { keyRegistry, nowSeconds }));
+Deno.serve(createAlertGpsRuntimeFromRpc(rpcClient));
