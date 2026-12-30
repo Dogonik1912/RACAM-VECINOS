@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.0.0",
+  "contractVersion": "1.1.0",
   "eventType": "alert-gps-report",
   "issuer": "registered-community-slug",
   "audience": "racam-argentina-alert-gps-ingest",
@@ -68,9 +68,6 @@
         "media_type": "image/jpeg | image/png | image/webp",
         "byte_size": "integer"
       }
-    },
-    "reporter_admin": {
-      "verified_email": "email obtained server-side from the authenticated community session; administrative use only"
     }
   },
   "prohibitedPayload": [
@@ -83,6 +80,9 @@
     "community_form_answers",
     "community_roles",
     "client_supplied_email",
+    "reporter_admin",
+    "verified_email",
+    "reporter_email",
     "public_attachment_urls",
     "EXIF_or_embedded_GPS_metadata"
   ],
@@ -94,7 +94,7 @@
     "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical raw body bytes/hash; a consumed jti is never executed again.",
     "Consume jti atomically and reject duplicate or replayed jti values.",
     "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
-    "Derive the reporter email only from the verified community session before signing; store it in a restricted administrative field and never expose it publicly.",
+    "Do not transfer or persist reporter identity or email in this event contract. Reject reporter_admin, verified_email, reporter_email and other identity fields until a separately approved privacy contract exists.",
     "Keep exact coordinates and private attachment references out of public map projections.",
     "Return the same logical incident_id for accepted, duplicate and retry outcomes without leaking private data.",
     "Write append-only receipt, routing and reassignment audit events.",
@@ -107,8 +107,9 @@
     "temporary_failure": "5xx; sender may retry using the same incident_id"
   },
   "securityNotes": [
+    "Contract 1.1.0 removes reporter identity/email from the event body. It supersedes 1.0.0; receivers must reject identity fields rather than silently ignore them.",
     "This contract is independent from identity-assertion.v1.json and must never be used for community membership.",
-    "The signed assertion contains only technical claims and a hash; personal report fields remain in the HTTPS body and are covered by the payload hash.",
+    "The signed assertion contains only technical claims and a hash; the HTTPS body contains only the explicitly allowlisted operational report fields and is covered by the payload hash. Reporter identity and email are excluded.",
     "The national receiver verifies the community signature using a public key registered out of band; private keys remain in each community project's server-side secrets.",
     "Do not use browser CORS, publishable keys, a shared service-role key, or a client-provided community_id as server-to-server authentication.",
     "No event may be accepted solely because its issuer slug or community ID appears in the JSON body.",
