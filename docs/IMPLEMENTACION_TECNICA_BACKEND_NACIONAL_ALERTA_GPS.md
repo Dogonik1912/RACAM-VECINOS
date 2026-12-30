@@ -51,7 +51,7 @@ Crear un esquema nuevo y dedicado, por ejemplo `alert_gps_private`, no expuesto 
 | `territory_mappings` | Comunidad, tipo e ID Georef, cobertura, estado de verificación, vigencia, evidencia, verificador y fecha. No asignar por nombre/CP aproximado. |
 | `incidents` | PK `incident_id`, emisor, destino vigente, estado, resultado territorial, categoría, descripción candidata, timestamps, versión de asignación y hash de origen. |
 | `incident_location_private` | Coordenadas exactas, precisión y método/captura, separadas de la tabla operativa general y con acceso excepcional. Evaluar retención mínima; no usar en mapa. |
-| `reporter_admin_identity` | Entidad opcional y condicionada: `incident_id`, referencia administrativa mínima y, solo si existe aprobación expresa, correo verificado obtenido desde Auth en backend, finalidad y timestamps. No crear ni poblar antes de aprobar transferencia, retención y permisos. |
+| `reporter_admin_identity` | **Fuera de Etapa A y no implementable con contrato 1.1.0.** No crear tabla/campo ni transferir correo o identidad. Una excepción requiere contrato independiente versionado y aprobación expresa. |
 | `event_receipts` | Emisor, `incident_id`, `jti`, hash del cuerpo, resultado, fecha; unique por emisor+`jti` y por emisor+`incident_id` según semántica de entrega inicial. |
 | `incident_events` | Historial append-only de transiciones, actor, rol, origen/destino, motivo codificado, correlación y fecha. Sin PII ni payload completo. |
 | `assignments` | Destino, `assignment_version`, estado, timestamps y confirmación; una sola asignación vigente por incidente. |
@@ -92,7 +92,7 @@ Las claves foráneas a `racam_national.communities` pueden usarse si el tipo de 
 | Vecino autenticado | Enviar alerta desde backend comunitario; consultar su propio estado en el proyecto de origen. No consulta tablas nacionales. |
 | Admin local | Gestionar solo la comunidad propia. No accede al correo nacional ni a otras comunidades. |
 | Admin nacional de revisión | Revisar bandeja nacional, resolver territorio y derivar/reasignar. Sin acceso por defecto a correo ni coordenadas exactas; cualquier excepción requiere función aprobada y auditada. |
-| Admin nacional con permiso de identidad | Consultar correo verificado solo por necesidad funcional, registrando cada consulta. |
+| Admin nacional | No consulta identidad del denunciante; el contrato 1.1.0 no la transmite ni la almacena. |
 | Worker nacional | Ejecutar ingestión, routing, entregas y publicación con permisos separados por función. |
 | Worker comunitario | Acceso limitado al proyecto comunitario correspondiente. |
 
@@ -120,9 +120,9 @@ El endpoint nacional debe:
 3. Fijar ES256; rechazar `alg=none`, algoritmo alternativo, emisor no registrado, clave vencida/revocada, audience/purpose/schema incorrectos.
 4. Verificar JWS, `iat`, `exp` (vida máxima 120 segundos), JTI y SHA-256 de los bytes UTF-8 exactos del body.
 5. Validar cada campo: UUID, fechas RFC3339, categoría, límites de texto, rango GPS, precisión, cantidad máxima de dos fotos, MIME y tamaño.
-6. Verificar que el correo administrativo fue obtenido por el backend comunitario desde la sesión Auth verificada; ignorar/rechazar cualquier correo alternativo editable por cliente.
+6. Rechazar cualquier campo de identidad/correo; el contrato 1.1.0 no permite transferirlos.
 7. Consumir JTI y guardar receipt/incidente/outbox de manera atómica.
-8. Responder con ID y código no sensible. No devolver correo, coordenadas, descripción privada ni referencias de Storage.
+8. Responder con ID y código no sensible. No devolver coordenadas exactas, descripción privada ni referencias de Storage.
 
 Mismo emisor+incidente y mismo hash: devolver resultado idempotente. Mismo incidente con hash distinto: conflicto y alerta de seguridad; nunca sobrescribir el expediente. Cada reintento utiliza el mismo `incident_id` y un JTI nuevo.
 
@@ -282,3 +282,8 @@ A la fecha de este documento:
 ## Aclaración de privacidad — decisión previa a persistencia
 
 La arquitectura no debe interpretar las menciones anteriores al correo verificado como autorización automática para transferirlo o almacenarlo en RACAM Argentina. El valor por defecto es no compartir ni replicar identidad del denunciante entre proyectos. Cualquier excepción requiere aprobación expresa documentada de finalidad, aviso al usuario, base jurídica, retención, responsables y permisos de acceso auditados. El mapa y las bandejas operativas ordinarias nunca muestran correo ni otros datos personales. Esta aclaración no modifica el prototipo, el contrato firmado ni la base de datos: es una condición de diseño pendiente.
+
+
+## Armonización con contrato operativo 1.1.0
+
+La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
