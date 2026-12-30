@@ -196,7 +196,7 @@ test("accepts zero, one, or two attachment metadata entries", () => {
       ...request, keyRegistry: registry, nowSeconds: now,
     });
     assert.equal(result.receiptStatus, "verified_local_prototype");
-    assert.equal(result.incidentId, request.claims ? JSON.parse(request.rawBody).incident_id : null);
+    assert.equal(result.incidentId, JSON.parse(request.rawBody).incident_id);
   }
 });
 
