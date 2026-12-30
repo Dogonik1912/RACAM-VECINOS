@@ -107,7 +107,7 @@ La recepción técnica no equivale a resolución ni garantiza despacho de polic�
 - Reintentos de red no crean un segundo incidente. `incident_id` se conserva en todo el ciclo.
 - Si origen, destino o nación no están disponibles, no se marca como recibido; queda pendiente/revisión y se reintenta con límites y backoff.
 
-## 7. Auditoría y minimización
+### Punto de linealización de la autorización\n\nEl consumo atómico del grant JTI y de la prueba del destino, bajo bloqueo de la fila de asignación y del grant, es el punto de linealización de la autorización. Si la reasignación confirma primero, el claim observa destino/versión nuevos y falla sin consumir JTIs. Si el claim confirma primero, la autorización queda consumida para esa versión; una reasignación posterior impide nuevas autorizaciones y acuses de esa versión, pero no puede retirar retroactivamente bytes que ya hayan comenzado a transmitirse. No mantener una transacción PostgreSQL abierta durante streaming de red. Si se requiere cancelación durante una transferencia ya iniciada, deberá diseñarse un protocolo adicional de lease/heartbeat y confirmación, con pruebas específicas antes de habilitar entrega.\n\n## 7. Auditoría y minimización
 
 Registrar en auditoría: actor/servicio, acción, `incident_id`, emisor, destino, `assignment_version`, `grant_id`/receipt ID, resultado codificado y timestamp.
 
