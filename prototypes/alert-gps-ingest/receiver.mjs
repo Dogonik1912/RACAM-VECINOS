@@ -53,28 +53,79 @@ function validatePublicP256Jwk(jwk) {
   return createPublicKey({ key: jwk, format: "jwk" });
 }
 
+function hasExactKeys(value, expected) {
+  return value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).sort().join(",") === [...expected].sort().join(",");
+}
+
+function isUuid(value) {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function isRfc3339(value) {
+  return typeof value === "string" &&
+    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) &&
+    Number.isFinite(Date.parse(value));
+}
+
 function validatePayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+  const topKeys = ["schema_version", "incident_id", "created_at", "category_code",
+    "description", "location", "territory_hint", "attachments", "reporter_admin"];
+  if (!hasExactKeys(payload, topKeys) || payload.schema_version !== SCHEMA_VERSION ||
+      !isUuid(payload.incident_id) || !isRfc3339(payload.created_at)) {
     fail("invalid_payload");
   }
-  if (payload.schema_version !== SCHEMA_VERSION) fail("invalid_payload");
-  if (typeof payload.incident_id !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.incident_id)) {
+  if (typeof payload.category_code !== "string" ||
+      payload.category_code.length < 1 || payload.category_code.length > 64 ||
+      typeof payload.description !== "string" ||
+      payload.description.trim().length < 1 || payload.description.length > 5000) {
     fail("invalid_payload");
   }
-  if (!Array.isArray(payload.attachments) || payload.attachments.length > 2) {
-    fail("payload_limit_exceeded");
+
+  const location = payload.location;
+  if (!hasExactKeys(location, ["latitude", "longitude", "accuracy_meters", "captured_at", "method"]) ||
+      typeof location.latitude !== "number" || !Number.isFinite(location.latitude) ||
+      location.latitude < -90 || location.latitude > 90 ||
+      typeof location.longitude !== "number" || !Number.isFinite(location.longitude) ||
+      location.longitude < -180 || location.longitude > 180 ||
+      !(location.accuracy_meters === null ||
+        (typeof location.accuracy_meters === "number" &&
+          Number.isFinite(location.accuracy_meters) && location.accuracy_meters >= 0)) ||
+      !(location.captured_at === null || isRfc3339(location.captured_at)) ||
+      !["gps", "manual"].includes(location.method)) {
+    fail("invalid_payload");
   }
+
+  const territory = payload.territory_hint;
+  const territoryKeys = ["province_georef_id", "department_georef_id",
+    "municipality_georef_id", "locality_georef_id", "postal_code"];
+  if (!hasExactKeys(territory, territoryKeys) ||
+      territoryKeys.some((key) => !(territory[key] === null ||
+        (typeof territory[key] === "string" && territory[key].length <= 32)))) {
+    fail("invalid_payload");
+  }
+
+  if (!Array.isArray(payload.attachments)) fail("invalid_payload");
+  if (payload.attachments.length > 2) fail("payload_limit_exceeded");
   for (const attachment of payload.attachments) {
-    if (!attachment || typeof attachment !== "object" || Array.isArray(attachment)) {
-      fail("invalid_payload");
-    }
-    if (typeof attachment.attachment_id !== "string" ||
+    if (!hasExactKeys(attachment, ["attachment_id", "private_transfer_reference", "media_type", "byte_size"]) ||
+        !isUuid(attachment.attachment_id) ||
         typeof attachment.private_transfer_reference !== "string" ||
+        !/^[A-Za-z0-9_-]{16,256}$/.test(attachment.private_transfer_reference) ||
         !["image/jpeg", "image/png", "image/webp"].includes(attachment.media_type) ||
-        !Number.isSafeInteger(attachment.byte_size) || attachment.byte_size <= 0) {
+        !Number.isSafeInteger(attachment.byte_size) || attachment.byte_size <= 0 ||
+        attachment.byte_size > 10 * 1024 * 1024) {
       fail("invalid_payload");
     }
+  }
+
+  const reporter = payload.reporter_admin;
+  if (!hasExactKeys(reporter, ["verified_email"]) ||
+      typeof reporter.verified_email !== "string" ||
+      reporter.verified_email.length > 254 ||
+      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(reporter.verified_email)) {
+    fail("invalid_payload");
   }
   return payload;
 }
