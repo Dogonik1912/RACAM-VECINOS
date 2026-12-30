@@ -47,6 +47,7 @@ Crear un esquema nuevo y dedicado, por ejemplo `alert_gps_private`, no expuesto 
 | Tabla lógica | Propósito y campos esenciales |
 |---|---|
 | `community_keys` | Emisor/comunidad, `kid`, JWK pública ES256, vigencia, estado, fechas de rotación y revocación. Nunca clave privada. |
+| `service_keys` | Servicios nacionales RACAM, `kid`, JWK pública ES256, audiencia(s) permitidas, vigencia, rotación y revocación. Permite que las comunidades verifiquen recibos firmados por la nación. Nunca clave privada. |
 | `territory_mappings` | Comunidad, tipo e ID Georef, cobertura, estado de verificación, vigencia, evidencia, verificador y fecha. No asignar por nombre/CP aproximado. |
 | `incidents` | PK `incident_id`, emisor, destino vigente, estado, resultado territorial, categoría, descripción candidata, timestamps, versión de asignación y hash de origen. |
 | `incident_location_private` | Coordenadas exactas, precisión y método/captura, separadas de la tabla operativa general y con acceso excepcional. Evaluar retención mínima; no usar en mapa. |
@@ -106,7 +107,7 @@ Para cada tabla y función: probar anon, usuario autenticado no admin, admin loc
 Se mantienen separados los contratos ya versionados:
 
 - `supabase/contracts/alert-gps-event.v1.json`: reporte inicial de comunidad a nación.
-- `supabase/contracts/alert-gps-receipt.v1.json`: acuses y confirmaciones.
+- `supabase/contracts/alert-gps-receipt.v1.json`: acuses y confirmaciones. Su revisión 1.1.0 fija emisores y audiencias exactos por dirección y tipo de recibo; no aceptar la antigua audiencia genérica.
 
 No reutilizar `identity-assertion.v1.json` ni el propósito `community-membership-request`.
 
