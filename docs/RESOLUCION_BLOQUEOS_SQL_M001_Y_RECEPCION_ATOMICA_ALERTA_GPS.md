@@ -2,7 +2,7 @@
 
 Fecha: 30 de diciembre de 2026
 Rama: main
-Estado: diseño revisado para pruebas aisladas; NO es aprobación de producción.
+Estado: borrador V2.1 con transferencia de propiedad temporal; NO es aprobación de producción.
 
 ## Decisión de identidad
 La clave de negocio es `(issuer_community_id, incident_id)`. El UUID del incidente no se considera global. Recibos, eventos y cualquier relación posterior deben conservar ambas columnas y usar claves foráneas compuestas. Esto impide que una comunidad atribuya un recibo a un incidente perteneciente a otra.
@@ -30,6 +30,10 @@ La RPC es `SECURITY DEFINER`, con `search_path` fijo, objetos cualificados, ejec
 - El borrado por retención no se incorpora a M001. Requiere política legal, mecanismo separado, doble control y auditoría.
 - RLS ENABLE + FORCE es defensa adicional, no sustituto de GRANT/REVOKE; `service_role` y el propietario de la función son privilegiados.
 
+## Transferencia de propiedad del rol SECURITY DEFINER
+
+PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.1 aplica una concesión temporal: `CREATE` al rol dedicado y membresía al ejecutor con `INHERIT FALSE, SET TRUE`; luego transfiere los objetos y revoca inmediatamente ambas concesiones. Antes de continuar, el borrador falla si el rol dedicado preexistente ya participa en membresías o posee objetos ajenos al diseño. CI incorpora una prueba aislada de la secuencia de transferencia y limpieza. Esta prueba no sustituye la aceptación con el rol de migración real de Supabase.
+
 ## JWK
 El esquema admite únicamente JWK pública EC/P-256 con `kty`, `crv`, `x`, `y`; rechaza propiedades adicionales, lo que excluye `d` y demás material privado. El parser criptográfico de la Edge Function debe importar la clave y validar el punto de curva. El registro no confía en JWK enviada por el emisor.
 
@@ -51,6 +55,7 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 13. JWK con `d`, curva distinta, coordenadas inválidas o propiedades extra: rechazo.
 14. Data API: `alert_gps_private` no expuesto antes y después; verificar configuración y grants efectivos.
 15. Logs y respuestas: sin token, JWS, cuerpo, PII, coordenadas ni referencias privadas.
+16. Transferencia de propiedad: un actor NOLOGIN no superusuario puede transferir un objeto al rol dedicado con concesiones temporales; después no queda membresía SET ni permiso CREATE para el propietario.
 
 ## Hallazgos cerrados en el diseño
 - SQL-01: identidad compuesta emisor/incidente.
@@ -61,11 +66,12 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 - SQL-06: validaciones básicas y límites heredados del contrato; límites de dominio aún no definidos no se inventan.
 
 ## Condiciones aún necesarias antes de ejecución
-1. Revisión independiente de PostgreSQL/RLS/SECURITY DEFINER y del perfil criptográfico.
-2. Confirmar que el esquema privado no está expuesto por Data API.
-3. Verificar propietario efectivo de la función, grants efectivos, privilegios heredados y políticas.
-4. Ejecutar matriz de concurrencia/rollback en proyecto aislado gratuito, nunca en producción ni Tafí.
-5. Confirmar backup restaurable, plan de rollback, aprobación legal y autorización explícita.
-6. Implementar y probar la Edge Function real; este SQL no despliega ni crea el endpoint.
+1. Ejecutar CI V2.1 completo y revisar resultados.
+2. Probar en un proyecto Supabase desechable/aislado que el rol real de migración puede crear el rol dedicado BYPASSRLS y ejecutar la concesión/revocación temporal; no basta la prueba PostgreSQL genérica.
+3. Confirmar que el esquema privado no está expuesto por Data API.
+4. Verificar propietario efectivo de la función, grants efectivos, privilegios heredados y políticas.
+5. Ejecutar matriz de concurrencia/rollback en proyecto aislado gratuito, nunca en producción ni Tafí.
+6. Confirmar backup restaurable, plan de rollback, aprobación legal y autorización explícita.
+7. Implementar y probar la Edge Function real; este SQL no despliega ni crea el endpoint.
 
-**Conclusión:** los seis bloqueos de diseño tienen una resolución propuesta en este borrador V2, pero no se declara SQL ejecutable ni ALERTA GPS listo para producción. No se ejecutó SQL ni se modificó Supabase/Vercel.
+**Conclusión:** la transferencia de propiedad quedó corregida en el borrador V2.1 y tiene una prueba aislada específica. La compatibilidad con el rol de migración Supabase sigue pendiente; no se declara SQL ejecutable ni ALERTA GPS listo para producción. No se ejecutó SQL ni se modificó Supabase/Vercel.
