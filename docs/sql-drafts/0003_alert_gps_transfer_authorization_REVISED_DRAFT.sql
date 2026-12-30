@@ -74,8 +74,7 @@ create or replace function alert_gps_private.claim_transfer_authorization_v1(
   p_incident_id uuid,
   p_assignment_version bigint,
   p_grant_jti text,
-  p_destination_proof_jti text,
-  p_now timestamptz default pg_catalog.now()
+  p_destination_proof_jti text
 )
 returns boolean
 language plpgsql
@@ -95,8 +94,7 @@ begin
      or p_destination_proof_jti is null
      or length(p_destination_proof_jti) not between 16 and 256
      or p_destination_proof_jti ~ '[^A-Za-z0-9_-]'
-     or p_grant_jti = p_destination_proof_jti
-     or p_now is null then
+     or p_grant_jti = p_destination_proof_jti then
     raise exception using errcode='22023', message='invalid_transfer_claim';
   end if;
 
@@ -124,7 +122,7 @@ begin
     and g.grant_jti=p_grant_jti
   for update;
 
-  if not found or v_grant.revoked_at is not null or v_grant.expires_at <= p_now then
+  if not found or v_grant.revoked_at is not null or v_grant.expires_at <= pg_catalog.clock_timestamp() then
     raise exception using errcode='P0001', message='transfer_grant_not_active';
   end if;
 
@@ -149,7 +147,7 @@ $function$;
 grant create on schema alert_gps_private to alert_gps_rpc_owner;
 
 alter function alert_gps_private.claim_transfer_authorization_v1(
-  uuid,uuid,uuid,uuid,bigint,text,text,timestamptz
+  uuid,uuid,uuid,uuid,bigint,text,text
 ) owner to alert_gps_rpc_owner;
 
 revoke create on schema alert_gps_private from alert_gps_rpc_owner;
