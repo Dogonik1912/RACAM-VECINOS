@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
+const legacyRedirect = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
 const nationalFlag = readFileSync(new URL("../racam-argentina/assets/bandera-argentina.svg", import.meta.url), "utf8");
 const communityFlag = readFileSync(new URL("../assets/bandera-argentina.svg", import.meta.url), "utf8");
 const communityHome = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -25,7 +26,7 @@ const checks = [
   ["La respuesta de solicitud no distingue registros aprobados", (()=>{const request=accessFunction.slice(accessFunction.indexOf('if(body.action==="request"){'),accessFunction.indexOf('if(body.action==="check"){'));return request.includes("if(record){") && request.includes("return reply({ok:true},200,origin);") && !request.includes("if(!record)return reply");})()],
   ["Los errores de enlace mágico no exponen el estado del registro", readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("No se pudo procesar la solicitud. Si tu registro está aprobado")],
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
-  ["El acceso desde Tafí conduce al dominio nacional", /href="https:\/\/racam-argentina\.vercel\.app\/"[^>]*>DIRECTORIO NACIONAL RACAM<\/a>/.test(communityHome) && /location\.replace\("https:\/\/racam-argentina\.vercel\.app\/"\)/.test(html)],
+  ["El acceso desde Tafí conduce al dominio nacional", /href="https:\/\/racam-argentina\.vercel\.app\/"[^>]*>DIRECTORIO NACIONAL RACAM<\/a>/.test(communityHome) && /location\.replace\("https:\/\/racam-argentina\.vercel\.app\/"\)/.test(legacyRedirect)],
   ["Buscador de código postal/localidad", /id="q"/.test(html)],
   ["Botón de búsqueda", /id="searchButton"/.test(html)],
   ["Selector de provincias", /id="province"/.test(html)],
