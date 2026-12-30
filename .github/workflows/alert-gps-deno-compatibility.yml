@@ -43,8 +43,10 @@ jobs:
         run: deno test prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.test.ts
       - name: Probar composición del runtime ALERTA GPS
         run: deno test prototypes/alert-gps-ingest/edge-runtime.deno.test.ts
+      - name: Probar composición completa de RPC ALERTA GPS
+        run: deno test prototypes/alert-gps-ingest/alert-gps-runtime.deno.test.ts
       - name: Verificar tipos del handler y adaptadores PostgREST
-        run: deno check prototypes/alert-gps-ingest/edge-handler.ts prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.ts prototypes/alert-gps-ingest/edge-runtime.deno.ts
+        run: deno check prototypes/alert-gps-ingest/edge-handler.ts prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.ts prototypes/alert-gps-ingest/edge-runtime.deno.ts prototypes/alert-gps-ingest/alert-gps-runtime.deno.ts
       - name: Probar grants de transferencia firmados ES256
         run: deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
       - name: Generar vector firmado por Deno Web Crypto
