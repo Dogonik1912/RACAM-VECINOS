@@ -1,4 +1,5 @@
 import { authorizeCommunityTransfer } from "./transfer-authorization.deno.ts";
+import { verifyDestinationProofDeno } from "./destination-proof.deno.ts";
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -200,6 +201,20 @@ Deno.test("authorization uses the built-in ES256 destination proof verifier", as
   const { dependencies, calls } = deps({
     sha256Base64url: async () => grantHash,
   });
+  const verifiedProof = await verifyDestinationProofDeno({
+    compactJws: signingInput + "." + b64u(signature),
+    expectedIssuerCommunityId: grant.destinationCommunityId,
+    expectedAudienceCommunityId: grant.issuerCommunityId,
+    expectedGrantId: grant.grantId,
+    expectedIncidentId: grant.incidentId,
+    expectedAssignmentVersion: grant.assignmentVersion,
+    expectedGrantSha256: grantHash,
+    keyRegistry: registry,
+    nowSeconds: 1050,
+  });
+  assert(verifiedProof.communityId === grant.destinationCommunityId, "cryptographic verifier binds destination");
+  assert(verifiedProof.grantSha256 === grantHash, "cryptographic verifier binds grant hash");
+  assert(verifiedProof.jti === "real-proof-jti-1234567890", "cryptographic verifier returns proof JTI");
   const result = await authorizeCommunityTransfer({
     ...input,
     keyRegistry: registry,
