@@ -1,7 +1,7 @@
 const encoder = new TextEncoder();
 const now = 1_798_000_000;
 const body = encoder.encode(JSON.stringify({
-  schema_version: "1.0.0",
+  schema_version: "1.1.0",
   incident_id: "123e4567-e89b-42d3-a456-426614174001",
   created_at: new Date(now * 1000).toISOString(),
   category_code: "fixture-category",
@@ -9,7 +9,6 @@ const body = encoder.encode(JSON.stringify({
   location: { latitude: -24.2, longitude: -65.3, accuracy_meters: 15, captured_at: null, method: "manual" },
   territory_hint: { province_georef_id: null, department_georef_id: null, municipality_georef_id: null, locality_georef_id: null, postal_code: null },
   attachments: [],
-  reporter_admin: { verified_email: "fixture-admin@example.invalid" }
 }));
 const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const exported = await crypto.subtle.exportKey("jwk", pair.publicKey);
