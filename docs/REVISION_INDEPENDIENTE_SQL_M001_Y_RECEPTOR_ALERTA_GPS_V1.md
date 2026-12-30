@@ -20,9 +20,9 @@ La revisión encontró un bloqueo en la transferencia de propiedad y una brecha 
 
 La versión inicial concedía solo `USAGE` al propietario dedicado y no preparaba los requisitos de `ALTER ... OWNER TO`. PostgreSQL 17 exige que el nuevo propietario tenga `CREATE` en el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario.
 
-**Corrección incorporada:** el borrador ahora concede `CREATE` al rol propietario y membresía temporal al ejecutor con `INHERIT FALSE, SET TRUE); transfiere las seis tablas y la función; y revoca inmediatamente la membresía y `CREATE`. También falla de forma cerrada si el rol propietario preexistente ya tiene membresías u objetos propios ajenos al borrador.
+**Corrección incorporada:** el borrador ahora concede `CREATE` al rol propietario y membresía temporal al ejecutor con `INHERIT FALSE, SET TRUE`; transfiere las seis tablas y la función; y revoca inmediatamente la membresía y `CREATE`. También falla de forma cerrada si el rol propietario preexistente ya tiene membresías u objetos propios ajenos al borrador.
 
-Se añadió una prueba CI que realiza la transferencia bajo un rol actor NOLOGIN no superusuario y comprueba que la propiedad se transfiere y que la membresía temporal y el permiso `CREATE` quedan revocados. Esta prueba valida la secuencia de privilegios de PostgreSQL, pero **no demuestra** que el rol de migración de un proyecto Supabase pueda crear el rol BYPASSRLS, otorgarse SET ROLE ni ejecutar toda la migración. Esa aceptación sigue pendiente en un proyecto desechable aislado.
+Se añadió una prueba CI que realiza la transferencia de una tabla y una función bajo un rol actor NOLOGIN no superusuario y comprueba que ambas propiedades se transfieren y que la membresía temporal y el permiso `CREATE` quedan revocados. Esta prueba valida la secuencia de privilegios de PostgreSQL, pero **no demuestra** que el rol de migración de un proyecto Supabase pueda crear el rol BYPASSRLS, otorgarse SET ROLE ni ejecutar toda la migración. Esa aceptación sigue pendiente en un proyecto desechable aislado.
 
 La cuenta `postgres` de Supabase no es superusuario; no se debe inferir compatibilidad con Supabase a partir de una suite ejecutada como superusuario PostgreSQL.
 
