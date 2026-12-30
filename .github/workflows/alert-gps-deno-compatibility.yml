@@ -29,5 +29,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Ejecutar pruebas Web Crypto
-        run: deno test prototypes/alert-gps-ingest/deno-webcrypto.test.ts
+      - name: Generar vector firmado por Node.js
+        run: node prototypes/alert-gps-ingest/interop-node-fixture.mjs
+      - name: Ejecutar pruebas Web Crypto y verificar firma Node.js
+        run: deno test --allow-read=/tmp/alert-gps-node-fixture.json prototypes/alert-gps-ingest/deno-webcrypto.test.ts
+      - name: Generar vector firmado por Deno Web Crypto
+        run: deno run --allow-write=/tmp/alert-gps-deno-fixture.json prototypes/alert-gps-ingest/interop-deno-fixture.ts
+      - name: Verificar firma Deno con receptor Node.js
+        run: node --test prototypes/alert-gps-ingest/interop-node-verifier.test.mjs
