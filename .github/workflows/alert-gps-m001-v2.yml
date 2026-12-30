@@ -2,7 +2,7 @@ name: ALERTA GPS M001 V2 SQL smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/alert-gps-deno-compatibility]
     paths:
       - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
       - 'tests/sql/alert-gps-m001-v2.test.sql'
