@@ -28,7 +28,7 @@ const ALLOWED = new Set<DurableReceiveCode>([
 /**
  * Calls only the SQL transaction that claims the issuer-scoped JTI and stores
  * the minimal national receipt/incident projection. No raw payload is passed.
- * A missing schema exposure, RPC error, malformed response or exception fails closed.
+ * A missing RPC grant, error, malformed response or exception fails closed.
  */
 export function createDurableAlertReceiver(client: ReceiveAlertRpcClient) {
   return async (input: Readonly<{
