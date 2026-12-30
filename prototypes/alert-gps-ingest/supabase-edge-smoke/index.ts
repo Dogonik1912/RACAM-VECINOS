@@ -1,4 +1,4 @@
-import { createAlertGpsRuntimeFromRpc, type AlertGpsRuntimeRpcClient } from "../alert-gps-runtime.deno.ts";
+import { createAlertGpsRuntimeFromRpc, type AlertGpsRuntimeRpcClient } from "../_shared/alert-gps-runtime.deno.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
