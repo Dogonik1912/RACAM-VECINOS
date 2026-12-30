@@ -39,6 +39,20 @@ function parseJsonSegment(segment) {
   return parseJsonBytes(decodeBase64urlStrict(segment), "invalid_assertion");
 }
 
+
+function validatePublicP256Jwk(jwk) {
+  if (!jwk || typeof jwk !== "object" || Array.isArray(jwk)) fail("invalid_assertion");
+  const keys = Object.keys(jwk).sort();
+  if (keys.join(",") !== "crv,kty,x,y" ||
+      jwk.kty !== "EC" || jwk.crv !== "P-256") {
+    fail("invalid_assertion");
+  }
+  const x = decodeBase64urlStrict(jwk.x);
+  const y = decodeBase64urlStrict(jwk.y);
+  if (x.length !== 32 || y.length !== 32) fail("invalid_assertion");
+  return createPublicKey({ key: jwk, format: "jwk" });
+}
+
 function validatePayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     fail("invalid_payload");
@@ -147,7 +161,7 @@ export function verifyAlertRequest({
     validSignature = cryptoVerify(
       "sha256",
       signingInput,
-      { key: createPublicKey({ key: keyRecord.jwk, format: "jwk" }), dsaEncoding: "ieee-p1363" },
+      { key: validatePublicP256Jwk(keyRecord.jwk), dsaEncoding: "ieee-p1363" },
       signature,
     );
   } catch {
