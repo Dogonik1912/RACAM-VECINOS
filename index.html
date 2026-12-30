@@ -208,7 +208,7 @@ document.getElementById("existingRegistrationRetry").addEventListener("click",as
 document.getElementById("existingRegistrationLogout").addEventListener("click",async()=>{await authClient.auth.signOut({scope:"local"});location.reload()});
 document.getElementById("accessSend").addEventListener("click",async()=>{
  const email=document.getElementById("accessEmail").value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){accessMessage("Ingresá un correo electrónico válido.",true);return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accessMessage("Ingresá un correo electrónico válido.",true);return;}
  const button=document.getElementById("accessSend");button.disabled=true;
  try{
   const pre=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"request",email})});
