@@ -130,7 +130,7 @@ const ACCESS_URL=SUPABASE_URL+"/functions/v1/access";
 const accessStatus=document.getElementById("accessStatus");
 function accessMessage(text,error=false){accessStatus.textContent=text;accessStatus.style.display="block";accessStatus.classList.toggle("error",error)}
 const ADMIN_URL=SUPABASE_URL+"/functions/v1/admin";
-const forceLanding=new URLSearchParams(location.search).get("portada")==="1";
+
 let routedToken="",routingPromise=null;
 function hideMainPanels(exceptId){document.querySelectorAll("main>.panel").forEach(p=>{p.hidden=p.id!==exceptId});document.querySelector(".intro").hidden=true;document.querySelector(".tabs").hidden=true;}
 async function checkLocalAdmin(session){
@@ -156,7 +156,6 @@ async function validateMember(session){
  }catch(e){await authClient.auth.signOut();accessMessage(e.message||"No se pudo validar tu acceso.",true)}
 }
 function routeSession(session){
- if(forceLanding)return Promise.resolve();
  if(!session){routedToken="";routingPromise=null;document.getElementById("adminArea").hidden=true;document.getElementById("memberArea").hidden=true;return Promise.resolve();}
  if(session.access_token===routedToken&&routingPromise)return routingPromise;
  routedToken=session.access_token;
@@ -183,8 +182,8 @@ document.getElementById("adminRetry").addEventListener("click",async()=>{routedT
 document.getElementById("accessSend").addEventListener("click",async()=>{const email=document.getElementById("accessEmail").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accessMessage("Ingresá un correo electrónico válido.",true);return}const b=document.getElementById("accessSend");b.disabled=true;try{const pre=await fetch(ACCESS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"request",email})});const pd=await pre.json();if(!pre.ok)throw new Error(pd.error||"No se pudo solicitar el acceso.");const {error}=await authClient.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+"/?access=1"}});if(error)throw new Error("No se pudo procesar la solicitud. Si tu registro está aprobado, recibirás un enlace de acceso.");accessMessage("Si tu registro está aprobado, recibirás un enlace de acceso en ese correo. Abrilo desde este mismo dispositivo.");}catch(e){accessMessage(e.message||"No se pudo enviar el enlace.",true)}finally{b.disabled=false}});
 document.getElementById("memberShare").addEventListener("click",async()=>{const url=location.origin;const shareData={title:"RACAM VECINOS",text:"Sumate a RACAM VECINOS · Argentina Reporta. Compartí esta red de participación y comunicación vecinal.",url};try{if(navigator.share){await navigator.share(shareData);}else{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url);}else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("No se pudo copiar el enlace.");}alert("Enlace de RACAM copiado. Ya podés compartirlo.");}}catch(e){if(e&&e.name!=="AbortError")alert("No se pudo compartir el enlace. Intentá nuevamente.");}});
 document.getElementById("memberLogout").addEventListener("click",async()=>{await authClient.auth.signOut();location.reload()});
-authClient.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>routeSession(session))});
-(async()=>{const {data}=await authClient.auth.getSession();if(data.session)await routeSession(data.session)})();
+// La sesión se conserva, pero nunca cambia la portada automáticamente.
+// El usuario entra al área privada sólo al tocar «Ingresar» en la portada.
 const REGISTER_URL='https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/register';
 const tabs=[...document.querySelectorAll('[data-tab]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
@@ -244,7 +243,7 @@ document.getElementById("gestionList").addEventListener("click",async e=>{
  try{await gestionRequest("DELETE",{id:b.dataset.deleteGestion});await loadGestiones();gestionMessage("Gestión retirada.");}catch(err){gestionMessage(err.message,true);}
 });
 </script><script>
-(()=>{let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
+(()=>{history.pushState({racamLanding:true},"",location.href);window.addEventListener("popstate",()=>{if(document.body.classList.contains("app-open")){document.body.classList.remove("app-open");window.scrollTo(0,0);}else{history.pushState({racamLanding:true},"",location.href);}});let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
 const enter=async()=>{document.body.classList.add("app-open");try{const {data}=await authClient.auth.getSession();if(data.session){await routeSession(data.session);return;}}catch(_e){}const panel=document.getElementById("accessPanel");if(panel){panel.hidden=false;document.querySelector("main")?.scrollIntoView({behavior:"auto",block:"start"});panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>document.getElementById("accessEmail")?.focus({preventScroll:true}),250);}};
 document.getElementById("landingEnter")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();enter();});
 document.getElementById("landingRegister")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();markRegistered();});
