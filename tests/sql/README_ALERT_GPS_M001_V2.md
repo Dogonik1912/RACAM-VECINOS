@@ -14,8 +14,8 @@ Cobertura:
 - denegación a anon/authenticated y control de FK compuesta del recibo.
 
 Límites:
-- no prueba concurrencia real de dos sesiones;
-- no prueba rollback ante fallos inyectados en cada instrucción;
+- no prueba concurrencia sostenida de muchas sesiones ni carga distribuida;
+- prueba rollback con un fallo inyectado en la inserción del evento, pero no ante fallos en cada instrucción;
 - no prueba Data API/exposición de schemas en Supabase;
 - no prueba propietario/roles efectivos del proyecto Supabase;
 - no prueba Edge Function, firma JOSE, almacenamiento, adjuntos, mapa ni enrutamiento territorial.
