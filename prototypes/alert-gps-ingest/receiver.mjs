@@ -1,0 +1,175 @@
+import {
+  createHash,
+  timingSafeEqual,
+  verify as cryptoVerify,
+} from "node:crypto";
+
+const AUDIENCE = "racam-argentina-alert-gps-ingest";
+const PURPOSE = "alert-gps-report";
+const SCHEMA_VERSION = "1.0.0";
+const MAX_LIFETIME_SECONDS = 120;
+const CLOCK_SKEW_SECONDS = 30;
+
+function fail(code) {
+  const error = new Error(code);
+  error.code = code;
+  throw error;
+}
+
+function decodeBase64urlStrict(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    fail("invalid_assertion");
+  }
+  const decoded = Buffer.from(value, "base64url");
+  if (decoded.toString("base64url") !== value) fail("invalid_assertion");
+  return decoded;
+}
+
+function parseJsonSegment(segment) {
+  try {
+    return JSON.parse(decodeBase64urlStrict(segment).toString("utf8"));
+  } catch {
+    fail("invalid_assertion");
+  }
+}
+
+function validatePayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    fail("invalid_payload");
+  }
+  if (payload.schema_version !== SCHEMA_VERSION) fail("invalid_payload");
+  if (typeof payload.incident_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.incident_id)) {
+    fail("invalid_payload");
+  }
+  if (!Array.isArray(payload.attachments) || payload.attachments.length > 2) {
+    fail("payload_limit_exceeded");
+  }
+  for (const attachment of payload.attachments) {
+    if (!attachment || typeof attachment !== "object" || Array.isArray(attachment)) {
+      fail("invalid_payload");
+    }
+    if (typeof attachment.attachment_id !== "string" ||
+        typeof attachment.private_transfer_reference !== "string" ||
+        !["image/jpeg", "image/png", "image/webp"].includes(attachment.media_type) ||
+        !Number.isSafeInteger(attachment.byte_size) || attachment.byte_size <= 0) {
+      fail("invalid_payload");
+    }
+  }
+  return payload;
+}
+
+/**
+ * Local-only cryptographic/structural prototype.
+ * It does not access Supabase, persist incidents, transfer files, or log request data.
+ *
+ * keyRegistry shape:
+ * {
+ *   [issuer]: {
+ *     status: "active",
+ *     keys: {
+ *       [kid]: { jwk, notBefore: unixSeconds, notAfter: unixSeconds, revokedAt: null }
+ *     }
+ *   }
+ * }
+ */
+export function verifyAlertRequest({
+  authorization,
+  rawBody,
+  keyRegistry,
+  consumedJtis = new Set(),
+  nowSeconds = Math.floor(Date.now() / 1000),
+}) {
+  if (!Buffer.isBuffer(rawBody)) fail("invalid_payload");
+  if (rawBody.length > 256 * 1024) fail("payload_limit_exceeded");
+  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) {
+    fail("invalid_assertion");
+  }
+
+  const token = authorization.slice(7);
+  const segments = token.split(".");
+  if (segments.length !== 3 || segments.some((part) => part.length === 0)) {
+    fail("invalid_assertion");
+  }
+
+  const [encodedHeader, encodedClaims, encodedSignature] = segments;
+  const header = parseJsonSegment(encodedHeader);
+  if (!header || header.alg !== "ES256" || header.typ !== "JWT" ||
+      typeof header.kid !== "string" ||
+      Object.keys(header).some((key) => !["alg", "kid", "typ"].includes(key))) {
+    fail("invalid_assertion");
+  }
+
+  const claims = parseJsonSegment(encodedClaims);
+  if (!claims || typeof claims !== "object" || Array.isArray(claims)) {
+    fail("invalid_assertion");
+  }
+  const required = ["iss", "aud", "iat", "exp", "jti", "purpose", "schema_version", "payload_sha256"];
+  if (required.some((key) => !(key in claims))) fail("invalid_assertion");
+  if (typeof claims.iss !== "string" || typeof claims.aud !== "string" ||
+      typeof claims.purpose !== "string" || typeof claims.schema_version !== "string" ||
+      !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
+      typeof claims.jti !== "string" || !/^[A-Za-z0-9_-]{16,256}$/.test(claims.jti)) {
+    fail("invalid_assertion");
+  }
+  if (claims.aud !== AUDIENCE || claims.purpose !== PURPOSE ||
+      claims.schema_version !== SCHEMA_VERSION) fail("invalid_assertion");
+  if (claims.exp <= claims.iat ||
+      claims.exp - claims.iat > MAX_LIFETIME_SECONDS ||
+      claims.iat > nowSeconds + CLOCK_SKEW_SECONDS ||
+      claims.exp < nowSeconds - CLOCK_SKEW_SECONDS) {
+    fail("invalid_assertion");
+  }
+  if (consumedJtis.has(`${claims.iss}:${claims.jti}`)) fail("replay_detected");
+
+  const issuer = keyRegistry?.[claims.iss];
+  if (!issuer || issuer.status !== "active") fail("issuer_not_allowed");
+  const keyRecord = issuer.keys?.[header.kid];
+  if (!keyRecord || keyRecord.revokedAt != null ||
+      nowSeconds < keyRecord.notBefore || nowSeconds > keyRecord.notAfter) {
+    fail("invalid_assertion");
+  }
+
+  const signature = decodeBase64urlStrict(encodedSignature);
+  if (signature.length !== 64) fail("invalid_assertion");
+  let validSignature = false;
+  try {
+    const signingInput = Buffer.from(`${encodedHeader}.${encodedClaims}`, "ascii");
+    validSignature = cryptoVerify(
+      "sha256",
+      signingInput,
+      { key: { key: keyRecord.jwk, format: "jwk" }, dsaEncoding: "ieee-p1363" },
+      signature,
+    );
+  } catch {
+    fail("invalid_assertion");
+  }
+  if (!validSignature) fail("invalid_assertion");
+
+  const expectedHash = decodeBase64urlStrict(claims.payload_sha256);
+  const actualHash = createHash("sha256").update(rawBody).digest();
+  if (expectedHash.length !== actualHash.length ||
+      !timingSafeEqual(expectedHash, actualHash)) {
+    fail("invalid_assertion");
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    fail("invalid_payload");
+  }
+  validatePayload(payload);
+
+  // In production this consumption must be atomic with receipt/incident persistence.
+  // This Set is only a local test double and is not concurrency-safe or durable.
+  consumedJtis.add(`${claims.iss}:${claims.jti}`);
+
+  // Return only non-sensitive identifiers; never echo the payload or its location.
+  return Object.freeze({
+    issuer: claims.iss,
+    incidentId: payload.incident_id,
+    payloadHash: claims.payload_sha256,
+    receiptStatus: "verified_local_prototype",
+  });
+}
