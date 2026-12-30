@@ -30,6 +30,7 @@ const signingInput = Buffer.from(header + "." + claims, "ascii");
 const signature = sign("sha256", signingInput, { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
 writeFileSync("/tmp/alert-gps-node-fixture.json", JSON.stringify({
   jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y },
+  privateJwk: privateKey.export({ format: "jwk" }),
   rawBody: body.toString("base64url"),
   authorization: "Bearer " + header + "." + claims + "." + signature,
   nowSeconds: now
