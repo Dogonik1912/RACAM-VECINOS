@@ -34,10 +34,19 @@ function mapError(error: any) {
   if (error?.code === "replay_detected") return reply(409, "replay_detected");
   return reply(401, "invalid_assertion");
 }
-/** Deno/Supabase-Edge-compatible laboratory boundary. A valid request still returns 503:
- * no durable JTI claim, receipt, or incident transaction is connected. */
+/** Deno/Supabase-Edge-compatible boundary. Persistence is optional by design:
+ * absent or failed durable RPC always returns 503; no in-memory success fallback. */
 export async function handleAlertEdgeRequest(request: Request, options: {
-  keyRegistry: Record<string, any>; nowSeconds?: number;
+  keyRegistry: Record<string, any>;
+  nowSeconds?: number;
+  receiveDurably?: (input: Readonly<{
+    issuer: string;
+    incidentId: string;
+    jti: string;
+    payloadSha256Hex: string;
+    categoryCode: string;
+  }>) => Promise<"accepted" | "duplicate" | "replay_detected" |
+    "idempotency_conflict" | "issuer_not_allowed" | "invalid_payload" | null>;
 }) {
   if (request.method !== "POST") return reply(405, "method_not_allowed", { allow: "POST" });
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get("content-type") || "")) {
@@ -50,11 +59,32 @@ export async function handleAlertEdgeRequest(request: Request, options: {
   let rawBody: Uint8Array;
   try { rawBody = await readBounded(request); }
   catch (error) { return mapError(error); }
+  let verified: Awaited<ReturnType<typeof verifyAlertRequestDeno>>;
   try {
-    await verifyAlertRequestDeno({
+    verified = await verifyAlertRequestDeno({
       authorization, rawBody, keyRegistry: options.keyRegistry, consumedJtis: new Set(),
       ...(Number.isSafeInteger(options.nowSeconds) ? { nowSeconds: options.nowSeconds } : {}),
     });
   } catch (error) { return mapError(error); }
+
+  // No callback means no durable receipt. Never report acceptance from memory.
+  if (!options.receiveDurably) return reply(503, "temporary_failure", { "retry-after": "30" });
+  let result: Awaited<ReturnType<NonNullable<typeof options.receiveDurably>>>;
+  try {
+    result = await options.receiveDurably({
+      issuer: verified.issuer,
+      incidentId: verified.incidentId,
+      jti: verified.jti,
+      payloadSha256Hex: verified.payloadHashHex,
+      categoryCode: verified.categoryCode,
+    });
+  } catch {
+    return reply(503, "temporary_failure", { "retry-after": "30" });
+  }
+  if (result === "accepted") return reply(202, "accepted");
+  if (result === "duplicate") return reply(200, "duplicate");
+  if (result === "replay_detected" || result === "idempotency_conflict") return reply(409, result);
+  if (result === "issuer_not_allowed") return reply(403, result);
+  if (result === "invalid_payload") return reply(400, result);
   return reply(503, "temporary_failure", { "retry-after": "30" });
 }
