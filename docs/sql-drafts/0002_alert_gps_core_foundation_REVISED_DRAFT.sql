@@ -250,13 +250,14 @@ grant execute on function alert_gps_private.receive_alert_v1(text, uuid, text, b
 
 -- The definer identity is a dedicated NOLOGIN role, never postgres or
 -- service_role. BYPASSRLS is paired with narrow object grants and no login.
-grant select on alert_gps_private.alert_community_registry to alert_gps_rpc_owner;
-grant select, insert on alert_gps_private.alert_incidents to alert_gps_rpc_owner;
-grant insert on
-  alert_gps_private.alert_jti_claims,
-  alert_gps_private.alert_event_receipts,
-  alert_gps_private.alert_incident_events
-to alert_gps_rpc_owner;
+-- The NOLOGIN definer role owns only this private schema's six tables;
+-- it is not a member of application roles and has no credentials.
+alter table alert_gps_private.alert_community_registry owner to alert_gps_rpc_owner;
+alter table alert_gps_private.alert_community_keys owner to alert_gps_rpc_owner;
+alter table alert_gps_private.alert_incidents owner to alert_gps_rpc_owner;
+alter table alert_gps_private.alert_jti_claims owner to alert_gps_rpc_owner;
+alter table alert_gps_private.alert_event_receipts owner to alert_gps_rpc_owner;
+alter table alert_gps_private.alert_incident_events owner to alert_gps_rpc_owner;
 alter function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
   owner to alert_gps_rpc_owner;
 
