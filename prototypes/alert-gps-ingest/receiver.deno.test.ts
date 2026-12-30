@@ -106,7 +106,7 @@ async function signedRequest(payload: Record<string, unknown>, suffix: string) {
     exp: fixture.nowSeconds + 90,
     jti: "synthetic-test-jti-" + suffix.padEnd(16, "x"),
     purpose: "alert-gps-report",
-    schema_version: "1.0.0",
+    schema_version: "1.1.0",
     payload_sha256: encodeBase64url(digest),
   })));
   const privateKey = await crypto.subtle.importKey(
