@@ -64,11 +64,12 @@ Deno.test("rejects wrong issuer, audience, grant, incident, version, purpose and
     { iss: "other-community" }, { aud: "other-origin" }, { grant_id: uuid(8) },
     { incident_id: uuid(9) }, { assignment_version: 8 },
     { purpose: "alert-gps-transfer" },
-    { grant_sha256: b64u(new Uint8Array(32).fill(8)) },
   ]) {
     const f = await fixture(patch);
     await rejected(verifyDestinationProofDeno(args(f)), "claim substitution");
   }
+  const hashFixture = await fixture();
+  await rejected(verifyDestinationProofDeno({ ...args(hashFixture), expectedGrantSha256: b64u(new Uint8Array(32).fill(8)) }), "grant hash substitution");
 });
 
 Deno.test("rejects invalid time windows, extra claims, malformed JWS and invalid JTI", async () => {
