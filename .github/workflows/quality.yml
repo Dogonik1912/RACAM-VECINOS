@@ -68,4 +68,4 @@ jobs:
         with:
           node-version: 22
       - name: Ejecutar pruebas del receptor ALERTA GPS (sin red ni Supabase)
-        run: node --test prototypes/alert-gps-ingest/receiver.test.mjs
+        run: node --test prototypes/alert-gps-ingest/*.test.mjs
