@@ -1,20 +1,20 @@
-# Prototipo local ALERTA GPS — verificador de aserción
+# Prototipo local ALERTA GPS — verificador y límite HTTP
 
-**Solo laboratorio local. No desplegar. No conecta a Supabase, Vercel, Storage ni red.**
+**Solo laboratorio local. No desplegar. No conecta a Supabase, Vercel, Storage ni red de aplicación.**
 
 ## Requisitos
 
 - Node.js 20 o superior.
 - No requiere paquetes npm ni instalación de dependencias.
-- Los pares de claves ES256 se generan efímeramente durante los tests.
+- Los pares de claves ES256 de las pruebas se generan efímeramente.
 - No se guardan claves privadas ni datos reales.
 
 ## Ejecutar
 
-Desde esta carpeta:
+Desde la raíz del repositorio:
 
 ```sh
-node --test receiver.test.mjs
+node --test prototypes/alert-gps-ingest/*.test.mjs
 ```
 
 ## Qué cubre
@@ -25,21 +25,24 @@ node --test receiver.test.mjs
 - SHA-256 base64url sobre bytes exactos del cuerpo HTTP.
 - Rechazo de replay en un conjunto en memoria.
 - Validación estructural mínima del incidente y límite de dos adjuntos.
+- Límite HTTP: solo POST, Content-Type JSON, cabecera Authorization acotada y cuerpo máximo de 256 KiB.
+- Respuestas de error genéricas que no reflejan el contenido enviado.
+
+## Límite importante del adaptador HTTP
+
+`http-boundary.mjs` es una frontera de transporte de laboratorio. Si la solicitud supera la verificación criptográfica, responde deliberadamente **503 temporary_failure**: no confirma recepción porque no existe una reclamación durable de JTI, recibo ni persistencia transaccional conectada. No es un receptor productivo ni debe conectarse a clientes reales.
 
 ## Qué NO hace
 
-- No recibe solicitudes HTTP.
-- No guarda incidentes ni recibos en PostgreSQL.
+- No persiste incidentes ni recibos en PostgreSQL.
 - No ofrece transacciones reales ni protección concurrente/durable de JTI.
 - No implementa outbox, enrutamiento territorial, administración ni mapa.
 - No descarga, inspecciona, almacena ni publica fotografías.
-- No sustituye validación legal, revisión de seguridad ni pruebas de integración.
+- No sustituye validación legal, revisión de seguridad ni pruebas integrales.
 - No debe copiarse directamente como Edge Function productiva.
 
-El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo de JTI, recibo e incidente deben ser atómicos en la base de datos. El código devuelve únicamente identificadores y estado técnico; nunca devuelve el payload ni coordenadas.
+El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo de JTI, recibo e incidente deben ser atómicos en la base de datos. Nunca se devuelve el payload ni las coordenadas.
 
-## Estado de verificación
+## Alcance de las pruebas
 
-**Ejecución verificada en GitHub Actions:** Node.js v22.23.5, `node --test prototypes/alert-gps-ingest/receiver.test.mjs`, **17 pruebas aprobadas y 0 fallidas** (incluye aislamiento de `kid` entre comunidades y rotación con solapamiento/revocación).. La suite se ejecuta en un job independiente, sin conexión a Supabase, sin red de aplicación y con pares ES256 efímeros generados durante los tests.
-
-La suite cubre únicamente el verificador local y sus validaciones criptográficas/estructurales. No demuestra seguridad integral, concurrencia, persistencia transaccional, inspección binaria de imágenes ni funcionamiento productivo. El resto de la integración sigue pendiente.
+Las pruebas del verificador y de la frontera HTTP se ejecutan en GitHub Actions sin conexión a Supabase ni servicios externos. Una suite aprobada solo valida esos casos locales; no demuestra seguridad integral, concurrencia, persistencia, inspección binaria de imágenes ni funcionamiento productivo. El resto de la integración sigue pendiente.
