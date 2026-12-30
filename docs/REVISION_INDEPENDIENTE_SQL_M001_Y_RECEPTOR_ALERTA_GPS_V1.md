@@ -2,8 +2,8 @@
 
 Fecha: 30 de diciembre de 2026  
 Rama revisada: `main`  
-Commit base revisado: `363aa64750fa88ee6dba086900d30b01697091b3`  
-Corrección documental/SQL posterior: `33a71a66b335441d5ea01146ad7e36e92ede25c4` y `9864c0854d1413d49b01e75adbf4d52073c34639`  
+Commit base revisado: `427ef0d3e1c165cccde9d28a2f4342303670d82d`  
+Correcciones posteriores: borrador M001 V2.4; prueba de handoff no-superusuario y control de membresía bootstrap; CI SQL run `52821634251` SUCCESS (commit `dbf37fc`)  
 Alcance: lectura estática de SQL M001 V2, pruebas SQL, receptor criptográfico local y adaptador HTTP de laboratorio.  
 Estado: **revisión documental; no es auditoría externa certificada ni autorización de despliegue**.
 
@@ -11,12 +11,12 @@ Estado: **revisión documental; no es auditoría externa certificada ni autoriza
 
 El diseño tiene controles valiosos: identidad compuesta emisor/incidente, claim único de JTI, recibos vinculados por FK compuesta, transacción atómica, RLS forzado, revocación explícita de EXECUTE y separación del receptor local respecto de producción.
 
-La revisión encontró un bloqueo en la transferencia de propiedad y una brecha entre lo que demuestra CI y lo que se necesita demostrar en Supabase. El bloqueo de diseño REV-01 se corrigió en el borrador V2.1 y se añadió una prueba de la secuencia temporal de permisos. La compatibilidad con el rol real de migración de Supabase sigue sin demostrarse; M001 **continúa no ejecutable** hasta completar esa aceptación.
+La revisión encontró un bloqueo en la transferencia de propiedad y una brecha entre lo que demuestra CI y lo que se necesita demostrar en Supabase. El bloqueo de diseño REV-01 se corrigió en el borrador V2.4 y se añadió una prueba de la secuencia temporal de permisos. La compatibilidad con el rol real de migración de Supabase sigue sin demostrarse; M001 **continúa no ejecutable** hasta completar esa aceptación.
 
 ## Hallazgos
 
 ### REV-01 — Transferencia de propiedad del esquema
-**Estado: corrección aplicada en borrador V2.1; aceptación Supabase pendiente.**
+**Estado: corrección aplicada en borrador V2.4; aceptación Supabase pendiente.**
 
 La versión inicial concedía solo `USAGE` al propietario dedicado y no preparaba los requisitos de `ALTER ... OWNER TO`. PostgreSQL 17 exige que el nuevo propietario tenga `CREATE` en el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario. Además, Supabase documenta que `postgres` no es superusuario; PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con SET e INHERIT desactivados. El preflight anterior rechazaba esa membresía legítima, por lo que el borrador podía abortar en Supabase aunque pasara CI.
 
@@ -76,7 +76,7 @@ Estos controles no sustituyen la prueba de privilegios real en Supabase ni la re
 
 ## Plan de cierre ordenado
 
-1. Ejecutar CI para el borrador V2.1, pruebas de transferencia de propietario y concurrencia.
+1. CI PostgreSQL 17, verificador ES256 y prueba de transferencia no-superusuario: SUCCESS en run `52821634251` (commit `dbf37fc`). Repetir al modificar SQL/pruebas.
 2. Preparar una prueba aislada que reproduzca el rol real de migración Supabase; verificar creación de rol BYPASSRLS, membresías SET, grants, RLS y Data API.
 3. Completar vectores criptográficos de integración y revisar la futura Edge Function.
 4. Demostrar backup y restauración, definir rollback y cerrar aprobación legal/privacidad.

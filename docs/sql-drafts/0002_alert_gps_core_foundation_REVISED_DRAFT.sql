@@ -1,4 +1,4 @@
--- DRAFT V2.1 ONLY — DO NOT APPLY DIRECTLY.
+-- DRAFT V2.4 ONLY — DO NOT APPLY DIRECTLY.
 -- ALERTA GPS M001 revised design: composite identity, one-time JTI claim,
 -- append-only evidence, and one atomic receive RPC.
 -- This file intentionally remains under docs/sql-drafts, outside supabase/migrations.

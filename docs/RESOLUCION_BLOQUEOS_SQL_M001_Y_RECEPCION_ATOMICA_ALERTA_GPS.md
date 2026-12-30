@@ -32,7 +32,7 @@ La RPC es `SECURITY DEFINER`, con `search_path` fijo, objetos cualificados, ejec
 
 ## Transferencia de propiedad del rol SECURITY DEFINER
 
-PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.2 distingue el rol creado en la transacción del rol preexistente. PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con `SET FALSE` e `INHERIT FALSE`; el preflight permite únicamente esa membresía exacta. Para un rol preexistente exige cero membresías y rechaza objetos ajenos. El rol se crea como `NOLOGIN NOINHERIT BYPASSRLS`; los atributos privilegiados restantes quedan en valores predeterminados restrictivos y se comprueban sin `ALTER ROLE`, que exigiría superusuario para cambiar ciertos atributos. El creador se limita explícitamente al rol Supabase `postgres`. PostgreSQL conserva una membresía ADMIN automática del bootstrap superuser (ADMIN=true, SET=false, INHERIT=false), que el creador no puede revocar ni modificar; la prueba confirma que la membresía temporal adicional con SET=true sí desaparece y que la membresía residual no permite asumir el rol. CI simula esta secuencia, pero no sustituye la aceptación en un proyecto Supabase aislado.
+PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.4 distingue el rol creado en la transacción del rol preexistente. PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con `SET FALSE` e `INHERIT FALSE`; el preflight permite únicamente esa membresía exacta. Para un rol preexistente exige cero membresías y rechaza objetos ajenos. El rol se crea como `NOLOGIN NOINHERIT BYPASSRLS`; los atributos privilegiados restantes quedan en valores predeterminados restrictivos y se comprueban sin `ALTER ROLE`, que exigiría superusuario para cambiar ciertos atributos. El creador se limita explícitamente al rol Supabase `postgres`. PostgreSQL conserva una membresía ADMIN automática del bootstrap superuser (ADMIN=true, SET=false, INHERIT=false), que el creador no puede revocar ni modificar; la prueba confirma que la membresía temporal adicional con SET=true sí desaparece y que la membresía residual no permite asumir el rol. CI simula esta secuencia, pero no sustituye la aceptación en un proyecto Supabase aislado.
 
 ## JWK
 El esquema admite únicamente JWK pública EC/P-256 con `kty`, `crv`, `x`, `y`; rechaza propiedades adicionales, lo que excluye `d` y demás material privado. El parser criptográfico de la Edge Function debe importar la clave y validar el punto de curva. El registro no confía en JWK enviada por el emisor.
@@ -55,7 +55,7 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 13. JWK con `d`, curva distinta, coordenadas inválidas o propiedades extra: rechazo.
 14. Data API: `alert_gps_private` no expuesto antes y después; verificar configuración y grants efectivos.
 15. Logs y respuestas: sin token, JWS, cuerpo, PII, coordenadas ni referencias privadas.
-16. Transferencia de propiedad: un actor NOLOGIN no superusuario puede transferir un objeto al rol dedicado con concesiones temporales; después no queda membresía SET ni permiso CREATE para el propietario.
+16. Transferencia de propiedad: un actor NOLOGIN no superusuario puede transferir un objeto al rol dedicado con concesiones temporales; después no queda membresía SET ni permiso CREATE para el propietario. En el modelo Supabase solo permanece la membresía ADMIN inmutable del bootstrap superuser, sin SET ni INHERIT.
 
 ## Hallazgos cerrados en el diseño
 - SQL-01: identidad compuesta emisor/incidente.
@@ -66,7 +66,7 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 - SQL-06: validaciones básicas y límites heredados del contrato; límites de dominio aún no definidos no se inventan.
 
 ## Condiciones aún necesarias antes de ejecución
-1. Ejecutar CI V2.1 completo y revisar resultados.
+1. CI PostgreSQL 17 + verificador ES256 del borrador V2.4: SUCCESS en commit `dbf37fc`; repetir si cambia SQL o pruebas.
 2. Probar en un proyecto Supabase desechable/aislado que el rol real de migración puede crear el rol dedicado BYPASSRLS y ejecutar la concesión/revocación temporal; no basta la prueba PostgreSQL genérica.
 3. Confirmar que el esquema privado no está expuesto por Data API.
 4. Verificar propietario efectivo de la función, grants efectivos, privilegios heredados y políticas.
@@ -74,4 +74,4 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 6. Confirmar backup restaurable, plan de rollback, aprobación legal y autorización explícita.
 7. Implementar y probar la Edge Function real; este SQL no despliega ni crea el endpoint.
 
-**Conclusión:** la transferencia de propiedad quedó corregida en el borrador V2.1 y tiene una prueba aislada específica. La compatibilidad con el rol de migración Supabase sigue pendiente; no se declara SQL ejecutable ni ALERTA GPS listo para producción. No se ejecutó SQL ni se modificó Supabase/Vercel.
+**Conclusión:** la transferencia de propiedad y el preflight de membresía bootstrap están corregidos en el borrador V2.4. La prueba aislada PostgreSQL 17 y el verificador ES256 finalizaron SUCCESS en GitHub Actions (run `52821634251`, commit `dbf37fc`). La compatibilidad con el rol de migración Supabase sigue pendiente; no se declara SQL ejecutable ni ALERTA GPS listo para producción. No se ejecutó SQL ni se modificó Supabase/Vercel.
