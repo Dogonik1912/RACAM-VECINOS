@@ -10,7 +10,7 @@ function b64u(bytes: Uint8Array): string {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-async function fixture(overrides: Record<string, unknown> = {}) {
+async function fixture(overrides: Record<string, unknown> = {}, kid = "national-test-key") {
   const pair = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
   ) as CryptoKeyPair;
@@ -24,7 +24,7 @@ async function fixture(overrides: Record<string, unknown> = {}) {
     attachment_ids: [uuid(4)], iat: 1000, exp: 1090, jti: "transfer-jti-123456789",
     ...overrides,
   };
-  const header = { alg: "ES256", typ: "JWT", kid: "national-test-key" };
+  const header = { alg: "ES256", typ: "JWT", kid };
   const h = b64u(encoder.encode(JSON.stringify(header)));
   const p = b64u(encoder.encode(JSON.stringify(claims)));
   const input = encoder.encode(h + "." + p);
@@ -136,10 +136,11 @@ Deno.test("rejects tampered signature, unknown kid, and revoked/expired signing 
     compactJws: tampered, expectedDestination: "tafi-4137",
     keyRegistry: f.keyRegistry, nowSeconds: 1050,
   }), "tampered signature");
-  const unknownKid = parts[0].replace("national-test-key", "unknown-key");
+  const unknownKeyFixture = await fixture({}, "unknown-key");
   await rejected(verifyTransferGrantDeno({
-    compactJws: unknownKid + "." + parts[1] + "." + parts[2],
-    expectedDestination: "tafi-4137", keyRegistry: f.keyRegistry, nowSeconds: 1050,
+    compactJws: unknownKeyFixture.compactJws,
+    expectedDestination: "tafi-4137", keyRegistry: unknownKeyFixture.keyRegistry,
+    nowSeconds: 1050,
   }), "unknown key id");
   for (const patch of [{ status: "revoked" }, { revokedAt: 1040 }, { notAfter: 1049 }]) {
     const registry = structuredClone(f.keyRegistry);
