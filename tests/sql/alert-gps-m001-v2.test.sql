@@ -70,6 +70,44 @@ begin
   if n <> 0 then raise exception 'suspended issuer unexpectedly claimed JTI'; end if;
 end $$;
 
+-- Atomic rollback test: force a failure after JTI claim and incident insert.
+create or replace function alert_gps_private.ci_fail_event_insert()
+returns trigger language plpgsql as $
+begin
+  raise exception 'ci_injected_event_failure';
+end $;
+create trigger ci_fail_event_insert
+before insert on alert_gps_private.alert_incident_events
+for each row execute function alert_gps_private.ci_fail_event_insert();
+
+do $
+declare
+  r jsonb;
+  incident uuid := '10000000-0000-4000-8000-000000000099';
+  h bytea := decode(repeat('33',32),'hex');
+begin
+  begin
+    r := alert_gps_private.receive_alert_v1(
+      'ci-emitter-b', incident, 'JTI00000000000099', h, 'rollback-test');
+    raise exception 'expected injected failure did not occur';
+  exception when others then
+    if sqlerrm = 'expected injected failure did not occur' then raise; end if;
+    if sqlerrm <> 'ci_injected_event_failure' then raise; end if;
+  end;
+
+  if exists (select 1 from alert_gps_private.alert_jti_claims
+      where jti='JTI00000000000099') then
+    raise exception 'JTI claim survived failed transaction';
+  end if;
+  if exists (select 1 from alert_gps_private.alert_incidents
+      where incident_id=incident) then
+    raise exception 'incident survived failed transaction';
+  end if;
+end $;
+
+drop trigger ci_fail_event_insert on alert_gps_private.alert_incident_events;
+drop function alert_gps_private.ci_fail_event_insert();
+
 -- Least-privilege assertions.
 do $$
 begin
