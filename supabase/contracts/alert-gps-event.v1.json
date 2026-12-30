@@ -1,0 +1,101 @@
+{
+  "contractVersion": "1.0.0",
+  "eventType": "alert-gps-report",
+  "issuer": "registered-community-slug",
+  "audience": "racam-argentina-alert-gps-ingest",
+  "purpose": "alert-gps-report",
+  "signature": {
+    "format": "JWS",
+    "algorithm": "ES256",
+    "keyId": "registered-community-key-id",
+    "requiredClaims": [
+      "iss",
+      "aud",
+      "iat",
+      "exp",
+      "jti",
+      "purpose",
+      "schema_version",
+      "payload_sha256"
+    ],
+    "maximumLifetimeSeconds": 120,
+    "singleUseJti": true,
+    "payloadHash": "SHA-256 of the exact UTF-8 request body bytes"
+  },
+  "delivery": {
+    "transport": "HTTPS POST",
+    "retry": "at-least-once with bounded exponential backoff",
+    "idempotencyKey": "issuer + incident_id",
+    "sameIncidentIdOnRetryOrReassignment": true,
+    "rejectReplay": true
+  },
+  "requiredPayload": {
+    "schema_version": "1.0.0",
+    "incident_id": "UUID generated once by the originating community and retained across the entire lifecycle",
+    "created_at": "RFC3339 timestamp",
+    "category_code": "registered category code",
+    "description": "plain text, bounded length",
+    "location": {
+      "latitude": "number",
+      "longitude": "number",
+      "accuracy_meters": "number or null",
+      "captured_at": "RFC3339 timestamp or null",
+      "method": "gps | manual"
+    },
+    "territory_hint": {
+      "province_georef_id": "string or null",
+      "department_georef_id": "string or null",
+      "municipality_georef_id": "string or null",
+      "locality_georef_id": "string or null",
+      "postal_code": "string or null"
+    },
+    "attachments": [
+      {
+        "attachment_id": "UUID",
+        "private_transfer_reference": "opaque short-lived reference; never a public URL",
+        "media_type": "image/jpeg | image/png | image/webp",
+        "byte_size": "integer"
+      }
+    ],
+    "reporter_admin": {
+      "verified_email": "email obtained server-side from the authenticated community session; administrative use only"
+    }
+  },
+  "prohibitedPayload": [
+    "passwords",
+    "access_tokens",
+    "DNI",
+    "phone",
+    "full_name",
+    "home_address",
+    "community_form_answers",
+    "community_roles",
+    "client_supplied_email",
+    "public_attachment_urls",
+    "EXIF_or_embedded_GPS_metadata"
+  ],
+  "receiverRequirements": [
+    "Resolve iss to an active registered community and its current public key; never accept a key supplied by the request.",
+    "Verify ES256 signature, exact audience, purpose, schema version, iat/exp window, payload hash and key status.",
+    "Consume jti atomically and reject duplicate or replayed jti values.",
+    "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
+    "Validate every field, size, coordinate range, category and attachment reference on the server.",
+    "Derive the reporter email only from the verified community session before signing; store it in a restricted administrative field and never expose it publicly.",
+    "Keep exact coordinates and private attachment references out of public map projections.",
+    "Return the same logical incident_id for accepted, duplicate and retry outcomes without leaking private data.",
+    "Write append-only receipt, routing and reassignment audit events."
+  ],
+  "response": {
+    "accepted": "202 with incident_id and receipt_status",
+    "duplicate": "200 with the original incident_id and existing receipt status",
+    "invalid": "4xx with a non-sensitive error code",
+    "temporary_failure": "5xx; sender may retry using the same incident_id"
+  },
+  "securityNotes": [
+    "This contract is independent from identity-assertion.v1.json and must never be used for community membership.",
+    "The signed assertion contains only technical claims and a hash; personal report fields remain in the HTTPS body and are covered by the payload hash.",
+    "The national receiver verifies the community signature using a public key registered out of band; private keys remain in each community project's server-side secrets.",
+    "Do not use browser CORS, publishable keys, a shared service-role key, or a client-provided community_id as server-to-server authentication.",
+    "No event may be accepted solely because its issuer slug or community ID appears in the JSON body."
+  ]
+}
