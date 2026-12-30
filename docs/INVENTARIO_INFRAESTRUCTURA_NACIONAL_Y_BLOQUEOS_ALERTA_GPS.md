@@ -161,3 +161,12 @@ Operaciones no realizadas:
 - `docs/PROPUESTA_ESQUEMA_SQL_Y_MIGRACIONES_ALERTA_GPS.md`
 - `docs/ARQUITECTURA_EDGE_Y_PROTOCOLO_ALERTA_GPS.md`
 - `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
+
+
+## 11. Revisión estática de funciones nacionales
+
+La revisión de código de `national-directory` y `national-cms`, junto con los avisos del Security Advisor, quedó documentada en:
+
+- `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
+
+Puntos principales: verificar que el RPC público solo devuelva datos públicos; no interpretar CORS como autorización; revisar todos los roles del CMS porque usa credenciales privilegiadas; validar archivos por contenido real y eliminar EXIF antes de publicación; no reutilizar el bucket público para adjuntos privados; evaluar la protección de contraseñas filtradas. La revisión fue estática y no modificó funciones ni configuración.
