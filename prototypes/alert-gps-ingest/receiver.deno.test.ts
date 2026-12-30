@@ -90,7 +90,7 @@ Deno.test("Deno receiver rejects non-Bearer and malformed compact assertions", a
 function encodeBase64url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 async function signedRequest(payload: Record<string, unknown>, suffix: string) {
