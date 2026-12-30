@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://racam.org.ar/contracts/alert-gps-transfer-receipt.v1.json",
+  "title": "RACAM ALERTA GPS — Transfer Receipt v1",
+  "description": "Claims for a destination-community ES256 JWS acknowledging durable storage of the assigned operational projection and authorized attachments. It contains integrity metadata only, never the report contents.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "iss",
+    "aud",
+    "purpose",
+    "receipt_id",
+    "incident_id",
+    "issuer_community_id",
+    "destination_community_id",
+    "assignment_version",
+    "projection_sha256",
+    "attachment_receipts",
+    "received_at",
+    "iat",
+    "exp",
+    "jti"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "aud": {
+      "const": "racam-argentina-alert-gps"
+    },
+    "purpose": {
+      "const": "alert-gps-transfer-receipt"
+    },
+    "receipt_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "incident_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "issuer_community_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "destination_community_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "assignment_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "projection_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "attachment_receipts": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attachment_id",
+          "sha256"
+        ],
+        "properties": {
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    }
+  }
+}
