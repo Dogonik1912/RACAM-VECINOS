@@ -12,31 +12,45 @@ revoke all on schema alert_gps_private from public, anon, authenticated;
 grant usage on schema alert_gps_private to service_role;
 
 
--- Dedicated non-login function owner. BYPASSRLS is constrained by NOLOGIN and
--- explicit table grants; it is not the application/service_role identity.
-do $$
+-- Dedicated non-login function owner. Supabase's postgres role is not a
+-- superuser, but is documented to have CREATEROLE and BYPASSRLS capabilities.
+-- PostgreSQL 16+ automatically grants a role created by a non-superuser back
+-- to its creator with ADMIN=true, SET=false, INHERIT=false. The preflight below
+-- permits exactly that one creation-time membership and rejects all others.
+do $role_setup$
+declare
+  v_owner_oid oid;
+  v_creator_oid oid;
+  v_created boolean := false;
+  v_memberships integer;
 begin
   if not exists (select 1 from pg_roles where rolname = 'alert_gps_rpc_owner') then
     create role alert_gps_rpc_owner nologin bypassrls;
+    v_created := true;
   end if;
-end $$;
-alter role alert_gps_rpc_owner nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
-grant usage on schema alert_gps_private to alert_gps_rpc_owner;
 
--- Fail closed if this pre-existing role is already connected to other roles
--- or owns unrelated objects. Do not silently adopt an administrator's role.
-do $role_preflight$
-declare
-  v_owner_oid oid;
-begin
   select oid into v_owner_oid from pg_roles
   where rolname = 'alert_gps_rpc_owner';
+  select oid into v_creator_oid from pg_roles
+  where rolname = current_user;
 
-  if exists (
-    select 1 from pg_auth_members
-    where roleid = v_owner_oid or member = v_owner_oid
-  ) then
-    raise exception 'alert_gps_rpc_owner has pre-existing role memberships';
+  select count(*) into v_memberships
+  from pg_auth_members
+  where roleid = v_owner_oid or member = v_owner_oid;
+
+  if v_created then
+    if v_memberships <> 1 or not exists (
+      select 1 from pg_auth_members
+      where roleid = v_owner_oid
+        and member = v_creator_oid
+        and admin_option
+        and not set_option
+        and not inherit_option
+    ) then
+      raise exception 'new RPC owner has unexpected creation-time memberships';
+    end if;
+  elsif v_memberships <> 0 then
+    raise exception 'pre-existing RPC owner has role memberships';
   end if;
 
   if exists (
@@ -45,10 +59,14 @@ begin
       and refobjid = v_owner_oid
       and deptype = 'o'
   ) then
-    raise exception 'alert_gps_rpc_owner already owns unrelated objects';
+    raise exception 'RPC owner already owns unrelated objects';
   end if;
+
+  alter role alert_gps_rpc_owner
+    nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
 end
-$role_preflight$;
+$role_setup$;
+grant usage on schema alert_gps_private to alert_gps_rpc_owner;
 
 create table alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
