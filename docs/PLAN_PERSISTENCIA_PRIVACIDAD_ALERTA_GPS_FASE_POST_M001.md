@@ -105,3 +105,25 @@ La reserva de JTI, incidente, recibo y evento deben ser atómicos. La transferen
 - No se desplegó ninguna Edge Function.
 - No se alteró `main` ni RACAM VECINOS — Tafí del Valle.
 - El prototipo continúa respondiendo 503 ante solicitud válida mientras no exista persistencia durable revisada.
+
+
+## 9. Validación M001 V2.4 en PostgreSQL 17 aislado (2026-12-30)
+
+Workflow: [52847000438](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52847000438) — **SUCCESS**.  
+Commit: `8ec2799c2917d961875e612590c8e096b3745fef`.
+
+La ejecución completó correctamente:
+- Verificador local ES256.
+- Pruebas SQL de M001 V2.4 en PostgreSQL 17.12 descartable.
+- Restricciones de JWK pública y ventanas de vigencia.
+- Rechazo de emisor suspendido, replay de JTI, conflicto de idempotencia y aislamiento por emisor.
+- Rollback completo cuando se inyecta un fallo después del claim de JTI y creación del incidente.
+- RLS forzado, privilegios de tabla, permisos de RPC y propietario SECURITY DEFINER dedicado.
+- Prueba de secuencia de handoff de propiedad con actor PostgreSQL no-superusuario.
+- Dos sesiones concurrentes con mismo emisor/incidente/hash y JTI distintas: resultado `accepted,duplicate`; conteos finales `1 incidente | 1 evento | 2 recibos | 2 claims JTI | 1 accepted | 1 duplicate`.
+
+### Alcance que no cambia
+
+Este SUCCESS valida el borrador y sus pruebas en PostgreSQL 17 de CI, no en un proyecto Supabase. No demuestra que el rol real de migración Supabase pueda crear el rol `BYPASSRLS`, otorgar temporalmente `SET ROLE` ni transferir la propiedad bajo las ACL y membresías reales. Esa aceptación sigue pendiente en un proyecto Supabase aislado.
+
+M001 continúa siendo un borrador no ejecutable en RACAM y no almacena el cuerpo completo, ubicación, descripción ni adjuntos. No se ejecutó SQL en Supabase, no se modificó producción y no se desplegó el receptor. La respuesta HTTP 503 sigue siendo obligatoria hasta completar el diseño de persistencia y privacidad y su aceptación integral.
