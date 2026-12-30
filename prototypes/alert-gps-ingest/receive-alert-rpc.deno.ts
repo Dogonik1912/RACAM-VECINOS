@@ -9,7 +9,7 @@ export type ReceiveAlertRpcClient = Readonly<{
         p_payload_sha256: string;
         p_category_code: string;
       },
-  ) => Promise<Readonly<{ data: unknown; error: unknown | null }>>;
+  ) => PromiseLike<Readonly<{ data: unknown; error: unknown | null }>>;
 }>;
 
 export type DurableReceiveCode =
