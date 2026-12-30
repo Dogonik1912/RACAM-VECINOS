@@ -7,6 +7,7 @@ begin
   if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
+  if not exists (select 1 from pg_roles where rolname='alert_gps_rpc_owner') then create role alert_gps_rpc_owner nologin bypassrls; end if;
 end $$;
 
 \ir ../../docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql
@@ -69,6 +70,77 @@ begin
     where issuer_community_id=a and jti='JTI00000000000005';
   if n <> 0 then raise exception 'suspended issuer unexpectedly claimed JTI'; end if;
 end $$;
+
+
+-- Public-key registry shape and issuer-scoped key identity checks.
+do $
+declare
+  community_id uuid;
+  rejected boolean;
+begin
+  select id into community_id from alert_gps_private.alert_community_registry
+    where community_slug='ci-emitter-a';
+
+  insert into alert_gps_private.alert_community_keys
+    (community_id,key_id,public_jwk,not_before,not_after)
+  values
+    (community_id,'fixture-valid-key',
+     jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43)),
+     now()-interval '1 hour',now()+interval '1 hour');
+
+  rejected := false;
+  begin
+    insert into alert_gps_private.alert_community_keys
+      (community_id,key_id,public_jwk,not_before,not_after)
+    values
+      (community_id,'fixture-private-key',
+       jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43),'d',repeat('C',43)),
+       now()-interval '1 hour',now()+interval '1 hour');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'private JWK member d was accepted'; end if;
+
+  rejected := false;
+  begin
+    insert into alert_gps_private.alert_community_keys
+      (community_id,key_id,public_jwk,not_before,not_after)
+    values
+      (community_id,'fixture-wrong-curve',
+       jsonb_build_object('kty','EC','crv','P-384','x',repeat('A',43),'y',repeat('B',43)),
+       now()-interval '1 hour',now()+interval '1 hour');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'non-P-256 JWK was accepted'; end if;
+
+  rejected := false;
+  begin
+    insert into alert_gps_private.alert_community_keys
+      (community_id,key_id,public_jwk,not_before,not_after)
+    values
+      (community_id,'fixture-short-coordinate',
+       jsonb_build_object('kty','EC','crv','P-256','x','short','y',repeat('B',43)),
+       now()-interval '1 hour',now()+interval '1 hour');
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'malformed JWK coordinate was accepted'; end if;
+
+  rejected := false;
+  begin
+    insert into alert_gps_private.alert_community_keys
+      (community_id,key_id,public_jwk,not_before,not_after)
+    values
+      (community_id,'fixture-invalid-window',
+       jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43)),
+       now(),now());
+  exception when check_violation then rejected := true;
+  end;
+  if not rejected then raise exception 'empty key validity window was accepted'; end if;
+
+  if not exists (
+    select 1 from alert_gps_private.alert_community_keys
+    where community_id=community_id and key_id='fixture-valid-key'
+  ) then raise exception 'valid synthetic public key was not stored'; end if;
+end $;
 
 -- Atomic rollback test: force failure after JTI claim and incident insert.
 create or replace function alert_gps_private.ci_fail_event_insert()
@@ -149,6 +221,12 @@ begin
   from pg_roles r where r.oid=fn_owner;
   if owner_bypasses_rls is distinct from true then
     raise exception 'SECURITY DEFINER owner must bypass forced RLS for controlled RPC writes';
+  end if;
+  if exists (select 1 from pg_roles where oid=fn_owner and (rolsuper or rolcanlogin)) then
+    raise exception 'SECURITY DEFINER owner must be non-superuser and NOLOGIN';
+  end if;
+  if not exists (select 1 from pg_roles where oid=fn_owner and rolname='alert_gps_rpc_owner') then
+    raise exception 'SECURITY DEFINER function is not owned by the dedicated least-privilege role';
   end if;
 end $$;
 -- Least-privilege assertions.
