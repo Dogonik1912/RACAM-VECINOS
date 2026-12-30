@@ -126,7 +126,14 @@ alter table alert_gps_private.alert_event_receipts force row level security;
 alter table alert_gps_private.alert_incident_events force row level security;
 alter table alert_gps_private.alert_outbox force row level security;
 
-revoke all on all tables in schema alert_gps_private from public, anon, authenticated;
+revoke all on
+  alert_gps_private.alert_community_registry,
+  alert_gps_private.alert_community_keys,
+  alert_gps_private.alert_incidents,
+  alert_gps_private.alert_event_receipts,
+  alert_gps_private.alert_incident_events,
+  alert_gps_private.alert_outbox
+from public, anon, authenticated;
 grant select, insert, update, delete on
   alert_gps_private.alert_community_registry,
   alert_gps_private.alert_community_keys,
