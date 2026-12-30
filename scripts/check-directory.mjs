@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
+const nationalFlag = readFileSync(new URL("../racam-argentina/assets/bandera-argentina.svg", import.meta.url), "utf8");
 const directoryFunction = readFileSync(new URL("../supabase/functions/directory/index.ts", import.meta.url), "utf8");
 const accessFunction = readFileSync(new URL("../supabase/functions/access/index.ts", import.meta.url), "utf8");
 const accessRateLimitMigration = readFileSync(new URL("../supabase/migrations/20261229160000_atomic_access_rate_limit.sql", import.meta.url), "utf8");
@@ -49,12 +50,13 @@ const checks = [
   ["Las localidades sin códigos ni comunidad no se descartan", !/if\(!codes\.length&&!communities\.length\)continue/.test(portal)],
   ["Las localidades sin comunidad muestran Próximamente", /Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada/.test(portal)],
   ["Los registros sin código postal indican pendiente de registro", /Código postal pendiente de registro/.test(portal)],
-  ["La bandera institucional mantiene franjas verticales celeste-blanco-celeste", /linear-gradient\(to right,#74acdf 0 33\.333%,#fff 33\.333% 66\.666%,#74acdf 66\.666% 100%\)/.test(portal)],
-  ["La bandera usa el Sol de Mayo oficial en SVG, no un dibujo aproximado", /Sol_de_Mayo-Bandera_de_Argentina\.svg/.test(portal) && !/data:image\/svg\+xml/.test(portal)],
+  ["La bandera institucional se sirve como SVG local y queda fija a la izquierda", /class="argentina-ribbon"[^>]*aria-label="Bandera argentina institucional fija a la izquierda"/.test(portal) && /position:fixed/.test(portal) && /src="\\/assets\\/bandera-argentina\\.svg\\?v=20261230"/.test(portal) && !/upload\\.wikimedia\\.org/.test(portal)],
+  ["La bandera local contiene tres franjas horizontales y el Sol de Mayo vectorial", /viewBox="0 0 76 1000"/.test(nationalFlag) && /M0 333\\.333h76v333\\.334H0z/.test(nationalFlag) && /id="ar-h"/.test(nationalFlag) && /id="ar-a"/.test(nationalFlag) && !/https?:\\/\\//.test(nationalFlag)],
   ["El logo institucional nuevo existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.jpg"/.test(portal)],
   ["Ambos manifiestos usan el nuevo icono SVG RACAM", /racam-app-icon\.svg/.test(communityManifest) && /racam-app-icon\.svg/.test(nationalManifest)],
   ["Los dos iconos contienen exactamente el mismo logotipo nuevo", communityIcon === nationalIcon && communityIcon.includes("data:image/jpeg;base64,")],
   ["El portal nacional ofrece acceso visible a Administradores", /href="\/admin\.html"/.test(portal) && /Administradores/.test(portal)],
+  ["El panel usa el encabezado institucional Administración Nacional", /<h1>Administración Nacional<\\/h1>/.test(nationalAdmin) && /<title>Administración Nacional \\| RACAM Argentina<\\/title>/.test(nationalAdmin)],
   ["El acceso nacional exige correo y contraseña", /id="email" type="email"[^>]*required/.test(nationalAdmin) && /id="password" type="password"[^>]*required/.test(nationalAdmin)],
   ["El formulario nacional permite enviar inicio de sesión con Enter", /id="loginForm"/.test(nationalAdmin) && /loginForm"\)\.addEventListener\("submit"/.test(nationalAdmin)],
   ["El panel comunitario conserva acceso por enlace mágico y correo obligatorio", /signInWithOtp/.test(communityAdmin) && /id="email" type="email"[^>]*required/.test(communityAdmin)],
