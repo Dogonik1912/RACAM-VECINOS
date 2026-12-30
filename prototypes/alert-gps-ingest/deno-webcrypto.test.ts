@@ -27,8 +27,16 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
 
 function validatePublicJwk(jwk: JsonWebKey): void {
   const keys = Object.keys(jwk).sort().join(",");
-  assert(keys === "crv,kty,x,y", "JWK must contain only crv,kty,x,y");
+  assert(
+    keys === "crv,ext,key_ops,kty,x,y",
+    "JWK must contain only public P-256 fields and Web Crypto export metadata",
+  );
   assert(jwk.kty === "EC" && jwk.crv === "P-256", "JWK must be EC P-256");
+  assert(jwk.ext === true, "public JWK must be exportable metadata only");
+  assert(
+    Array.isArray(jwk.key_ops) && jwk.key_ops.length === 1 && jwk.key_ops[0] === "verify",
+    "public JWK key_ops must be exactly verify",
+  );
   assert(typeof jwk.x === "string" && typeof jwk.y === "string", "JWK coordinates missing");
   assert(fromBase64Url(jwk.x).length === 32, "JWK x coordinate must be 32 bytes");
   assert(fromBase64Url(jwk.y).length === 32, "JWK y coordinate must be 32 bytes");
