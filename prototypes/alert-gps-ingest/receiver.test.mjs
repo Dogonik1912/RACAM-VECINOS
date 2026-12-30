@@ -57,7 +57,7 @@ function makePayload(overrides = {}) {
   };
 }
 
-function makeRequest({ payload = makePayload(), claimOverrides = {}, headerOverrides = {} } = {}) {
+function makeRequest({ payload = makePayload(), claimOverrides = {}, headerOverrides = {}, signingKey = privateKey } = {}) {
   const rawBody = Buffer.from(JSON.stringify(payload), "utf8");
   const header = { alg: "ES256", kid: "fixture-key-1", typ: "JWT", ...headerOverrides };
   const claims = {
@@ -75,7 +75,7 @@ function makeRequest({ payload = makePayload(), claimOverrides = {}, headerOverr
   const encodedClaims = b64url(JSON.stringify(claims));
   const input = Buffer.from(`${encodedHeader}.${encodedClaims}`, "ascii");
   const signature = sign("sha256", input, {
-    key: privateKey,
+    key: signingKey,
     dsaEncoding: "ieee-p1363",
   });
   const token = `${encodedHeader}.${encodedClaims}.${signature.toString("base64url")}`;
@@ -206,6 +206,64 @@ test("rejects revoked, not-yet-valid, expired, or malformed key windows", () => 
       ...request, keyRegistry: isolatedRegistry, nowSeconds: now,
     }), { code: "invalid_assertion" });
   }
+});
+
+
+test("isolates identical kid values between different community issuers", () => {
+  const request = makeRequest();
+  const isolatedRegistry = {
+    "fixture-community-a": { status: "active", keys: {} },
+    "fixture-community-b": {
+      status: "active",
+      keys: { "fixture-key-1": { jwk, notBefore: now - 3600, notAfter: now + 3600, revokedAt: null } },
+    },
+  };
+  const crossIssuerRequest = makeRequest({ claimOverrides: { iss: "fixture-community-b" } });
+  assert.throws(() => verifyAlertRequest({
+    ...crossIssuerRequest, keyRegistry: isolatedRegistry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+  assert.equal(request.claims.iss, "fixture-community-a");
+});
+
+test("supports controlled key rotation with overlap and rejects the revoked old key", () => {
+  const nextPair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const nextJwk = nextPair.publicKey.export({ format: "jwk" });
+  const overlapRegistry = {
+    "fixture-community-a": {
+      status: "active",
+      keys: {
+        "fixture-key-1": { jwk, notBefore: now - 3600, notAfter: now + 3600, revokedAt: null },
+        "fixture-key-2": { jwk: nextJwk, notBefore: now - 60, notAfter: now + 7200, revokedAt: null },
+      },
+    },
+  };
+  const oldRequest = makeRequest();
+  const newRequest = makeRequest({
+    headerOverrides: { kid: "fixture-key-2" },
+    signingKey: nextPair.privateKey,
+  });
+  assert.equal(verifyAlertRequest({
+    ...oldRequest, keyRegistry: overlapRegistry, nowSeconds: now,
+  }).receiptStatus, "verified_local_prototype");
+  assert.equal(verifyAlertRequest({
+    ...newRequest, keyRegistry: overlapRegistry, nowSeconds: now,
+  }).receiptStatus, "verified_local_prototype");
+
+  const afterRevocation = {
+    "fixture-community-a": {
+      status: "active",
+      keys: {
+        "fixture-key-1": { jwk, notBefore: now - 3600, notAfter: now + 3600, revokedAt: now + 1 },
+        "fixture-key-2": { jwk: nextJwk, notBefore: now - 60, notAfter: now + 7200, revokedAt: null },
+      },
+    },
+  };
+  assert.throws(() => verifyAlertRequest({
+    ...oldRequest, keyRegistry: afterRevocation, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+  assert.equal(verifyAlertRequest({
+    ...newRequest, keyRegistry: afterRevocation, nowSeconds: now,
+  }).receiptStatus, "verified_local_prototype");
 });
 
 test("rejects a payload hash that is not exactly 32 bytes", () => {
