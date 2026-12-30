@@ -108,8 +108,23 @@ jobs:
             echo "Durable receive failed: HTTP $STATUS; body: $RESPONSE"
             exit 1
           fi
-          COUNT="$(psql "$DB_URL" -Atc "select count(*) from alert_gps_private.alert_incidents i join alert_gps_private.alert_community_registry c on c.id=i.issuer_community_id where c.community_slug='fixture-community-node' and i.incident_id='123e4567-e89b-42d3-a456-426614174000'")"
-          CLAIMS="$(psql "$DB_URL" -Atc "select count(*) from alert_gps_private.alert_jti_claims j join alert_gps_private.alert_community_registry c on c.id=j.issuer_community_id where c.community_slug='fixture-community-node' and j.jti='node-fixture-jti-123456789012'")"
+          COUNTS="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 <<'SQL'
+          grant alert_gps_rpc_owner to postgres with inherit false, set true;
+          set role alert_gps_rpc_owner;
+          select
+            (select count(*) from alert_gps_private.alert_incidents i
+             join alert_gps_private.alert_community_registry c on c.id=i.issuer_community_id
+             where c.community_slug='fixture-community-node'
+               and i.incident_id='123e4567-e89b-42d3-a456-426614174000'),
+            (select count(*) from alert_gps_private.alert_jti_claims j
+             join alert_gps_private.alert_community_registry c on c.id=j.issuer_community_id
+             where c.community_slug='fixture-community-node'
+               and j.jti='node-fixture-jti-123456789012');
+          reset role;
+          revoke alert_gps_rpc_owner from postgres;
+          SQL
+          )"
+          IFS='|' read -r COUNT CLAIMS <<< "$COUNTS"
           test "$COUNT" = "1"
           test "$CLAIMS" = "1"
           REPLAY_STATUS="$(curl --silent --show-error --output /tmp/alert-gps-replay-response.json --write-out '%{http_code}' \
