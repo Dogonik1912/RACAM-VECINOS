@@ -1,4 +1,5 @@
 import { verifyTransferGrantDeno } from "./transfer-grant.deno.ts";
+import { verifyDestinationProofDeno } from "./destination-proof.deno.ts";
 
 /**
  * Orchestrates transfer authorization only. No incident data or attachments are
@@ -37,7 +38,8 @@ export type AtomicClaim = Readonly<{
 
 export type TransferAuthorizationDependencies = Readonly<{
   verifyGrant: typeof verifyTransferGrantDeno;
-  verifyDestinationProof: (input: {
+  /** Optional test seam; production defaults to the built-in ES256 verifier. */
+  verifyDestinationProof?: (input: {
     compactJws: string;
     expectedIssuerCommunityId: string;
     expectedAudienceCommunityId: string;
@@ -97,7 +99,8 @@ export async function authorizeCommunityTransfer(input: {
   });
 
   const grantSha256 = await dependencies.sha256Base64url(input.grantJws);
-  const proof = await dependencies.verifyDestinationProof({
+  const verifyProof = dependencies.verifyDestinationProof ?? verifyDestinationProofDeno;
+  const proof = await verifyProof({
     compactJws: input.destinationProofJws,
     expectedIssuerCommunityId: grant.destinationCommunityId,
     expectedAudienceCommunityId: grant.issuerCommunityId,
