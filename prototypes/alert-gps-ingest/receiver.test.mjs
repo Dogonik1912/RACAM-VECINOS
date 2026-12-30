@@ -53,6 +53,7 @@ function makePayload(overrides = {}) {
       postal_code: null,
     },
     attachments: [],
+    reporter_admin: { verified_email: "fixture-admin@example.invalid" },
     ...overrides,
   };
 }
@@ -135,7 +136,7 @@ test("rejects a replayed JTI", () => {
 test("rejects more than two attachments before marking JTI consumed", () => {
   const attachments = [1, 2, 3].map(() => ({
     attachment_id: randomUUID(),
-    private_transfer_reference: "opaque-fixture-reference",
+    private_transfer_reference: "opaque_fixture_reference_123456",
     media_type: "image/jpeg",
     byte_size: 128,
   }));
@@ -304,7 +305,7 @@ test("rejects a payload hash that is not exactly 32 bytes", () => {
 
 test("rejects malformed attachment metadata", () => {
   const cases = [
-    [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/gif", byte_size: 128 }],
+    [{ attachment_id: randomUUID(), private_transfer_reference: "opaque_reference_123456", media_type: "image/gif", byte_size: 128 }],
     [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/jpeg", byte_size: 0 }],
     [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/jpeg", byte_size: 1.5 }],
   ];
@@ -339,4 +340,48 @@ test("allows a legitimate retry with a fresh JTI and the same incident and body"
   });
   assert.equal(firstResult.incidentId, retryResult.incidentId);
   assert.equal(consumed.size, 2);
+});
+
+test("rejects unknown and prohibited top-level payload fields", () => {
+  for (const extra of [
+    { full_name: "Synthetic Person" },
+    { DNI: "00000000" },
+    { client_supplied_email: "fake@example.invalid" },
+    { public_attachment_urls: ["https://example.invalid/photo.jpg"] },
+    { unexpected: true },
+  ]) {
+    const request = makeRequest({ payload: makePayload(extra) });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_payload" });
+  }
+});
+
+test("rejects malformed coordinates, timestamps, reporter identity and attachment references", () => {
+  const invalidPayloads = [
+    makePayload({ location: { latitude: 91, longitude: 0, accuracy_meters: null, captured_at: null, method: "gps" } }),
+    makePayload({ created_at: "not-a-date" }),
+    makePayload({ reporter_admin: { verified_email: "not-an-email" } }),
+    makePayload({ attachments: [{ attachment_id: randomUUID(), private_transfer_reference: "short", media_type: "image/jpeg", byte_size: 100 }] }),
+    makePayload({ location: { latitude: 0, longitude: 0, accuracy_meters: -1, captured_at: null, method: "gps" } }),
+  ];
+  for (const payload of invalidPayloads) {
+    const request = makeRequest({ payload });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_payload" });
+  }
+});
+
+test("rejects extra nested location and attachment fields", () => {
+  const payloads = [
+    makePayload({ location: { latitude: 0, longitude: 0, accuracy_meters: null, captured_at: null, method: "gps", address: "private" } }),
+    makePayload({ attachments: [{ attachment_id: randomUUID(), private_transfer_reference: "opaque_reference_123456", media_type: "image/jpeg", byte_size: 100, public_url: "https://example.invalid" }] }),
+  ];
+  for (const payload of payloads) {
+    const request = makeRequest({ payload });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_payload" });
+  }
 });
