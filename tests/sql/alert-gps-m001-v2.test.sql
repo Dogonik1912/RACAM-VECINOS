@@ -105,7 +105,7 @@ end $$;
 drop trigger ci_fail_event_insert on alert_gps_private.alert_incident_events;
 drop function alert_gps_private.ci_fail_event_insert();
 -- Schema ACL, forced RLS, and SECURITY DEFINER owner assertions.
-do $
+do $$
 declare
   t text;
   fn_owner oid;
@@ -150,8 +150,7 @@ begin
   if owner_bypasses_rls is distinct from true then
     raise exception 'SECURITY DEFINER owner must bypass forced RLS for controlled RPC writes';
   end if;
-end $;
-
+end $$;
 -- Least-privilege assertions.
 do $
 begin
