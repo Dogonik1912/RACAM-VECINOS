@@ -91,7 +91,7 @@ Las claves foráneas a `racam_national.communities` pueden usarse si el tipo de 
 | Anónimo | Solo leer el feed público moderado mediante endpoint público. |
 | Vecino autenticado | Enviar alerta desde backend comunitario; consultar su propio estado en el proyecto de origen. No consulta tablas nacionales. |
 | Admin local | Gestionar solo la comunidad propia. No accede al correo nacional ni a otras comunidades. |
-| Admin nacional de revisión | Revisar bandeja nacional, resolver territorio y derivar/reasignar. Sin acceso por defecto a correo ni coordenadas exactas; cualquier excepción requiere función aprobada y auditada. |
+| Admin nacional de revisión | Revisar bandeja nacional, resolver territorio y derivar/reasignar. No accede a identidad ni coordenadas exactas; el origen entrega ubicación directamente al destino con grant vigente. |
 | Admin nacional | No consulta identidad del denunciante; el contrato 1.1.0 no la transmite ni la almacena. |
 | Worker nacional | Ejecutar ingestión, routing, entregas y publicación con permisos separados por función. |
 | Worker comunitario | Acceso limitado al proyecto comunitario correspondiente. |
@@ -146,8 +146,8 @@ Nombres lógicos; ninguna está creada todavía.
 | `national-alert-ingest` | RACAM Argentina | Firma ES256 de emisor registrado; valida contrato, JTI/hash e inserta receipt/incidente. |
 | `national-alert-route` | RACAM Argentina | Worker; resuelve mapping verificado y consulta Georef cuando haga falta. |
 | `national-alert-deliver` | RACAM Argentina | Worker; entrega proyección mínima a comunidad destino y gestiona reintentos. |
-| `community-alert-receive` | Comunidad destino | Verifica firma nacional, destino y versión; registra bandeja local y emite acuse. |
-| `national-alert-ack` | RACAM Argentina | Verifica acuse firmado, JTI, destino y assignment_version. |
+| `community-alert-receive` | Comunidad destino | Verifica grant nacional, prueba del destino y versión; solicita proyección/adjuntos al origen y registra copia operativa privada. |
+| `national-alert-ack` | RACAM Argentina | Verifica el acuse firmado de transferencia, JTI, hashes, destino y assignment_version. |
 | `national-alert-transition` | RACAM Argentina | JWT Auth + rol nacional + autorización por acción; revisión, rechazo, asignación y reasignación. |
 | `community-alert-status` | Comunidad origen | JWT del vecino; solo su propio estado y datos autorizados. |
 | `national-alert-public-feed` | RACAM Argentina | Público; solo proyección publicada, sin campos privados. |
@@ -286,7 +286,7 @@ La arquitectura no debe interpretar las menciones anteriores al correo verificad
 
 ## Armonización con contrato operativo 1.1.0
 
-La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
+La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina. El contrato de ingreso 1.1.0 entrega coordenadas y descripción al receptor solo de forma transitoria; no se guardan coordenadas exactas nacionalmente en Etapa A. El origen conserva el expediente y originales. La transferencia autorizada de ubicación operativa y archivos ocurre directamente del origen al destino, según `docs/CONTRATO_TRANSFERENCIA_COMUNIDADES_ALERTA_GPS_V1.md`, sin acceso rutinario del administrador nacional al expediente. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
 
 
 ## Referencia de custodia
