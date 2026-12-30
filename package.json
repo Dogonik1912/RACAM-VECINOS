@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:static": "node scripts/check-directory.mjs && npm run test:architecture",
+    "test:static": "node scripts/check-directory.mjs && node scripts/check-access-reform.mjs && npm run test:architecture",
     "test:e2e": "playwright test",
     "test:html": "html-validate directorio.html",
     "test": "npm run test:static && npm run test:html && npm run test:e2e",
