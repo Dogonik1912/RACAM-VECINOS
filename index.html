@@ -316,7 +316,7 @@ const isInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||w
 const showInstalled=()=>{if(isInstalled()&&installButton)installButton.hidden=true;};
 showInstalled();
 window.addEventListener("appinstalled",showInstalled);
-document.getElementById("landingInstall")?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(isInstalled()){showInstalled();return;}if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice?.outcome==="accepted"){try{localStorage.setItem("racam-installed","1");}catch(_e){}showInstalled();}return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
+document.getElementById("landingInstall")?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(isInstalled()){showInstalled();return;}if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice?.outcome==="accepted"){showInstalled();}return;}alert("Para instalar RACAM: abrí el menú del navegador (⋮) y elegí «Instalar aplicación» o «Agregar a pantalla principal».");});
 const routeParams=new URLSearchParams(location.search);
 authClient.auth.getSession().then(({data,error})=>{if(!error&&data.session)routeSession(data.session)}).catch(()=>{});
 authClient.auth.onAuthStateChange((event,session)=>{if(session&&["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED"].includes(event))routeSession(session);});
