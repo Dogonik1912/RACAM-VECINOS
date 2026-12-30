@@ -5,7 +5,7 @@ const now = 1_798_000_000;
 const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const jwk = publicKey.export({ format: "jwk" });
 const body = Buffer.from(JSON.stringify({
-  schema_version: "1.0.0",
+  schema_version: "1.1.0",
   incident_id: "123e4567-e89b-42d3-a456-426614174000",
   created_at: new Date(now * 1000).toISOString(),
   category_code: "fixture-category",
@@ -13,7 +13,6 @@ const body = Buffer.from(JSON.stringify({
   location: { latitude: -24.2, longitude: -65.3, accuracy_meters: 15, captured_at: null, method: "manual" },
   territory_hint: { province_georef_id: null, department_georef_id: null, municipality_georef_id: null, locality_georef_id: null, postal_code: null },
   attachments: [],
-  reporter_admin: { verified_email: "fixture-admin@example.invalid" }
 }), "utf8");
 const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "node-fixture-key", typ: "JWT" })).toString("base64url");
 const claims = Buffer.from(JSON.stringify({
