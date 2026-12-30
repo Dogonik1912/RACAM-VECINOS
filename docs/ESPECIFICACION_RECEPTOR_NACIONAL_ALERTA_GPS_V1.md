@@ -46,7 +46,7 @@ Validar, en este orden lógico:
 9. SHA-256 del cuerpo HTTP original coincide en comparación de bytes con `payload_sha256`.
 10. El JSON cumple el esquema y todas las reglas semánticas del contrato.
 
-**Decisión técnica pendiente antes de codificar:** el contrato actual dice JWS pero no fija si será JWS compacto con payload incluido o JWS detached, ni define con precisión la codificación de `payload_sha256` (hexadecimal o base64url) ni la canonicalización/relación entre payload JWS y cuerpo HTTP. Debe cerrarse en una revisión del contrato. No improvisar esta interpretación en código.
+**Perfil criptográfico fijado para el prototipo local:** JWS compacto con payload incluido en `Authorization: Bearer`; header protegido `alg=ES256`, `typ=JWT`, `kid` registrado; firma JOSE R||S de 64 bytes (IEEE P1363); `payload_sha256` es SHA-256 de los bytes HTTP exactos, base64url sin padding; tolerancia de reloj de 30 segundos y vida máxima de 120 segundos. El perfil completo está en `docs/PERFIL_CRIPTOGRAFICO_ALERTA_GPS_V1.md`. Requiere revisión de seguridad antes de producción.
 
 ## 4. Validación del cuerpo
 
@@ -138,9 +138,9 @@ No incluir en respuestas: existencia de correo, datos del denunciante, clave pú
 
 ## 10. Decisiones pendientes antes de implementar
 
-- Fijar JWS compacto/detached y codificación exacta del hash.
+- Revisar el perfil JWS compacto y hash base64url con auditoría de seguridad antes de producción.
 - Definir límites máximos del cuerpo, descripción, tamaño y dimensiones de imagen.
-- Definir tolerancia de reloj y política exacta de replay/idempotencia.
+- Validar tolerancia de reloj de 30 segundos y política de replay/idempotencia en pruebas de integración.
 - Aclarar el tratamiento del correo `reporter_admin`: no se persiste en Etapa A.
 - Definir si el receptor acepta eventos con 1–2 adjuntos aunque el procesamiento de archivos esté deshabilitado; propuesta: aceptar metadatos opacos solo si el emisor los envía, sin transferirlos ni publicarlos.
 - Definir categorías y versionado del catálogo.
@@ -150,4 +150,4 @@ No incluir en respuestas: existencia de correo, datos del denunciante, clave pú
 
 ## 11. Estado de cambios
 
-Este documento se incorpora únicamente como especificación técnica. No se creó código de Edge Function, migración ejecutable ni secreto; no se ejecutó SQL; no se modificaron tablas, RLS, Auth, Storage, funciones activas, Vercel ni la aplicación Tafí. No se generó costo.
+Este documento se incorpora únicamente como especificación técnica. Se creó un prototipo local aislado sin conexión a servicios ni persistencia; no es una Edge Function. No se creó migración ejecutable ni secreto; no se ejecutó SQL; no se modificaron tablas, RLS, Auth, Storage, funciones activas, Vercel ni la aplicación Tafí. No se generó costo.
