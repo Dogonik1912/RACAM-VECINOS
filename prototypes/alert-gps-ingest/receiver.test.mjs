@@ -265,6 +265,36 @@ test("supports controlled key rotation with overlap and rejects the revoked old 
   }).receiptStatus, "verified_local_prototype");
 });
 
+
+test("rejects private, non-P-256, extended, or non-canonical JWK records", () => {
+  const request = makeRequest();
+  const invalidJwks = [
+    { ...jwk, d: b64url(Buffer.alloc(32, 7)) },
+    { ...jwk, crv: "P-384" },
+    { ...jwk, use: "sig" },
+    { ...jwk, x: b64url(Buffer.alloc(31, 1)) },
+    { ...jwk, y: "not*base64url" },
+  ];
+  for (const invalidJwk of invalidJwks) {
+    const invalidRegistry = {
+      "fixture-community-a": {
+        status: "active",
+        keys: {
+          "fixture-key-1": {
+            jwk: invalidJwk,
+            notBefore: now - 3600,
+            notAfter: now + 3600,
+            revokedAt: null,
+          },
+        },
+      },
+    };
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: invalidRegistry, nowSeconds: now,
+    }), { code: "invalid_assertion" });
+  }
+});
+
 test("rejects a payload hash that is not exactly 32 bytes", () => {
   const request = makeRequest({ claimOverrides: { payload_sha256: "YWJj" } });
   assert.throws(() => verifyAlertRequest({
