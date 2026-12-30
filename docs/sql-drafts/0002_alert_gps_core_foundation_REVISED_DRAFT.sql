@@ -75,19 +75,21 @@ create table alert_gps_private.alert_jti_claims (
   incident_id uuid not null,
   payload_sha256 bytea not null check (octet_length(payload_sha256) = 32),
   claimed_at timestamptz not null default now(),
-  primary key (issuer_community_id, jti)
+  primary key (issuer_community_id, jti),
+  unique (issuer_community_id, jti, incident_id, payload_sha256)
 );
 
 create table alert_gps_private.alert_event_receipts (
   issuer_community_id uuid not null,
   jti text not null,
   incident_id uuid not null,
+  payload_sha256 bytea not null check (octet_length(payload_sha256) = 32),
   result_code text not null
     check (result_code in ('accepted','duplicate','idempotency_conflict')),
   received_at timestamptz not null default now(),
   primary key (issuer_community_id, jti),
-  foreign key (issuer_community_id, jti)
-    references alert_gps_private.alert_jti_claims(issuer_community_id, jti),
+  foreign key (issuer_community_id, jti, incident_id, payload_sha256)
+    references alert_gps_private.alert_jti_claims(issuer_community_id, jti, incident_id, payload_sha256),
   foreign key (issuer_community_id, incident_id)
     references alert_gps_private.alert_incidents(issuer_community_id, incident_id)
 );
@@ -181,8 +183,8 @@ begin
 
   if v_existing_hash is distinct from p_payload_sha256 then
     insert into alert_gps_private.alert_event_receipts
-      (issuer_community_id, jti, incident_id, result_code)
-    values (v_community_id, p_jti, p_incident_id, 'idempotency_conflict');
+      (issuer_community_id, jti, incident_id, payload_sha256, result_code)
+    values (v_community_id, p_jti, p_incident_id, p_payload_sha256, 'idempotency_conflict');
 
     return jsonb_build_object('code','idempotency_conflict');
   end if;
@@ -193,15 +195,15 @@ begin
     values (v_community_id, p_incident_id, 'received', null, 'received', 'system');
 
     insert into alert_gps_private.alert_event_receipts
-      (issuer_community_id, jti, incident_id, result_code)
-    values (v_community_id, p_jti, p_incident_id, 'accepted');
+      (issuer_community_id, jti, incident_id, payload_sha256, result_code)
+    values (v_community_id, p_jti, p_incident_id, p_payload_sha256, 'accepted');
 
     return jsonb_build_object('code','accepted');
   end if;
 
   insert into alert_gps_private.alert_event_receipts
-    (issuer_community_id, jti, incident_id, result_code)
-  values (v_community_id, p_jti, p_incident_id, 'duplicate');
+    (issuer_community_id, jti, incident_id, payload_sha256, result_code)
+  values (v_community_id, p_jti, p_incident_id, p_payload_sha256, 'duplicate');
 
   return jsonb_build_object('code','duplicate');
 end;
