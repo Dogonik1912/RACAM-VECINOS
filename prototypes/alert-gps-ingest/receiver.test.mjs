@@ -153,3 +153,103 @@ test("rejects an unregistered issuer", () => {
     ...request, keyRegistry: registry, nowSeconds: now,
   }), { code: "issuer_not_allowed" });
 });
+
+
+test("rejects an incorrect audience, purpose, or schema version", () => {
+  for (const claimOverrides of [
+    { aud: "wrong-audience" },
+    { purpose: "wrong-purpose" },
+    { schema_version: "9.9.9" },
+  ]) {
+    const request = makeRequest({ claimOverrides });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_assertion" });
+  }
+});
+
+test("rejects unsupported JOSE header parameters", () => {
+  const request = makeRequest({ headerOverrides: { crit: ["b64"] } });
+  assert.throws(() => verifyAlertRequest({
+    ...request, keyRegistry: registry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+});
+
+test("rejects an assertion issued too far in the future or valid for over 120 seconds", () => {
+  for (const claimOverrides of [
+    { iat: now + 31, exp: now + 90 },
+    { iat: now, exp: now + 121 },
+  ]) {
+    const request = makeRequest({ claimOverrides });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_assertion" });
+  }
+});
+
+test("rejects revoked, not-yet-valid, expired, or malformed key windows", () => {
+  const request = makeRequest();
+  const variants = [
+    { ...registry["fixture-community-a"].keys["fixture-key-1"], revokedAt: now - 1 },
+    { ...registry["fixture-community-a"].keys["fixture-key-1"], notBefore: now + 1 },
+    { ...registry["fixture-community-a"].keys["fixture-key-1"], notAfter: now - 1 },
+    { jwk, revokedAt: null },
+  ];
+  for (const keyRecord of variants) {
+    const isolatedRegistry = {
+      "fixture-community-a": {
+        status: "active",
+        keys: { "fixture-key-1": keyRecord },
+      },
+    };
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: isolatedRegistry, nowSeconds: now,
+    }), { code: "invalid_assertion" });
+  }
+});
+
+test("rejects a payload hash that is not exactly 32 bytes", () => {
+  const request = makeRequest({ claimOverrides: { payload_sha256: "YWJj" } });
+  assert.throws(() => verifyAlertRequest({
+    ...request, keyRegistry: registry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+});
+
+test("rejects malformed attachment metadata", () => {
+  const cases = [
+    [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/gif", byte_size: 128 }],
+    [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/jpeg", byte_size: 0 }],
+    [{ attachment_id: randomUUID(), private_transfer_reference: "opaque", media_type: "image/jpeg", byte_size: 1.5 }],
+  ];
+  for (const attachments of cases) {
+    const request = makeRequest({ payload: makePayload({ attachments }) });
+    assert.throws(() => verifyAlertRequest({
+      ...request, keyRegistry: registry, nowSeconds: now,
+    }), { code: "invalid_payload" });
+  }
+});
+
+test("rejects a non-string authorization value, including duplicate-header representations", () => {
+  const request = makeRequest();
+  assert.throws(() => verifyAlertRequest({
+    ...request, authorization: [request.authorization, request.authorization],
+    keyRegistry: registry, nowSeconds: now,
+  }), { code: "invalid_assertion" });
+});
+
+test("allows a legitimate retry with a fresh JTI and the same incident and body", () => {
+  const payload = makePayload();
+  const first = makeRequest({ payload });
+  const retry = makeRequest({ payload });
+  assert.equal(first.claims.payload_sha256, retry.claims.payload_sha256);
+  assert.equal(first.claims.jti === retry.claims.jti, false);
+  const consumed = new Set();
+  const firstResult = verifyAlertRequest({
+    ...first, keyRegistry: registry, consumedJtis: consumed, nowSeconds: now,
+  });
+  const retryResult = verifyAlertRequest({
+    ...retry, keyRegistry: registry, consumedJtis: consumed, nowSeconds: now,
+  });
+  assert.equal(firstResult.incidentId, retryResult.incidentId);
+  assert.equal(consumed.size, 2);
+});
