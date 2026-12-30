@@ -2,7 +2,8 @@
 
 Fecha: 30 de diciembre de 2026  
 Rama revisada: `main`  
-Commit revisado: `363aa64750fa88ee6dba086900d30b01697091b3`  
+Commit base revisado: `363aa64750fa88ee6dba086900d30b01697091b3`  
+Corrección documental/SQL posterior: `33a71a66b335441d5ea01146ad7e36e92ede25c4` y `9864c0854d1413d49b01e75adbf4d52073c34639`  
 Alcance: lectura estática de SQL M001 V2, pruebas SQL, receptor criptográfico local y adaptador HTTP de laboratorio.  
 Estado: **revisión documental; no es auditoría externa certificada ni autorización de despliegue**.
 
@@ -10,18 +11,20 @@ Estado: **revisión documental; no es auditoría externa certificada ni autoriza
 
 El diseño tiene controles valiosos: identidad compuesta emisor/incidente, claim único de JTI, recibos vinculados por FK compuesta, transacción atómica, RLS forzado, revocación explícita de EXECUTE y separación del receptor local respecto de producción.
 
-La revisión encontró un bloqueo concreto en la transferencia de propiedad del borrador SQL y una brecha entre lo que demuestra CI y lo que se necesita demostrar en Supabase. Por eso M001 V2 **no debe ejecutarse ni declararse listo** hasta resolver y volver a probar estos puntos.
+La revisión encontró un bloqueo en la transferencia de propiedad y una brecha entre lo que demuestra CI y lo que se necesita demostrar en Supabase. El bloqueo de diseño REV-01 se corrigió en el borrador V2.1 y se añadió una prueba de la secuencia temporal de permisos. La compatibilidad con el rol real de migración de Supabase sigue sin demostrarse; M001 **continúa no ejecutable** hasta completar esa aceptación.
 
 ## Hallazgos
 
-### REV-01 — Bloqueo en la transferencia de propiedad del esquema
-**Severidad: bloqueante para ejecutar el borrador tal como está.**
+### REV-01 — Transferencia de propiedad del esquema
+**Estado: corrección aplicada en borrador V2.1; aceptación Supabase pendiente.**
 
-El borrador concede a `alert_gps_rpc_owner` solamente `USAGE` sobre `alert_gps_private`, pero luego transfiere a ese rol la propiedad de seis tablas y de la función. PostgreSQL 17 exige que el nuevo propietario tenga `CREATE` sobre el esquema y que el rol ejecutor pueda hacer `SET ROLE` al nuevo propietario (salvo ejecución como superusuario). El SQL no prepara explícitamente esas condiciones.
+La versión inicial concedía solo `USAGE` al propietario dedicado y no preparaba los requisitos de `ALTER ... OWNER TO`. PostgreSQL 17 exige que el nuevo propietario tenga `CREATE` en el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario.
 
-La cuenta `postgres` de Supabase tiene privilegios administrativos, pero no es superusuario. Por tanto, no se puede inferir que una migración que pasa en CI bajo un rol privilegiado equivalente a superusuario vaya a pasar en el proyecto Supabase.
+**Corrección incorporada:** el borrador ahora concede `CREATE` al rol propietario y membresía temporal al ejecutor con `INHERIT FALSE, SET TRUE); transfiere las seis tablas y la función; y revoca inmediatamente la membresía y `CREATE`. También falla de forma cerrada si el rol propietario preexistente ya tiene membresías u objetos propios ajenos al borrador.
 
-**Corrección requerida antes de cualquier ejecución:** diseñar una secuencia controlada de privilegios temporales para la transferencia de propiedad, comprobar la capacidad real de `SET ROLE` del ejecutor en un proyecto aislado Supabase y retirar `CREATE` al rol propietario inmediatamente después. No añadir membresías permanentes ni dejar al propietario capacidad de crear objetos. La prueba debe ejecutarse con el mismo tipo de rol y restricciones del entorno destino, no solo con un superusuario PostgreSQL genérico.
+Se añadió una prueba CI que realiza la transferencia bajo un rol actor NOLOGIN no superusuario y comprueba que la propiedad se transfiere y que la membresía temporal y el permiso `CREATE` quedan revocados. Esta prueba valida la secuencia de privilegios de PostgreSQL, pero **no demuestra** que el rol de migración de un proyecto Supabase pueda crear el rol BYPASSRLS, otorgarse SET ROLE ni ejecutar toda la migración. Esa aceptación sigue pendiente en un proyecto desechable aislado.
+
+La cuenta `postgres` de Supabase no es superusuario; no se debe inferir compatibilidad con Supabase a partir de una suite ejecutada como superusuario PostgreSQL.
 
 ### REV-02 — La prueba CI no demuestra compatibilidad de privilegios con Supabase
 **Severidad: alta; bloqueo de aceptación.**
@@ -73,17 +76,17 @@ Estos controles no sustituyen la prueba de privilegios real en Supabase ni la re
 
 ## Plan de cierre ordenado
 
-1. Corregir REV-01 en un nuevo borrador SQL, sin ejecutar migraciones.
-2. Repetir tests PostgreSQL y concurrencia con pruebas específicas de transferencia de propietario.
-3. Preparar una prueba aislada que reproduzca el rol real de migración Supabase; verificar roles, membresías, grants, RLS y Data API.
-4. Completar vectores criptográficos de integración y revisar la futura Edge Function.
-5. Demostrar backup y restauración, definir rollback y cerrar aprobación legal/privacidad.
-6. Solicitar autorización específica antes de cualquier cambio en Supabase o despliegue.
+1. Ejecutar CI para el borrador V2.1, pruebas de transferencia de propietario y concurrencia.
+2. Preparar una prueba aislada que reproduzca el rol real de migración Supabase; verificar creación de rol BYPASSRLS, membresías SET, grants, RLS y Data API.
+3. Completar vectores criptográficos de integración y revisar la futura Edge Function.
+4. Demostrar backup y restauración, definir rollback y cerrar aprobación legal/privacidad.
+5. Solicitar autorización específica antes de cualquier cambio en Supabase o despliegue.
 
 ## Fuentes técnicas consultadas
 
 - PostgreSQL 17, privilegios y transferencia de propiedad: https://www.postgresql.org/docs/17/ddl-priv.html
 - PostgreSQL 17, ALTER TABLE y requisitos del nuevo propietario: https://www.postgresql.org/docs/17/sql-altertable.html
+- PostgreSQL 17, GRANT y opciones SET/INHERIT de membresía: https://www.postgresql.org/docs/17/sql-grant.html
 - Supabase, roles PostgreSQL y privilegios del rol `postgres`: https://supabase.com/docs/guides/database/postgres/roles
 - Supabase, SECURITY DEFINER y BYPASSRLS: https://supabase.com/docs/guides/database/postgres/row-level-security
 
