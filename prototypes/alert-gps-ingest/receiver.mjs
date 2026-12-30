@@ -26,12 +26,17 @@ function decodeBase64urlStrict(value) {
   return decoded;
 }
 
-function parseJsonSegment(segment) {
+function parseJsonBytes(bytes, errorCode) {
   try {
-    return JSON.parse(decodeBase64urlStrict(segment).toString("utf8"));
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return JSON.parse(text);
   } catch {
-    fail("invalid_assertion");
+    fail(errorCode);
   }
+}
+
+function parseJsonSegment(segment) {
+  return parseJsonBytes(decodeBase64urlStrict(segment), "invalid_assertion");
 }
 
 function validatePayload(payload) {
@@ -127,6 +132,9 @@ export function verifyAlertRequest({
   if (!issuer || issuer.status !== "active") fail("issuer_not_allowed");
   const keyRecord = issuer.keys?.[header.kid];
   if (!keyRecord || keyRecord.revokedAt != null ||
+      !Number.isSafeInteger(keyRecord.notBefore) ||
+      !Number.isSafeInteger(keyRecord.notAfter) ||
+      keyRecord.notAfter <= keyRecord.notBefore ||
       nowSeconds < keyRecord.notBefore || nowSeconds > keyRecord.notAfter) {
     fail("invalid_assertion");
   }
@@ -148,18 +156,14 @@ export function verifyAlertRequest({
   if (!validSignature) fail("invalid_assertion");
 
   const expectedHash = decodeBase64urlStrict(claims.payload_sha256);
+  if (expectedHash.length !== 32) fail("invalid_assertion");
   const actualHash = createHash("sha256").update(rawBody).digest();
   if (expectedHash.length !== actualHash.length ||
       !timingSafeEqual(expectedHash, actualHash)) {
     fail("invalid_assertion");
   }
 
-  let payload;
-  try {
-    payload = JSON.parse(rawBody.toString("utf8"));
-  } catch {
-    fail("invalid_payload");
-  }
+  const payload = parseJsonBytes(rawBody, "invalid_payload");
   validatePayload(payload);
 
   // In production this consumption must be atomic with receipt/incident persistence.
