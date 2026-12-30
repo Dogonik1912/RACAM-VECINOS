@@ -237,3 +237,18 @@ El orden de construcción, puertas de aprobación, dependencias, pruebas, despli
 El plan establece como bloqueos previos a producción la identificación de un proyecto Supabase nacional independiente, la aprobación legal/retención, la validación de coberturas territoriales y la revisión de seguridad. No autoriza reutilizar el proyecto comunitario existente ni modificar Tafí del Valle por defecto.
 
 El plan es documentación de ejecución. No se han aplicado migraciones, creado recursos ni desplegado cambios.
+
+
+## 19. Infraestructura nacional existente — verificación 30 de diciembre de 2026
+
+Se confirmó mediante inspección de solo lectura que ya existe un proyecto Supabase independiente `RACAM ARGENTINA`, separado de `RACAM VECINOS), y un proyecto Vercel `racam-argentina` con dominio de producción verificado. No es necesario crear otro proyecto Supabase para continuar el diseño.
+
+El proyecto nacional contiene el directorio y el CMS, pero aún no contiene las tablas ni las funciones de ALERTA GPS. Las políticas RLS actuales del esquema nacional no tienen políticas explícitas; RLS está habilitado, por lo que el acceso directo queda denegado por defecto. La revisión de las funciones privilegiadas y sus autorizaciones es una condición previa.
+
+El bucket institucional existente es público y no puede usarse para originales ni fotografías privadas de ALERTA GPS. Se requiere almacenamiento privado separado.
+
+El inventario, las advertencias y los bloqueos pendientes están documentados en:
+
+- `docs/INVENTARIO_INFRAESTRUCTURA_NACIONAL_Y_BLOQUEOS_ALERTA_GPS.md`
+
+La verificación no creó ni modificó recursos, no leyó secretos y no desplegó cambios.
