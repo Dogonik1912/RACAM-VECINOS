@@ -175,3 +175,19 @@ La transferencia de adjuntos debe ser controlada, temporal y auditable. No se co
 ## 9. Límites
 
 Este archivo y el contrato describen diseño. No crean tablas, claves, secretos, buckets, funciones, endpoints ni pantallas. No modifican Supabase, Auth, Storage, Vercel ni aplicaciones desplegadas. No se ha realizado despliegue. La implementación requiere autorización específica y revisión de seguridad.
+
+
+## 10. Decisiones complementarias de conservación y adjuntos
+
+Se documentó el criterio técnico conservador para custodia del expediente original, transferencia mínima entre comunidades, fotografías privadas, sanitización de derivados, aviso al vecino y condiciones legales previas a producción:
+
+- `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
+
+Reglas principales:
+- El proyecto comunitario de origen conserva el expediente fuente conforme a una política de retención que debe aprobarse; reasignar no lo borra.
+- El destino recibe solo una proyección operativa mínima.
+- Los originales fotográficos permanecen privados; los derivados públicos se re-codifican y se limpian de EXIF/GPS.
+- La transferencia de archivos usa autorización servidor-a-servidor de un solo uso, limitada por incidente, archivo, destinatario y vencimiento.
+- Sin base jurídica, aviso y revisión legal aprobados, no se activa transferencia intercomunitaria automática; la alerta permanece en revisión nacional.
+
+El criterio es de diseño y no fija plazos legales ni sustituye asesoría jurídica.
