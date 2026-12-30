@@ -190,4 +190,4 @@ No se aprueba el receptor hasta:
 
 ## 12. Registro de ejecución
 
-Estado actual: **7 pruebas unitarias locales del prototipo ejecutadas y aprobadas (Node.js v22.16.0; 7/7, 0 fallidas)**. La ejecución detectó un defecto en la importación de JWK que fue corregido en el verificador y confirmado por la suite. Esta matriz de integración completa sigue sin ejecutarse. No se creó código de producción, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
+Estado actual: **15 pruebas unitarias del prototipo ejecutadas y aprobadas en GitHub Actions (Node.js v22.23.5; 15/15, 0 fallidas)**. La suite cubre firma, hash, claims, ventana temporal, claves, replay, límite de adjuntos, metadatos y reintento con JTI nueva. La matriz de integración completa sigue sin ejecutarse. No se creó código de producción, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
