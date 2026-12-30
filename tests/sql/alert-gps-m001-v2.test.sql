@@ -45,6 +45,18 @@ begin
   r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000003',h2,'test');
   if r->>'code' <> 'idempotency_conflict' then raise exception 'expected idempotency_conflict, got %',r; end if;
 
+  -- A conflicting retry must preserve the original hash and create only a conflict receipt.
+  if not exists (
+    select 1 from alert_gps_private.alert_incidents
+    where issuer_community_id=a and incident_id=incident
+      and source_payload_hash=h1
+  ) then raise exception 'idempotency conflict changed the original incident hash'; end if;
+  if not exists (
+    select 1 from alert_gps_private.alert_event_receipts
+    where issuer_community_id=a and jti='JTI00000000000003'
+      and result_code='idempotency_conflict' and payload_sha256=h2
+  ) then raise exception 'idempotency conflict receipt missing or incorrect'; end if;
+
   -- Same incident UUID from another issuer is a separate identity.
   r := alert_gps_private.receive_alert_v1('ci-emitter-b',incident,'JTI00000000000004',h2,'test');
   if r->>'code' <> 'accepted' then raise exception 'expected second issuer accepted, got %',r; end if;
