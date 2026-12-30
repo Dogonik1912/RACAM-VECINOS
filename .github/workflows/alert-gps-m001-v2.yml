@@ -7,11 +7,13 @@ on:
       - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
       - 'tests/sql/alert-gps-m001-v2.test.sql'
       - 'tests/sql/alert-gps-m001-v2-concurrency.sh'
+      - 'prototypes/alert-gps-ingest/**'
       - '.github/workflows/alert-gps-m001-v2.yml'
   pull_request:
     paths:
       - 'docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql'
       - 'tests/sql/alert-gps-m001-v2.test.sql'
+      - 'prototypes/alert-gps-ingest/**'
       - '.github/workflows/alert-gps-m001-v2.yml'
   workflow_dispatch:
 
@@ -37,6 +39,8 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: Run local ES256 verifier tests
+        run: node --test prototypes/alert-gps-ingest/receiver.test.mjs
       - name: Run isolated SQL smoke tests
         env:
           PGHOST: localhost
