@@ -218,9 +218,8 @@ test("isolates identical kid values between different community issuers", () => 
       keys: { "fixture-key-1": { jwk, notBefore: now - 3600, notAfter: now + 3600, revokedAt: null } },
     },
   };
-  const crossIssuerRequest = makeRequest({ claimOverrides: { iss: "fixture-community-b" } });
   assert.throws(() => verifyAlertRequest({
-    ...crossIssuerRequest, keyRegistry: isolatedRegistry, nowSeconds: now,
+    ...request, keyRegistry: isolatedRegistry, nowSeconds: now,
   }), { code: "invalid_assertion" });
   assert.equal(request.claims.iss, "fixture-community-a");
 });
