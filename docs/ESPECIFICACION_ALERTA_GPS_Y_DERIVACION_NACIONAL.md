@@ -46,6 +46,26 @@ Resiliencia y cuotas:
 
 Georef es un servicio público gratuito, sujeto a cuotas y condiciones de uso. La aplicación debe atribuir la fuente como “Servicio Georef – argentina.gob.ar/georef” y respetar la licencia CC BY 4.0 al reutilizar sus datos. La disponibilidad externa no debe ser una dependencia crítica para aceptar y guardar una alerta.
 
+## 2.2 Criterio de correspondencia territorial y habilitación de asignación automática
+
+La respuesta de `/ubicacion` identifica provincia, departamento y municipio cuando corresponde; no identifica necesariamente la localidad puntual. Por eso, provincia + departamento o provincia + municipio no bastan por sí solos para asignar una alerta a una comunidad cuyo alcance sea una localidad.
+
+Reglas obligatorias:
+- No asignar automáticamente por coincidencia aproximada de nombres, código postal, centroide, municipio o departamento.
+- La correspondencia debe usar identificadores oficiales Georef cuando estén disponibles y una relación RACAM revisada que defina expresamente el territorio cubierto por cada comunidad.
+- La cobertura de una comunidad debe representar su alcance real (localidad o conjunto de localidades), no asumir que cubre todo el departamento o municipio.
+- Si el punto cae en un territorio que contiene varias localidades posibles, o la cobertura RACAM no está definida de forma verificable, usar `national_review`.
+- Las equivalencias por nombre solo pueden servir para proponer candidatos a revisión; nunca son prueba suficiente para asignar.
+- Registrar quién verificó cada correspondencia, cuándo, con qué fuente/identificador y cuándo fue revisada por última vez.
+- No incorporar ni descargar un padrón completo de Georef para resolver estas correspondencias. Se completarán de manera gradual cuando sea necesario y mediante revisión administrativa.
+
+Estado observado en la inspección de solo lectura del proyecto RACAM VECINOS (30-12-2026):
+- Hay una comunidad activa: RACAM VECINOS Tafí del Valle.
+- Su localidad asociada figura como “Tafí del Valle”, provincia “Tucumán”; el campo de departamento está vacío.
+- Las 22.784 filas de `racam_localities` tienen `georef_id` nulo/vacío.
+- La tabla de localidades no dispone actualmente de geometrías territoriales.
+- En consecuencia, todavía no existe evidencia suficiente en los datos actuales para habilitar asignación automática territorial. Hasta que se revise y documente la cobertura de Tafí del Valle, sus alertas deberán entrar en revisión nacional, sin impedir su recepción.
+
 ## 3. Resolución territorial y derivación
 
 La asignación automática utiliza coordenadas y referencias territoriales oficiales (Georef), junto con el directorio RACAM y las comunidades activas. El código postal es un dato auxiliar, nunca la única clave territorial.
