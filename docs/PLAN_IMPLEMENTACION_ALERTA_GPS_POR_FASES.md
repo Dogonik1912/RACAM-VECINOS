@@ -316,3 +316,7 @@ La revisión de diferencias entre producción Vercel y `main`, de cambios de aut
 - `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
 
 No desplegar en bloque los commits pendientes. La revisión debe preceder cualquier cambio de aplicación y no autoriza modificaciones en Tafí.
+
+## Documento técnico del backend nacional
+
+La implementación técnica detallada, contrastada con el proyecto Supabase RACAM Argentina ya identificado (`rmttldhnccirmvxgbmzw`), se mantiene en [IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md](IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md). Es un diseño previo: no se han aplicado migraciones ni desplegado funciones.
