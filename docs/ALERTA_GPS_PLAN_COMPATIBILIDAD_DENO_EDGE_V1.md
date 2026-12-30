@@ -139,3 +139,26 @@ Se corrigió un error de tipado en el test de revocación, tipando explícitamen
 ### Límite de lo demostrado
 
 La suite ejecuta el código bajo Deno 2.9.10 en GitHub Actions, usando APIs web estándar y objetos `Request` / `Response`. No es todavía una prueba dentro de la imagen/servidor gestionado de Supabase Edge Runtime ni dentro de una función desplegada. Tampoco hay persistencia transaccional, replay protection durable, autenticación de usuario final, adjuntos, routing territorial ni mapa público conectados. El 503 deliberado continúa siendo obligatorio para requests válidos hasta que la recepción atómica esté implementada y revisada.
+
+
+## Supabase Edge Runtime local — primera aceptación de integración (2026-12-30)
+
+Commit probado: `5731b32e5a7cd456014f3f62ea9a4ed2108d015c`.  
+Workflow: [52845773987](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52845773987) — **SUCCESS**.  
+Job: `163590581899`. Imagen Edge Runtime descargada: `public.ecr.aws/supabase/edge-runtime:v1.83.0`.
+
+Resultado observado en los logs:
+- Se creó un proyecto Supabase local descartable y no vinculado.
+- Se inició correctamente el stack local completo.
+- La función `alert-gps-ingest` recibió una solicitud sintética firmada con JWS ES256.
+- La función verificó la solicitud dentro del contenedor Supabase Edge Runtime y respondió exactamente HTTP 503 con `{"code":"temporary_failure"}`, que es la respuesta deliberada mientras no exista persistencia transaccional.
+- La etapa de apagado detuvo correctamente el stack local.
+- La ejecución completa y la limpieza finalizaron SUCCESS.
+
+La configuración de prueba elimina el `config.jsonc` generado por la CLI porque tenía precedencia sobre `config.toml`; de ese modo se aplicó la configuración explícita de la función para esta prueba aislada.
+
+### Alcance y límites
+
+**Se confirma compatibilidad de ejecución del receptor/adaptador probado con el Supabase Edge Runtime local de la imagen indicada**, incluyendo verificación de una solicitud sintética válida y respuesta HTTP esperada. Esto cierra la incertidumbre previa sobre ejecutar solo bajo Deno estándar.
+
+No demuestra comportamiento en una función desplegada/gestionada en la nube, persistencia atómica, protección durable contra replay, permisos/RLS, integración con Auth o Storage, procesamiento de adjuntos, routing territorial ni mapa público. No se usaron credenciales ni datos reales, no se vinculó el proyecto RACAM, no se ejecutó SQL, no se desplegó y no se modificó `main`. El receptor continúa sin confirmar recepción: 503 sigue siendo la respuesta correcta hasta implementar y revisar la transacción durable.
