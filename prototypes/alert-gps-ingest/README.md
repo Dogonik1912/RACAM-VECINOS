@@ -106,3 +106,6 @@ La llamada contiene exactamente emisor, `incident_id`, JTI, hash SHA-256 en form
 ## Composición del runtime por emisor
 
 `edge-runtime.deno.ts` compone la carga acotada de claves públicas del emisor con la frontera HTTP y la transacción durable. El claim `iss` se decodifica únicamente como pista para consultar una sola comunidad; no se considera autenticado hasta que `receiver.deno.ts` verifica la firma ES256, audiencia, propósito, vigencia, hash y estructura del evento. Si la consulta de claves falla, devuelve 503 y no intenta persistir. La escritura durable solo ocurre después de completar la verificación. El runtime aún es un componente de laboratorio: falta conectarlo al entrypoint real de Supabase Edge, configurar secretos y validar el SQL en un entorno aislado autorizado.
+
+
+`alert-gps-runtime.deno.ts` une ambos adaptadores RPC en una sola fábrica: primero consulta el conjunto de claves públicas del emisor, después valida el JWS y el cuerpo, y solo entonces permite invocar la transacción atómica de recepción. Las pruebas comprueban que una firma inválida nunca alcanza la RPC de escritura. Sigue siendo un runtime de laboratorio sin cliente/secretos reales ni despliegue.
