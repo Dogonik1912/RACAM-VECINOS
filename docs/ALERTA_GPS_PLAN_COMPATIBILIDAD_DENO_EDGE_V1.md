@@ -91,3 +91,19 @@ Esto no autoriza producción. Persisten los bloqueos separados: entorno Supabase
 - El receptor HTTP de laboratorio responde 503 temporary_failure incluso ante request criptográficamente válido porque no tiene persistencia durable.
 - No se creó ni desplegó Edge Function.
 - No se ejecutó SQL ni se modificó Supabase, Vercel o RACAM VECINOS — Tafí del Valle.
+
+## Resultado de laboratorio Deno 2 y compatibilidad cruzada
+
+Fecha de ejecución: 2026-12-30. Runtime instalado por CI: Deno 2.9.10.
+
+- Suite Web Crypto: 5 pruebas aprobadas inicialmente (ES256 P-256, firma JOSE de 64 bytes, importación de JWK pública, rechazo de alteraciones y validación estricta de claves).
+- Se agregaron vectores efímeros generados en cada ejecución para probar interoperabilidad bidireccional:
+  - Node.js firma un JWS ES256 y Deno Web Crypto verifica la firma y reproduce SHA-256 del cuerpo.
+  - Deno Web Crypto firma un JWS ES256 y el verificador Node.js existente valida firma, claims, hash y estructura del payload.
+- Resultado final del workflow: SUCCESS. Ejecución GitHub Actions: 52842383410.
+- Las claves son efímeras y los cuerpos son datos sintéticos; los vectores se guardan solo en `/tmp` durante el job. No se usan secretos, Supabase, Vercel, Storage ni datos reales.
+- Se normaliza la JWK pública a los cuatro campos criptográficos `kty`, `crv`, `x`, `y` para el registro del verificador Node; los metadatos opcionales de exportación Web Crypto se aceptan solo en la prueba Deno bajo allowlist explícita.
+
+### Alcance de esta aprobación
+
+La prueba demuestra interoperabilidad criptográfica de laboratorio entre Node.js y Web Crypto de Deno 2 para el perfil ES256/P-256 y el formato JOSE P1363, además de verificación del hash del cuerpo en ambos sentidos. **No** demuestra todavía ejecución dentro del runtime gestionado de Supabase Edge, compatibilidad con su adaptador HTTP real, persistencia atómica de JTI/recibos/incidentes, permisos/RLS, manejo de adjuntos, ni seguridad operacional. No habilita despliegue ni ejecución de migraciones. La rama continúa separada de `main`.
