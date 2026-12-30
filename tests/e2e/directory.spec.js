@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/functions/v1/national-directory", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) })
   );
-  await page.goto("/racam-argentina/index.html");
+  await page.goto("/index.html");
   await expect(page.locator("#province option")).toHaveCount(4);
 });
 
@@ -125,7 +125,7 @@ test("los enlaces de LinkedIn e Instagram navegan en la misma pestaña", async (
     await expect(page).toHaveURL(new RegExp(new URL(item.url).hostname.replaceAll(".", "\\.")));
     await expect(page).toHaveTitle("Destino externo de prueba");
     await page.goBack();
-    await expect(page).toHaveURL(/racam-argentina\/index\.html$/);
+    await expect(page).toHaveURL(/index\.html$/);
   }
 });
 
