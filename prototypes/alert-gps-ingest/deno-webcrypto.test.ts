@@ -28,10 +28,11 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
 function validatePublicJwk(jwk: JsonWebKey): void {
   const keys = Object.keys(jwk).sort().join(",");
   assert(
-    keys === "crv,ext,key_ops,kty,x,y",
+    keys === "alg,crv,ext,key_ops,kty,x,y",
     "JWK must contain only public P-256 fields and Web Crypto export metadata",
   );
   assert(jwk.kty === "EC" && jwk.crv === "P-256", "JWK must be EC P-256");
+  assert(jwk.alg === "ES256", "JWK algorithm must be ES256");
   assert(jwk.ext === true, "public JWK must be exportable metadata only");
   assert(
     Array.isArray(jwk.key_ops) && jwk.key_ops.length === 1 && jwk.key_ops[0] === "verify",
@@ -72,7 +73,6 @@ Deno.test("Web Crypto ES256 emits a 64-byte JOSE P1363 signature and verifies it
 
 Deno.test("public JWK import verifies a signature without private key material", async () => {
   const fixture = await makeFixture();
-  console.log("DENO_EXPORTED_JWK_KEYS", Object.keys(fixture.publicJwk).sort());
   validatePublicJwk(fixture.publicJwk);
   const imported = await crypto.subtle.importKey(
     "jwk", fixture.publicJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
