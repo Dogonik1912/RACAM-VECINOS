@@ -96,7 +96,7 @@ El `jti` identifica una entrega firmada y se consume una sola vez. El `incident_
 
 - Coincidencia territorial verificada y única: `assigned`, sujeto a confirmación de recepción de la comunidad destino.
 - Falta de correspondencia, baja precisión, ambigüedad, error Georef o conflicto: `national_review`.
-- No existe comunidad activa para el territorio: `national_only`.
+- No existe comunidad activa para el territorio: `national_review` con `routing_outcome = no_active_community`; no se utiliza un estado `national_only`.
 - Reasignación administrativa: conserva el mismo `incident_id`, registra destino anterior/nuevo y motivo; nunca inserta un segundo incidente lógico.
 - La comunidad destino confirma la recepción con un evento autenticado y el mismo `incident_id`; luego actualiza sus estados operativos mediante eventos versionados.
 
@@ -209,3 +209,8 @@ Se agregó la máquina de estados canónica, transiciones autorizadas, reglas de
 - `docs/MAQUINA_ESTADOS_Y_PRUEBAS_ALERTA_GPS.md`
 
 La máquina rechaza transiciones no listadas; la confirmación del destino es obligatoria; los fallos técnicos no se convierten en rechazo del vecino; y todo reintento/reasignación conserva el mismo `incident_id`.
+
+
+## 13. Armonización con decisiones canónicas v1 — 30 de diciembre de 2026
+
+La decisión canónica vigente está en `docs/DECISIONES_CANONICAS_ALERTA_GPS_V1.md`. En caso de discrepancia prevalece ese documento. Los estados operativos válidos son `received`, `national_review`, `assigned`, `community_received`, `in_progress`, `resolved`, `rejected` y `reassigned`. La ausencia de comunidad activa se representa como `status = national_review` y `routing_outcome = no_active_community`; `national_only` no es un estado. La asignación automática requiere correspondencia territorial única, verificada, vigente y sin conflicto. El límite de adjuntos es cero a dos fotografías y se valida en el receptor nacional.
