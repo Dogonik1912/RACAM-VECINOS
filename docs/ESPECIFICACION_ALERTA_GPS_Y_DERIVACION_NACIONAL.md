@@ -215,3 +215,14 @@ El contrato versionado para acuses y confirmaciones firmadas se encuentra en:
 - `supabase/contracts/alert-gps-receipt.v1.json`
 
 Ambos son diseños previos a implementación. No se desplegaron funciones ni se configuraron secretos o endpoints.
+
+
+## 17. Diseño del panel nacional de administración — 30 de diciembre de 2026
+
+El diseño funcional, de navegación, roles, filtros, ficha de incidente, revisión de casos dudosos, reasignación segura, mapas, auditoría, exportaciones y criterios de aceptación se documenta en:
+
+- `docs/DISENO_PANEL_NACIONAL_ALERTA_GPS.md`
+
+El panel distingue mapa operativo restringido de mapa público sanitizado. El correo del denunciante permanece en una sección del historial nacional con permiso específico y auditoría de consulta; no aparece en bandejas, búsquedas, exportaciones ordinarias ni paneles comunitarios. La reasignación conserva el `incident_id`, incrementa `assignment_version`, revoca el destino anterior y requiere acuse válido del nuevo destino.
+
+Este documento es un diseño previo a implementación. No se han creado pantallas, tablas, políticas, funciones ni despliegues.
