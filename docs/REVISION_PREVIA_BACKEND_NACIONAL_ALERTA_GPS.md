@@ -118,3 +118,60 @@ No se cambió código, no se alteraron roles, no se modificó Auth, no se añadi
 - `docs/ARQUITECTURA_EDGE_Y_PROTOCOLO_ALERTA_GPS.md`
 - `docs/MODELO_DATOS_Y_PERMISOS_ALERTA_GPS.md`
 - `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
+
+
+## 8. Diferencia entre producción Vercel y rama main — verificación adicional
+
+Se comparó el commit del último despliegue de producción del proyecto Vercel `racam-argentina` con `main` en GitHub.
+
+- Último despliegue consultado: `READY`.
+- Commit desplegado: `379a2b40a19db8f6dfd85597414ad8675d1f392f`.
+- Rama `main`: 47 commits por delante y 0 por detrás en el momento de la consulta.
+- Los checks Vercel del commit desplegado aparecen como exitosos.
+- No se realizó despliegue nuevo.
+
+La comparación mostró cambios de código en:
+- `index.html`;
+- `supabase/functions/access/index.ts`;
+- `supabase/functions/admin/index.ts`;
+- `supabase/functions/gestiones/index.ts`;
+- `supabase/functions/notices/index.ts`.
+
+El resto de los archivos comparados incluye principalmente documentación y contratos ALERTA GPS. La diferencia de 47 commits no debe interpretarse como 47 cambios funcionales de la aplicación: contiene varios commits documentales.
+
+### 8.1 Riesgos que requieren revisión antes de desplegar
+
+En las funciones comunitarias, `main` amplía el tratamiento de solicitudes sin encabezado `Origin`:
+- Algunas respuestas CORS usan `Access-Control-Allow-Origin: *` cuando no hay Origin.
+- Algunas rutas dejan de rechazar por origen y pasan a permitir el caso sin Origin si existe un bearer token.
+- La función `access` introduce una excepción para la acción `check` con bearer token y comentarios sobre contextos Android instalados.
+
+La presencia de bearer token no demuestra por sí sola que la sesión sea válida. La función debe verificar token, usuario, acción y alcance en servidor antes de acceder a datos. La política CORS tampoco sustituye autenticación ni autorización. Se requiere revisar cada ruta y probar solicitudes sin Origin, con Origin no permitido, sin token, con token inválido, expirado y válido.
+
+En `index.html`, `main` cambia la visibilidad de controles de portada y registro, la recuperación de sesión y el tratamiento de respuestas 401 para conservar sesiones ante errores temporales. Esos cambios afectan la experiencia de RACAM VECINOS / Tafí del Valle y no deben publicarse como parte de ALERTA GPS ni sin autorización específica y pruebas de regresión.
+
+### 8.2 Decisión operativa
+
+No desplegar automáticamente los 47 commits. Antes:
+1. separar los cambios documentales de los cambios de aplicación;
+2. revisar y probar las diferencias de `index.html` y las cuatro Edge Functions comunitarias;
+3. confirmar el estado real de las funciones Supabase comunitarias frente a sus fuentes;
+4. obtener autorización específica para cualquier cambio en Tafí;
+5. desplegar únicamente un conjunto de cambios aprobado y probado, nunca por el solo hecho de que `main` esté por delante.
+
+La documentación ALERTA GPS puede permanecer en `main` sin necesidad de desplegar la aplicación.
+
+## 9. Límites de la verificación de respaldos y entornos
+
+La API disponible en esta inspección permitió verificar que el proyecto nacional no tiene ramas de desarrollo Supabase registradas. No se pudo confirmar desde las consultas disponibles la existencia, fecha, retención ni restaurabilidad de backups. Por tanto, no se considera validado el procedimiento de recuperación.
+
+Antes de migraciones:
+- comprobar en el panel de Supabase el estado y retención de backups del plan actual;
+- documentar el último backup disponible y la ventana de recuperación;
+- obtener un respaldo lógico adicional de los esquemas relevantes, si está permitido;
+- demostrar restauración en un entorno aislado;
+- no crear ramas Supabase de desarrollo hasta conocer y aceptar cualquier costo adicional.
+
+## 10. Alcance de esta ampliación
+
+La comparación de commits y lectura de archivos se realizó sin escribir en GitHub, Supabase ni Vercel. Solo se actualiza este documento de revisión. No se modificó `index.html`, ninguna Edge Function, política, bucket, Auth, proyecto ni despliegue.
