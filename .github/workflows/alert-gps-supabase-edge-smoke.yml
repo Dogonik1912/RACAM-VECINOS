@@ -94,10 +94,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ANON_KEY="$(supabase status -o env | sed -n 's/^ANON_KEY=//p' | tr -d '"')"
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
-          test -n "$ANON_KEY"
-          test -n "$DB_URL"
+          STATUS_ENV="$(supabase status -o env)"
+          ANON_KEY="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^ANON_KEY=//p' | tr -d '"')"
+          DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          if [[ -z "$ANON_KEY" || -z "$DB_URL" ]]; then
+            echo "Local Supabase status incomplete: anon_key_present=$([[ -n "$ANON_KEY" ]] && echo yes || echo no) db_url_present=$([[ -n "$DB_URL" ]] && echo yes || echo no)"
+            echo "Available status keys: $(printf '%s\n' "$STATUS_ENV" | sed -n 's/=.*//p' | paste -sd ',' -)"
+            exit 1
+          fi
           AUTHORIZATION="$(cat authorization.txt)"
           URL='http://127.0.0.1:54321/functions/v1/alert-gps-ingest'
           CURL_EXIT=0
