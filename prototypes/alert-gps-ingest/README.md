@@ -78,3 +78,12 @@ deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
 La interfaz `claimAuthorizationAtomically` es un contrato obligatorio del adaptador: debe ejecutarse en una única transacción PostgreSQL, volver a comprobar la asignación/destino/versión vigentes y reclamar de forma única tanto el JTI del grant como el JTI de la prueba del destino. Si hay replay, reasignación concurrente, revocación, error de red o error de base de datos, se deniega la autorización. No se usa caché como fallback de introspección.
 
 Las pruebas usan dependencias simuladas para comprobar orden, rechazo de introspección fuera de línea, versión/destino revocados o antiguos, sustitución de destino y fallos del claim atómico. **No prueban PostgreSQL real, durabilidad ni concurrencia entre procesos**. El adaptador de persistencia aún no existe; el receptor HTTP continúa respondiendo 503 y no entrega datos. CI específico: `.github/workflows/alert-gps-transfer-authorization.yml`.
+
+
+## Persistencia transaccional experimental para grants de transferencia
+
+El borrador `docs/sql-drafts/0003_alert_gps_transfer_authorization_REVISED_DRAFT.sql` define tablas privadas para asignación vigente, grants y consumo de JTIs, más la RPC `claim_transfer_authorization_v1`. La RPC bloquea la fila de asignación y la fila del grant, valida destino/versión/expiración/revocación y reclama los dos JTIs en una única sentencia. Si cualquiera está repetido, lanza una excepción para revertir ambos claims.
+
+La prueba `tests/sql/alert-gps-transfer-authorization.test.sql` corre después del M001 draft en un PostgreSQL 17 efímero. Comprueba aceptación, replay sin claim parcial, versión antigua, asignación inactiva, grant revocado y grant expirado. CI: workflow M001 V2.
+
+**Límites:** esto sigue siendo un borrador SQL aislado. No es migración, no fue ejecutado en Supabase remoto, no prueba aún carreras concurrentes de reasignación contra transferencia ni está conectado al endpoint Deno. La función consume los JTIs, pero el servicio debe seguir validando ES256 y consultar introspección online antes de invocarla. El receptor HTTP permanece 503.
