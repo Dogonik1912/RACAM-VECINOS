@@ -129,4 +129,9 @@ La arquitectura no debe interpretar las menciones anteriores al correo verificad
 
 ## Armonización con contrato operativo 1.1.0
 
-La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
+La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina. Las coordenadas exactas y la descripción sí llegan transitoriamente al receptor según el contrato 1.1.0 para su procesamiento; no se autoriza su persistencia nacional en Etapa A. Los originales fotográficos permanecen en Storage privado de origen. Cualquier transferencia operativa al destino requiere contrato S2S separado, autorización de un solo uso y aprobación explícita. Esta regla prevalece sobre menciones históricas incompatibles.
+
+
+## Referencia de custodia
+
+Consultar `docs/CUSTODIA_COORDENADAS_Y_FOTOGRAFIAS_ALERTA_GPS.md` para el flujo de procesamiento transitorio de coordenadas/descripción, custodia de originales, autorización de transferencia al destino, derivados públicos y pruebas de retención. Este diseño no habilita persistencia ni despliegue.
