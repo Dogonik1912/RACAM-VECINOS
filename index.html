@@ -156,15 +156,26 @@ async function validateMember(session){
  }catch(e){await authClient.auth.signOut();accessMessage(e.message||"No se pudo validar tu acceso.",true)}
 }
 function routeSession(session){
- if(new URLSearchParams(location.search).get("vista")==="publica"){
-  routedToken="";routingPromise=null;
-  document.body.classList.remove("app-open");
-  document.getElementById("adminArea").hidden=true;
-  document.getElementById("memberArea").hidden=true;
-  document.getElementById("accessPanel").hidden=true;
-  return Promise.resolve();
- }
  if(!session){routedToken="";routingPromise=null;document.getElementById("adminArea").hidden=true;document.getElementById("memberArea").hidden=true;return Promise.resolve();}
+ if(new URLSearchParams(location.search).get("vista")==="publica"){
+  routedToken=session.access_token;
+  routingPromise=(async()=>{
+   try{
+    const result=await checkLocalAdmin(session);
+    if(result.authorized){
+     document.body.classList.add("app-open");hideMainPanels("memberArea");
+     document.getElementById("memberWelcome").textContent="Bienvenido/a a RACAM. Tu cuenta administrativa también forma parte de la comunidad y puede enviar avisos y gestiones como cualquier vecino.";
+     document.getElementById("adminAccess").hidden=true;
+     await Promise.all([loadNotices(),loadGestiones()]);
+     return;
+    }
+   }catch(e){}
+   history.replaceState(null,"",location.pathname);
+   routedToken="";routingPromise=null;
+   return routeSession(session);
+  })();
+  return routingPromise;
+ }
  if(session.access_token===routedToken&&routingPromise)return routingPromise;
  routedToken=session.access_token;
  routingPromise=(async()=>{
@@ -215,7 +226,7 @@ let editingNoticeId=null;
 const noticeLabels={personal:"Aviso personal",community:"Comunidad",services:"Servicios",lost_found:"Perdidos / encontrados",other:"Otros"};
 function escNotice(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function noticeStatus(text,error=false){const el=document.getElementById("noticeFormStatus");el.textContent=text;el.style.display="block";el.classList.toggle("error",error);}
-async function noticeRequest(method="GET",body=null){const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");const r=await fetch(NOTICES_URL,{method,headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;}
+async function noticeRequest(method="GET",body=null){const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");const r=await fetch(NOTICES_URL,{method,headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json","x-racam-mode":"member"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;}
 async function loadNotices(){const list=document.getElementById("noticeList");if(!list)return;list.innerHTML='<p class="hint">Cargando avisos…</p>';try{const d=await noticeRequest();const items=d.notices||[];if(!items.length){list.innerHTML='<p class="hint">Todavía no hay avisos publicados ni avisos tuyos pendientes.</p>';return;}list.innerHTML=items.map(n=>'<article class="notice-card"><h4>'+escNotice(n.title)+'</h4><span class="notice-state">'+(n.status==="published"?"Publicado":n.status==="rejected"?"No aprobado · Revisá la observación":"Pendiente de revisión")+'</span><div class="notice-meta">'+escNotice(noticeLabels[n.category]||n.category)+' · '+escNotice(new Date(n.created_at).toLocaleString("es-AR"))+(n.status==="published"?" · Por "+escNotice(n.author_name):"")+'</div><p>'+escNotice(n.body)+'</p>'+(n.moderation_note?'<div class="notice-meta">Observación: '+escNotice(n.moderation_note)+'</div>':"")+(n.status==="pending"?'<div class="actions"><button class="primary" type="button" data-edit-notice="'+escNotice(n.id)+'">Editar</button><button class="primary" type="button" data-delete-notice="'+escNotice(n.id)+'">Eliminar</button></div>':"")+'</article>').join("");}catch(e){list.innerHTML='<p class="hint">'+escNotice(e.message)+'</p>';}}
 document.getElementById("noticeForm").addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("noticeSubmit");b.disabled=true;try{const payload={title:document.getElementById("noticeTitle").value.trim(),category:document.getElementById("noticeCategory").value,body:document.getElementById("noticeBody").value.trim()};if(editingNoticeId){await noticeRequest("PATCH",{id:editingNoticeId,...payload});noticeStatus("Aviso actualizado. Sigue pendiente de revisión.");}else{const d=await noticeRequest("POST",payload);noticeStatus(d.message||"Aviso enviado para revisión.");}editingNoticeId=null;e.currentTarget.reset();b.textContent="Enviar aviso para revisión";document.getElementById("noticeCancel").hidden=true;await loadNotices();}catch(err){noticeStatus(err.message,true);}finally{b.disabled=false;}});
 document.getElementById("noticeCancel").addEventListener("click",()=>{editingNoticeId=null;document.getElementById("noticeForm").reset();document.getElementById("noticeSubmit").textContent="Enviar aviso para revisión";document.getElementById("noticeCancel").hidden=true;});
@@ -227,7 +238,7 @@ const gestionLabels={general:"Consulta o solicitud general",public_space:"Espaci
 const gestionStates={received:"Recibida",reviewing:"En revisión",in_progress:"En proceso",resolved:"Resuelta",rejected:"No aprobada"};
 async function gestionRequest(method="GET",body=null){
  const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");
- const r=await fetch(GESTIONES_URL,{method,headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+ const r=await fetch(GESTIONES_URL,{method,headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json","x-racam-mode":"member"},body:body?JSON.stringify(body):undefined});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;
 }
 function gestionMessage(text,error=false){const el=document.getElementById("gestionFormStatus");el.textContent=text;el.style.display="block";el.classList.toggle("error",error);}
