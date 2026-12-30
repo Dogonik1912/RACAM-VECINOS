@@ -67,7 +67,7 @@ function makeRequest({ payload = makePayload(), claimOverrides = {}, headerOverr
     exp: now + 90,
     jti: randomUUID().replaceAll("-", "_") + "fixture",
     purpose: "alert-gps-report",
-    schema_version: "1.0.0",
+    schema_version: "1.1.0",
     payload_sha256: createHash("sha256").update(rawBody).digest("base64url"),
     ...claimOverrides,
   };
@@ -221,6 +221,11 @@ test("rejects an unregistered issuer", () => {
   }), { code: "issuer_not_allowed" });
 });
 
+
+test("rejects reporter identity fields in the unsigned operational body", () => {
+  const request = makeRequest({ payload: { ...makePayload(), reporter_admin: { verified_email: "private@example.invalid" } } });
+  assert.throws(() => verifyAlertRequest({ ...request, keyRegistry: registry, nowSeconds: now }), { code: "invalid_payload" });
+});
 
 test("rejects additional signed claims, including personal-data fields", () => {
   const request = makeRequest({ claimOverrides: { reporter_email: "private@example.invalid" } });
