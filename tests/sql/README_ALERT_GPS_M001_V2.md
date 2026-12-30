@@ -10,7 +10,7 @@ Cobertura:
 - conflicto de idempotencia con hash distinto;
 - aislamiento de mismo UUID entre emisores;
 - emisor suspendido;
-- ausencia de permisos directos de escritura para service_role;
+- ausencia de permisos directos de escritura para service_role;\n- concurrencia real de dos sesiones independientes (un accepted, un duplicate, un incidente/evento, dos recibos y dos JTIs);
 - denegación a anon/authenticated y control de FK compuesta del recibo.
 
 Límites:
