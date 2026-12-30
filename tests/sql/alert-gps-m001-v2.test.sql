@@ -1,0 +1,114 @@
+\set ON_ERROR_STOP on
+-- Disposable PostgreSQL integration smoke tests for ALERTA GPS M001 V2.
+-- Never point this script at production or Tafí. CI creates an ephemeral DB.
+
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
+end $$;
+
+\ir ../../docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql
+
+insert into alert_gps_private.alert_community_registry (community_slug,display_name,status)
+values ('ci-emitter-a','CI Emitter A','active'),
+       ('ci-emitter-b','CI Emitter B','active');
+
+do $$
+declare
+  a uuid;
+  b uuid;
+  incident uuid := '10000000-0000-4000-8000-000000000001';
+  h1 bytea := decode(repeat('11',32),'hex');
+  h2 bytea := decode(repeat('22',32),'hex');
+  r jsonb;
+  n bigint;
+begin
+  select id into a from alert_gps_private.alert_community_registry where community_slug='ci-emitter-a';
+  select id into b from alert_gps_private.alert_community_registry where community_slug='ci-emitter-b';
+
+  -- First delivery is accepted.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000001',h1,'test');
+  if r->>'code' <> 'accepted' then raise exception 'expected accepted, got %',r; end if;
+
+  -- New JTI, same issuer/incident/hash is a legitimate retry.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000002',h1,'test');
+  if r->>'code' <> 'duplicate' then raise exception 'expected duplicate, got %',r; end if;
+
+  -- Same JTI is always replay, regardless of payload or incident.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000001',h2,'test');
+  if r->>'code' <> 'replay_detected' then raise exception 'expected replay_detected, got %',r; end if;
+
+  -- New JTI but changed body for same business incident is a conflict.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',incident,'JTI00000000000003',h2,'test');
+  if r->>'code' <> 'idempotency_conflict' then raise exception 'expected idempotency_conflict, got %',r; end if;
+
+  -- Same incident UUID from another issuer is a separate identity.
+  r := alert_gps_private.receive_alert_v1('ci-emitter-b',incident,'JTI00000000000004',h2,'test');
+  if r->>'code' <> 'accepted' then raise exception 'expected second issuer accepted, got %',r; end if;
+
+  select count(*) into n from alert_gps_private.alert_incidents
+    where incident_id=incident;
+  if n <> 2 then raise exception 'expected two issuer-scoped incidents, got %',n; end if;
+
+  select count(*) into n from alert_gps_private.alert_incident_events
+    where incident_id=incident;
+  if n <> 2 then raise exception 'expected exactly two initial events, got %',n; end if;
+
+  select count(*) into n from alert_gps_private.alert_jti_claims
+    where issuer_community_id=a;
+  if n <> 3 then raise exception 'expected three distinct JTI claims for issuer A, got %',n; end if;
+
+  -- A disabled issuer cannot create a claim or incident.
+  update alert_gps_private.alert_community_registry set status='suspended' where id=a;
+  r := alert_gps_private.receive_alert_v1('ci-emitter-a',
+    '10000000-0000-4000-8000-000000000002','JTI00000000000005',h1,'test');
+  if r->>'code' <> 'issuer_not_allowed' then raise exception 'expected issuer_not_allowed, got %',r; end if;
+  select count(*) into n from alert_gps_private.alert_jti_claims
+    where issuer_community_id=a and jti='JTI00000000000005';
+  if n <> 0 then raise exception 'suspended issuer unexpectedly claimed JTI'; end if;
+end $$;
+
+-- Least-privilege assertions.
+do $$
+begin
+  if has_table_privilege('anon','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
+    raise exception 'anon has incident table access';
+  end if;
+  if has_table_privilege('authenticated','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
+    raise exception 'authenticated has incident table access';
+  end if;
+  if has_table_privilege('service_role','alert_gps_private.alert_incidents','INSERT,UPDATE,DELETE') then
+    raise exception 'service_role has direct incident write access';
+  end if;
+  if not has_function_privilege('service_role',
+    'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
+    raise exception 'service_role cannot execute receive RPC';
+  end if;
+  if has_function_privilege('anon',
+    'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
+    raise exception 'anon can execute receive RPC';
+  end if;
+  if has_function_privilege('authenticated',
+    'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
+    raise exception 'authenticated can execute receive RPC';
+  end if;
+end $$;
+
+-- Exact receipt-to-claim composite binding: a deliberately mismatched receipt
+-- must fail even when issuer/JTI exist. Expected FK violation is tested by
+-- asserting that the constraint is present and validated.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='alert_gps_private.alert_event_receipts'::regclass
+      and contype='f' and convalidated
+      and pg_get_constraintdef(oid) like '%issuer_community_id, jti, incident_id, payload_sha256%'
+  ) then
+    raise exception 'receipt composite FK is missing or not validated';
+  end if;
+end $$;
+
+select 'ALERT_GPS_M001_V2_SQL_TESTS_PASSED' as result;
