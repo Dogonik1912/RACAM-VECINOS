@@ -40,6 +40,6 @@ El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo d
 
 ## Estado de verificación
 
-**Ejecución local realizada:** Node.js v22.16.0, `node --test receiver.test.mjs`, 7 pruebas aprobadas y 0 fallidas. Se detectó y corrigió un error en la importación de la clave pública JWK para la verificación ES256; el test de firma válida y el resto de la suite pasaron después de la corrección. La prueba se ejecutó sin red, sin Supabase y con un par ES256 efímero generado durante el test.
+**Ejecución verificada en GitHub Actions:** Node.js v22.23.5, `node --test prototypes/alert-gps-ingest/receiver.test.mjs`, **15 pruebas aprobadas y 0 fallidas**. La suite se ejecuta en un job independiente, sin conexión a Supabase, sin red de aplicación y con pares ES256 efímeros generados durante los tests.
 
-Este resultado cubre únicamente las siete pruebas unitarias incluidas. No demuestra seguridad integral, concurrencia, persistencia transaccional ni funcionamiento productivo.
+La suite cubre únicamente el verificador local y sus validaciones criptográficas/estructurales. No demuestra seguridad integral, concurrencia, persistencia transaccional, inspección binaria de imágenes ni funcionamiento productivo. El resto de la integración sigue pendiente.
