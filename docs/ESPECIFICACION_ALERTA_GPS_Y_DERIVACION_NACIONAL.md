@@ -174,3 +174,15 @@ Si un administrador elimina un reporte, se conserva un registro de auditoría no
 ## 12. Límites de esta especificación
 
 Este documento registra el comportamiento acordado; no es una migración ni autoriza cambios directos en producción. No se han creado tablas, políticas, buckets, funciones ni pantallas. No se ha realizado ningún despliegue. La implementación queda pendiente de completar la validación territorial, revisar la topología comunitaria y aprobar los controles de seguridad.
+
+
+## 13. Documentos técnicos complementarios — 30 de diciembre de 2026
+
+El diseño detallado de correspondencias territoriales, recepción, idempotencia, derivación y reasignación se encuentra en:
+
+- `docs/DISENO_TERRITORIAL_Y_RECEPCION_ALERTA_GPS.md`
+- Contrato servidor a servidor independiente: `supabase/contracts/alert-gps-event.v1.json`
+
+El contrato de ALERTA GPS no sustituye ni modifica el contrato de identidad comunitaria `identity-assertion.v1.json`. Ambos tienen propósitos, audiencias y datos distintos.
+
+La correspondencia territorial se habilita solo tras revisión y verificación administrativa. Hasta entonces, los casos permanecen en `national_review`. Los documentos complementarios son especificaciones; no son migraciones ni implementaciones.
