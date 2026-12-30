@@ -50,7 +50,7 @@ Crear un esquema nuevo y dedicado, por ejemplo `alert_gps_private`, no expuesto 
 | `service_keys` | Servicios nacionales RACAM, `kid`, JWK pública ES256, audiencia(s) permitidas, vigencia, rotación y revocación. Permite que las comunidades verifiquen recibos firmados por la nación. Nunca clave privada. |
 | `territory_mappings` | Comunidad, tipo e ID Georef, cobertura, estado de verificación, vigencia, evidencia, verificador y fecha. No asignar por nombre/CP aproximado. |
 | `incidents` | PK `incident_id`, emisor, destino vigente, estado, resultado territorial, categoría, descripción candidata, timestamps, versión de asignación y hash de origen. |
-| `incident_location_private` | Coordenadas exactas, precisión y método/captura, separadas de la tabla operativa general y con acceso excepcional. Evaluar retención mínima; no usar en mapa. |
+| `incident_location_private` | **No crear en Etapa A.** El contrato 1.1.0 transmite coordenadas al receptor para procesamiento transitorio; no autoriza su persistencia nacional. Resolver territorio y conservar solo mapping verificado/área generalizada. Cualquier retención exacta exige aprobación separada. |
 | `reporter_admin_identity` | **Fuera de Etapa A y no implementable con contrato 1.1.0.** No crear tabla/campo ni transferir correo o identidad. Una excepción requiere contrato independiente versionado y aprobación expresa. |
 | `event_receipts` | Emisor, `incident_id`, `jti`, hash del cuerpo, resultado, fecha; unique por emisor+`jti` y por emisor+`incident_id` según semántica de entrega inicial. |
 | `incident_events` | Historial append-only de transiciones, actor, rol, origen/destino, motivo codificado, correlación y fecha. Sin PII ni payload completo. |
@@ -197,9 +197,9 @@ Estados canónicos: `received`, `national_review`, `assigned`, `community_receiv
 
 El mapa nacional muestra solo categoría, descripción moderada, estado publicable, fecha/hora según política, área generalizada/localidad e imágenes sanitizadas aprobadas. Nunca correo, nombre, DNI, teléfono, domicilio, ID Auth, coordenadas exactas, EXIF, notas internas, URL privada o token.
 
-El correo verificado no se transmite ni persiste en la nación por defecto. La eventual inclusión en un historial administrativo nacional requiere aprobación expresa de finalidad, aviso, base jurídica, retención y permisos. Si se aprueba, debe quedar aislado y cada consulta debe auditarse; la comunidad destino nunca lo recibe por defecto.
+El contrato 1.1.0 excluye identidad y correo: no se transmiten ni persisten nacionalmente. El cuerpo sí contiene coordenadas, descripción y referencias privadas de adjuntos; el receptor las procesa transitoriamente y no debe registrarlas ni persistirlas hasta aprobar un diseño de custodia. La descripción libre puede contener PII incidental y no se publica sin minimización/moderación.
 
-La retención de correo, coordenadas exactas, eventos y adjuntos no debe inventarse en código. Antes de producción se necesita política aprobada, aviso claro al vecino, base jurídica, roles responsables, transferencia intercomunitaria y proceso de derechos/borrado. Si la transferencia no está legalmente habilitada, la alerta permanece en revisión nacional.
+La retención de coordenadas exactas, descripción y adjuntos no debe inventarse en código. Las coordenadas se reciben transitoriamente por contrato 1.1.0 para resolver territorio; no crear persistencia nacional de precisión exacta en Etapa A. Antes de derivar ubicación/archivos al destino se requiere contrato S2S separado, autorización de un solo uso y aprobación legal/operativa. Si no está habilitado, la alerta permanece en revisión nacional.
 
 ## 11. Pruebas de aceptación
 
@@ -235,7 +235,7 @@ No se habilita producción hasta que todas las pruebas funcionales y de segurida
 4. `M004_alert_gps_incident_core`: incidentes, categorías, estados y restricciones.
 5. `M005_alert_gps_receipts_events`: JTI, receipts e historial append-only.
 6. `M006_alert_gps_routing_outbox`: asignaciones, entregas y outbox.
-7. `M007_alert_gps_reporter_identity`: correo administrativo, solo tras aprobación legal.
+7. `M007_alert_gps_reporter_identity`: **retirada de la secuencia de Etapa A**; contrato 1.1.0 excluye identidad. Cualquier futura excepción requiere contrato independiente y aprobación expresa.
 8. `M008_alert_gps_attachments`: metadatos y políticas de bucket privado, tras aprobación.
 9. `M009_alert_gps_public_projection`: proyección pública allowlist y moderación.
 10. `M010_alert_gps_security_hardening`: auditoría grants/RLS, pruebas, retención y observabilidad.
@@ -287,3 +287,8 @@ La arquitectura no debe interpretar las menciones anteriores al correo verificad
 ## Armonización con contrato operativo 1.1.0
 
 La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
+
+
+## Referencia de custodia
+
+Consultar `docs/CUSTODIA_COORDENADAS_Y_FOTOGRAFIAS_ALERTA_GPS.md` para el flujo de procesamiento transitorio de coordenadas/descripción, custodia de originales, autorización de transferencia al destino, derivados públicos y pruebas de retención. Este diseño no habilita persistencia ni despliegue.
