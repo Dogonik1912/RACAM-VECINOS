@@ -190,4 +190,4 @@ No se aprueba el receptor hasta:
 
 ## 12. Registro de ejecución
 
-Estado actual: **matriz no ejecutada**. Hay pruebas unitarias locales escritas para el prototipo criptográfico, pero no se afirma que hayan pasado hasta ejecutarlas con Node.js 20+. Esta matriz de integración no está ejecutada. No se creó código de producción, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
+Estado actual: **7 pruebas unitarias locales del prototipo ejecutadas y aprobadas (Node.js v22.16.0; 7/7, 0 fallidas)**. La ejecución detectó un defecto en la importación de JWK que fue corregido en el verificador y confirmado por la suite. Esta matriz de integración completa sigue sin ejecutarse. No se creó código de producción, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
