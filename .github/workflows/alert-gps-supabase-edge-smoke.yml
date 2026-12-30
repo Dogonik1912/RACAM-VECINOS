@@ -1,0 +1,76 @@
+name: ALERTA GPS · Supabase Edge Runtime aislado
+
+on:
+  push:
+    branches:
+      - work/alert-gps-deno-compatibility
+    paths:
+      - "prototypes/alert-gps-ingest/**"
+      - ".github/workflows/alert-gps-supabase-edge-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alert-gps-supabase-edge-smoke
+  cancel-in-progress: true
+
+jobs:
+  edge-runtime-smoke:
+    name: Probar receptor en Supabase Edge Runtime local
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Instalar Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Generar aserción sintética efímera
+        run: node prototypes/alert-gps-ingest/interop-node-fixture.mjs
+
+      - name: Preparar proyecto Supabase local descartable
+        shell: bash
+        run: |
+          mkdir -p /tmp/racam-alert-gps-edge-smoke
+          cd /tmp/racam-alert-gps-edge-smoke
+          supabase init
+          mkdir -p supabase/functions/_shared supabase/functions/alert-gps-ingest
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/receiver.deno.ts" supabase/functions/_shared/receiver.deno.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/edge-handler.ts" supabase/functions/_shared/edge-handler.ts
+          cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/supabase-edge-smoke/index.ts" supabase/functions/alert-gps-ingest/index.ts
+          printf '\n[functions.alert-gps-ingest]\nverify_jwt = false\n' >> supabase/config.toml
+          node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); const fs=require("fs"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/.env", "ALERT_GPS_TEST_JWK="+JSON.stringify(JSON.stringify(f.jwk))+"\nALERT_GPS_TEST_NOW="+f.nowSeconds+"\n"); const b=Buffer.from(f.rawBody.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-f.rawBody.length%4)%4),"base64"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/request.json",b); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/authorization.txt",f.authorization);'
+
+      - name: Iniciar stack Supabase local sin vincular proyectos
+        working-directory: /tmp/racam-alert-gps-edge-smoke
+        run: supabase start
+
+      - name: Invocar función en Edge Runtime real y comprobar 503 seguro
+        working-directory: /tmp/racam-alert-gps-edge-smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANON_KEY="$(supabase status -o env | sed -n 's/^ANON_KEY=//p' | tr -d '"')"
+          test -n "$ANON_KEY"
+          AUTHORIZATION="$(cat authorization.txt)"
+          STATUS="$(curl --silent --show-error --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
+            --request POST 'http://127.0.0.1:54321/functions/v1/alert-gps-ingest' \
+            --header "apikey: $ANON_KEY" \
+            --header "Authorization: $AUTHORIZATION" \
+            --header 'Content-Type: application/json' \
+            --data-binary @request.json)"
+          test "$STATUS" = "503"
+          test "$(cat /tmp/alert-gps-edge-response.json)" = '{"code":"temporary_failure"}'
+          echo "Supabase Edge Runtime accepted and verified the synthetic request, then safely returned 503 without persistence."
+
+      - name: Detener stack local
+        if: always()
+        working-directory: /tmp/racam-alert-gps-edge-smoke
+        run: supabase stop --no-backup
