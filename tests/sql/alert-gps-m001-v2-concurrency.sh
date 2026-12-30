@@ -15,6 +15,20 @@ psql -v ON_ERROR_STOP=1 -q \
       values ('$issuer','CI Concurrency','active')
       on conflict (community_slug) do update set status='active';"
 
+# A short test-only delay at the incident insert boundary makes the two
+# independent sessions overlap instead of relying on scheduler timing.
+psql -v ON_ERROR_STOP=1 <<'SQL'
+create or replace function alert_gps_private.ci_delay_incident_insert()
+returns trigger language plpgsql as $
+begin
+  perform pg_sleep(1);
+  return new;
+end $;
+create trigger ci_delay_incident_insert
+before insert on alert_gps_private.alert_incidents
+for each row execute function alert_gps_private.ci_delay_incident_insert();
+SQL
+
 # Launch at nearly the same time; separate psql processes guarantee separate sessions.
 psql -v ON_ERROR_STOP=1 -Atq \
   -c "set role service_role;
@@ -29,6 +43,11 @@ pid_b=$!
 
 wait "$pid_a"
 wait "$pid_b"
+
+psql -v ON_ERROR_STOP=1 <<'SQL'
+drop trigger ci_delay_incident_insert on alert_gps_private.alert_incidents;
+drop function alert_gps_private.ci_delay_incident_insert();
+SQL
 
 mapfile -t results < <(cat "$out_a" "$out_b" | sort)
 if [[ "${#results[@]}" -ne 2 || "${results[0]}" != "accepted" || "${results[1]}" != "duplicate" ]]; then
