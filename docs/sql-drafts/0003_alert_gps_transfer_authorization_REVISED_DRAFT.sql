@@ -146,9 +146,13 @@ begin
 end
 $function$;
 
+grant create on schema alert_gps_private to alert_gps_rpc_owner;
+
 alter function alert_gps_private.claim_transfer_authorization_v1(
   uuid,uuid,uuid,uuid,bigint,text,text,timestamptz
 ) owner to alert_gps_rpc_owner;
+
+revoke create on schema alert_gps_private from alert_gps_rpc_owner;
 
 revoke all on function alert_gps_private.claim_transfer_authorization_v1(
   uuid,uuid,uuid,uuid,bigint,text,text,timestamptz
