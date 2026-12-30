@@ -80,9 +80,9 @@ No transferir por defecto:
 - respuestas de formularios comunitarios;
 - roles, estado de membresía o historial de vecino;
 - credenciales, tokens o claves;
-- correo del denunciante a la comunidad destino.
+- nombre, DNI, teléfono, domicilio y correo del denunciante a la comunidad destino o al ámbito nacional.
 
-El correo verificado queda reservado al historial administrativo nacional, según la autorización funcional acordada. Si una necesidad operativa futura requiriera revelar identidad al destino, deberá tratarse como un alcance separado, con justificación, autorización y revisión legal; no se habilita por este diseño.
+El correo verificado no se transfiere ni se conserva en el ámbito nacional por defecto. El contrato operativo 1.1.0 lo excluye. Una eventual excepción requiere contrato versionado separado y aprobación documentada de finalidad, aviso, base jurídica, retención, responsables y permisos auditados. Si una necesidad futura requiriera revelar identidad al destino, será un alcance separado y nunca se habilita por este diseño.
 
 ## 5. Aviso al vecino y condición de transferencia
 
@@ -117,7 +117,7 @@ Los registros de auditoría no deben contener:
 - tokens, secretos, URLs firmadas o claves;
 - fotografías ni sus metadatos.
 
-El acceso a coordenadas exactas, correo administrativo y originales se concede solo a los roles que realmente lo necesiten, mediante comprobación en servidor y políticas RLS/Storage verificadas.
+El acceso a coordenadas exactas y originales se concede solo a los roles que realmente lo necesiten, mediante comprobación en servidor y políticas RLS/Storage verificadas. El correo del denunciante queda excluido del contrato 1.1.0.
 
 ## 7. Condiciones para habilitar producción
 
@@ -134,3 +134,8 @@ Antes de implementar o desplegar:
 ## 8. Estado
 
 Este documento fija un criterio de diseño conservador. No cambia plazos legales ni sustituye revisión jurídica. No crea tablas, buckets, funciones, endpoints, claves o pantallas. No modifica Supabase, Auth, Storage, Vercel ni aplicaciones desplegadas.
+
+
+## Actualización de privacidad — contrato operativo 1.1.0
+
+Este documento queda armonizado con `supabase/contracts/alert-gps-event.v1.json` versión 1.1.0. Toda referencia histórica a un correo verificado en el historial nacional queda sustituida por la regla vigente: no transferir ni persistir identidad del denunciante. Las futuras excepciones requieren contrato separado y aprobación expresa. Esta actualización es documental y no modifica sistemas desplegados.
