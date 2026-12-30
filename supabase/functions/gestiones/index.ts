@@ -1,14 +1,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const URL=Deno.env.get("SUPABASE_URL")!,SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,PUBLISHABLE=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
-const ADMIN_EMAIL="lu1tsb.4rc978@gmail.com",ORIGINS=new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
-const cors=(o:string|null)=>({"Access-Control-Allow-Origin":o&&ORIGINS.has(o)?o:"null","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Vary":"Origin"});
+ORIGINS=new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
+const cors=(o:string|null)=>({"Access-Control-Allow-Origin":o&&ORIGINS.has(o)?o:"null","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-racam-mode","Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Vary":"Origin"});
 const reply=(b:unknown,s:number,o:string|null)=>new Response(JSON.stringify(b),{status:s,headers:{...cors(o),"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function db(p:string,i:RequestInit={}){return fetch(URL+"/rest/v1/"+p,{...i,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",...(i.headers||{})}})}
 async function identity(req:Request){
  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!token)throw new Response(JSON.stringify({error:"Iniciá sesión para continuar."}),{status:401});
  const a=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLISHABLE,Authorization:"Bearer "+token}});if(!a.ok)throw new Response(JSON.stringify({error:"La sesión no es válida. Volvé a ingresar."}),{status:401});
  const u=await a.json(),email=String(u.email||"").trim().toLowerCase();if(!email)throw new Response(JSON.stringify({error:"No se pudo validar tu correo."}),{status:401});
- const admin=email===ADMIN_EMAIL;let memberName=admin?"Administración RACAM":"";
+ const membership=await db("racam_community_admins?select=role&community_id=eq.5a9366ba-104c-408b-b8fb-267682599a92&user_id=eq."+encodeURIComponent(u.id)+"&active=eq.true&limit=1");
+ if(!membership.ok)throw new Error("No se pudo verificar el permiso local.");const roles=await membership.json();const hasAdminRole=roles.some((x:any)=>["local_admin","local_moderator"].includes(x.role));const memberMode=hasAdminRole&&req.headers.get("x-racam-mode")==="member";const admin=hasAdminRole&&!memberMode;let memberName=admin?"Administración RACAM":"";
  if(!admin){for(const [table,col] of [["neighbor_registrations","full_name"],["partner_registrations","organization_name"]] as const){const r=await db(table+"?select="+col+"&email=eq."+encodeURIComponent(email)+"&status=eq.approved&limit=1");if(!r.ok)throw new Error("No se pudo validar el registro.");const rows=await r.json();if(rows.length){memberName=String(rows[0][col]||"");break;}}if(!memberName)throw new Response(JSON.stringify({error:"Sólo los usuarios con registro aprobado pueden acceder a Mis gestiones."}),{status:403});}
  return {email,admin,memberName};
 }
