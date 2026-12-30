@@ -191,3 +191,12 @@ Reglas principales:
 - Sin base jurídica, aviso y revisión legal aprobados, no se activa transferencia intercomunitaria automática; la alerta permanece en revisión nacional.
 
 El criterio es de diseño y no fija plazos legales ni sustituye asesoría jurídica.
+
+
+## 11. Diccionario de datos y matriz de permisos
+
+Se agregó el modelo lógico por ámbito, la separación de datos públicos/privados, las entidades propuestas y la matriz de permisos por actor:
+
+- `docs/MODELO_DATOS_Y_PERMISOS_ALERTA_GPS.md`
+
+El documento mantiene RLS deny-by-default y exige que toda escritura/derivación pase por backend autorizado. La matriz es un diseño mínimo de privilegio, no una política RLS ya aplicada.
