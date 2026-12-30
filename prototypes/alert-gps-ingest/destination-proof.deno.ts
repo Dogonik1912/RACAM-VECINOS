@@ -24,7 +24,7 @@ function decode(value: unknown): Uint8Array<ArrayBuffer> {
 function encode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function parseSegment(segment: string): Record<string, unknown> {
   try {
