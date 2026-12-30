@@ -35,7 +35,7 @@ Deno.test("durable receive adapter maps only minimal fields to the private trans
   assert(receivedArgs.p_issuer_slug === input.issuer, "issuer mapped");
   assert(receivedArgs.p_incident_id === input.incidentId, "incident mapped");
   assert(receivedArgs.p_jti === input.jti, "JTI mapped");
-  assert(receivedArgs.p_payload_sha256 === "\\\\x" + input.payloadSha256Hex, "bytea hash mapped");
+  assert(receivedArgs.p_payload_sha256 === "\\x" + input.payloadSha256Hex, "bytea hash mapped");
   assert(receivedArgs.p_category_code === input.categoryCode, "category mapped");
   assert(Object.keys(receivedArgs).length === 5, "no description, coordinates, identity or attachment data sent");
 });
