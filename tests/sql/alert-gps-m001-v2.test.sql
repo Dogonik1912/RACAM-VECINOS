@@ -104,8 +104,56 @@ end $$;
 
 drop trigger ci_fail_event_insert on alert_gps_private.alert_incident_events;
 drop function alert_gps_private.ci_fail_event_insert();
+-- Schema ACL, forced RLS, and SECURITY DEFINER owner assertions.
+do $
+declare
+  t text;
+  fn_owner oid;
+  owner_bypasses_rls boolean;
+begin
+  if has_schema_privilege('anon','alert_gps_private','USAGE')
+     or has_schema_privilege('authenticated','alert_gps_private','USAGE') then
+    raise exception 'client role has private schema USAGE';
+  end if;
+
+  foreach t in array array[
+    'alert_community_registry','alert_community_keys','alert_incidents',
+    'alert_jti_claims','alert_event_receipts','alert_incident_events'
+  ] loop
+    if not exists (
+      select 1 from pg_class c
+      join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='alert_gps_private' and c.relname=t
+        and c.relrowsecurity and c.relforcerowsecurity
+    ) then
+      raise exception 'RLS is not enabled and forced on %',t;
+    end if;
+  end loop;
+
+  select p.proowner into fn_owner
+  from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='alert_gps_private' and p.proname='receive_alert_v1';
+
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='alert_gps_private' and p.proname='receive_alert_v1'
+      and p.prosecdef
+      and p.proconfig @> array['search_path=pg_catalog, alert_gps_private']
+  ) then
+    raise exception 'receive RPC must be SECURITY DEFINER with fixed search_path';
+  end if;
+
+  select (r.rolsuper or r.rolbypassrls) into owner_bypasses_rls
+  from pg_roles r where r.oid=fn_owner;
+  if owner_bypasses_rls is distinct from true then
+    raise exception 'SECURITY DEFINER owner must bypass forced RLS for controlled RPC writes';
+  end if;
+end $;
+
 -- Least-privilege assertions.
-do $$
+do $
 begin
   if has_table_privilege('anon','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
     raise exception 'anon has incident table access';
