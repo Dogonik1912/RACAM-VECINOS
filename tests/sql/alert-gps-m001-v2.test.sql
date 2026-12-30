@@ -177,7 +177,7 @@ begin
     select 1 from alert_gps_private.alert_community_keys
     where alert_community_keys.community_id=v_community_id and key_id='fixture-valid-key'
   ) then raise exception 'valid synthetic public key was not stored'; end if;
-end $;
+end $$;
 
 -- The Edge Function can read only one issuer's public JWK registry through
 -- the public shim; it cannot query the private schema directly via PostgREST.
