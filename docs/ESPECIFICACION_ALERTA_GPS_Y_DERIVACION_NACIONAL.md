@@ -202,3 +202,16 @@ La arquitectura de datos, separación de esquemas, entidades lógicas, permisos,
 - `docs/PROPUESTA_ESQUEMA_SQL_Y_MIGRACIONES_ALERTA_GPS.md`
 
 La propuesta es para un proyecto Supabase nacional independiente. No debe aplicarse al proyecto comunitario existente. No se ha confirmado todavía el proyecto nacional ni se ha ejecutado SQL.
+
+
+## 16. Funciones Edge y protocolo de recibos — 30 de diciembre de 2026
+
+El catálogo de funciones lógicas, flujos de envío/ingestión/derivación/confirmación/reasignación/consulta, controles de seguridad y orden de implementación se encuentra en:
+
+- `docs/ARQUITECTURA_EDGE_Y_PROTOCOLO_ALERTA_GPS.md`
+
+El contrato versionado para acuses y confirmaciones firmadas se encuentra en:
+
+- `supabase/contracts/alert-gps-receipt.v1.json`
+
+Ambos son diseños previos a implementación. No se desplegaron funciones ni se configuraron secretos o endpoints.
