@@ -174,7 +174,7 @@ Deno.test("Edge handler composes the server RPC client with the durable receiver
         called = true;
         assertEquals(name, "receive_alert_v1");
         assertEquals(args.p_issuer_slug, "fixture-community-node");
-        assertEquals(args.p_category_code, "test_category");
+        assertEquals(args.p_category_code, "fixture-category");
         assertEquals(Object.keys(args).sort(), [
           "p_category_code", "p_incident_id", "p_issuer_slug", "p_jti", "p_payload_sha256",
         ]);
