@@ -35,6 +35,8 @@ jobs:
         run: deno test --allow-read=/tmp/alert-gps-node-fixture.json prototypes/alert-gps-ingest/deno-webcrypto.test.ts
       - name: Probar frontera HTTP en Deno Edge
         run: deno test --allow-read=/tmp/alert-gps-node-fixture.json prototypes/alert-gps-ingest/edge-handler.test.ts
+      - name: Probar controles de seguridad del receptor Deno
+        run: deno test --allow-read=/tmp/alert-gps-node-fixture.json prototypes/alert-gps-ingest/receiver.deno.test.ts
       - name: Generar vector firmado por Deno Web Crypto
         run: deno run --allow-write=/tmp/alert-gps-deno-fixture.json prototypes/alert-gps-ingest/interop-deno-fixture.ts
       - name: Verificar firma Deno con receptor Node.js
