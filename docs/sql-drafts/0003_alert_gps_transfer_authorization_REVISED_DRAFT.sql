@@ -153,11 +153,11 @@ alter function alert_gps_private.claim_transfer_authorization_v1(
 revoke create on schema alert_gps_private from alert_gps_rpc_owner;
 
 revoke all on function alert_gps_private.claim_transfer_authorization_v1(
-  uuid,uuid,uuid,uuid,bigint,text,text,timestamptz
+  uuid,uuid,uuid,uuid,bigint,text,text
 ) from public, anon, authenticated;
 
 grant execute on function alert_gps_private.claim_transfer_authorization_v1(
-  uuid,uuid,uuid,uuid,bigint,text,text,timestamptz
+  uuid,uuid,uuid,uuid,bigint,text,text
 ) to service_role;
 
 commit;
