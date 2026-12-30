@@ -1,0 +1,107 @@
+# ALERTA GPS — criterios de diseño de persistencia del reporte y privacidad (fase posterior a M001)
+
+Fecha: 30 de diciembre de 2026  
+Rama: `work/alert-gps-deno-compatibility`  
+Estado: documento de diseño y bloqueos; no es migración ni aprobación para recibir reportes reales.
+
+## 1. Por qué esta fase es necesaria
+
+M001 V2.4 es deliberadamente una base de idempotencia y trazabilidad técnica. La RPC `receive_alert_v1` guarda emisor, `incident_id`, JTI, hash, categoría, estado, recibo y evento inicial. No guarda descripción, coordenadas, precisión GPS, referencia de fotografías ni identidad del denunciante.
+
+Por tanto, M001 por sí solo **no conserva el contenido operativo de una denuncia** y no puede ser la base de una recepción productiva. El receptor debe continuar respondiendo `503 temporary_failure` hasta que se diseñe, implemente y pruebe la persistencia completa y su frontera de privacidad.
+
+## 2. Regla de minimización
+
+No crear un padrón nacional de vecinos ni replicar por defecto el expediente privado comunitario. Antes de persistir cualquier campo, documentar:
+- finalidad funcional concreta;
+- sistema custodio y responsable;
+- quién puede leerlo y bajo qué permiso;
+- si es imprescindible en el ámbito nacional o puede permanecer en la comunidad de origen;
+- plazo de conservación aprobado y procedimiento de eliminación;
+- si puede aparecer en el mapa público, y qué transformación/moderación requiere.
+
+No inferir consentimiento ni base legal. La aprobación legal y de privacidad sigue siendo un bloqueo previo a producción.
+
+## 3. Separación de datos que debe conservarse en el diseño
+
+### 3.1 Datos privados de origen
+
+La comunidad de origen debe seguir siendo custodio del expediente vecinal completo y de la identidad autenticada. No copiar automáticamente nombre, DNI, teléfono, correo, domicilio, ID Auth ni otros datos del padrón a RACAM Argentina.
+
+### 3.2 Coordinación nacional
+
+El ámbito nacional necesita un registro de coordinación para evitar duplicados, revisar y derivar. Su contenido exacto debe limitarse a los campos que se aprueben expresamente. El hash del cuerpo no sustituye los datos de coordinación necesarios para operar, pero tampoco autoriza a almacenar el cuerpo íntegro.
+
+### 3.3 Ubicación
+
+La ubicación exacta y su precisión son datos sensibles desde el punto de vista operativo. No se deben mezclar con la proyección pública. La futura arquitectura debe decidir explícitamente:
+- si la coordenada exacta se queda en la comunidad de origen;
+- si se transfiere temporalmente a un servicio nacional para resolver territorio;
+- qué rol nacional puede consultarla y con qué auditoría;
+- qué área generalizada se publica y con qué umbral de precisión;
+- cómo se trata una ubicación manual, imprecisa o no disponible.
+
+No asignar comunidad por proximidad, centroide, nombre parecido ni CP aislado. Sin mapping territorial único, vigente y verificado, mantener `national_review`.
+
+### 3.4 Descripción y categoría
+
+La descripción original puede contener PII o información de terceros. No publicarla directamente. Definir límites de longitud, sanitización, moderación, visibilidad y si la descripción completa permanece en origen mientras la nación recibe un resumen mínimo. La categoría debe pertenecer a un catálogo versionado.
+
+### 3.5 Fotografías
+
+Máximo dos fotos por denuncia. Los originales permanecen privados, con validación binaria, cuarentena, análisis disponible, recodificación y eliminación de EXIF/GPS. No usar el bucket público institucional `racam-national-media`. Solo derivados sanitizados y moderados pueden alimentar el mapa. Las referencias privadas deben ser opacas, de un solo uso y ligadas a incidente/destino/vencimiento.
+
+## 4. Estados de recepción y respuestas
+
+- Antes de persistencia transaccional completa: HTTP 503 `temporary_failure`; no afirmar que el reporte fue recibido.
+- Solo después de validar JWS ES256, emisor/clave, claims, hash exacto y contrato, y completar la transacción durable: emitir acuse de aceptación.
+- Reintentos: mismo `incident_id`, mismo cuerpo/hash y JTI nueva. La JTI usada nunca se reutiliza.
+- Fallo de base de datos, almacenamiento o red: no devolver éxito ficticio; la política de reintentos debe preservar el reporte en el proyecto comunitario de origen.
+
+## 5. Transacción e integridad
+
+La futura recepción debe definir qué entidades se escriben juntas y qué ocurre si falla cada paso. Como mínimo:
+- claim durable de JTI;
+- idempotencia por emisor + `incident_id`;
+- hash de bytes HTTP exactos;
+- registro de coordinación mínimo;
+- recibo y evento inicial;
+- outbox si corresponde derivación posterior.
+
+La reserva de JTI, incidente, recibo y evento deben ser atómicos. La transferencia de adjuntos y la publicación del mapa no deben ocurrir dentro de una transacción larga de base de datos; requieren flujos separados, idempotentes y recuperables.
+
+## 6. Decisiones aún no aprobadas — no codificar por suposición
+
+1. Campos exactos que cruzan desde comunidad a nación.
+2. Custodia y retención de coordenadas exactas.
+3. Si descripción completa se conserva solo en origen o también en ámbito nacional.
+4. Si la identidad verificada del denunciante se comparte; por defecto no replicar PII.
+5. Catálogo de categorías y límites de descripción.
+6. Política de retención y borrado de incidentes, claves, JTI, recibos y adjuntos.
+7. Criterios de moderación y generalización del mapa público.
+8. Transferencia de fotos entre proyectos y costos/límites de almacenamiento.
+9. Roles nacionales habilitados para datos privados y auditoría de cada consulta.
+
+## 7. Pruebas de aceptación obligatorias para la siguiente fase
+
+- Solicitud válida persiste todos los campos aprobados o falla completa; nunca éxito parcial.
+- JTI repetida no crea segundo incidente ni modifica el primero.
+- Reintento con JTI nueva y hash idéntico devuelve duplicado idempotente.
+- Mismo incidente con hash distinto genera conflicto y conserva el original.
+- Dos sesiones concurrentes no duplican incidente/evento.
+- Fallo inyectado entre escrituras revierte claim, incidente, recibo y evento.
+- Fallo de Storage no publica ni pierde el expediente de origen.
+- Datos privados no aparecen en logs, feed, respuestas, URLs ni auditoría de acceso ordinaria.
+- Anon, usuario autenticado, admin local ajeno y admin nacional sin permiso no pueden leer datos privados.
+- Derivados públicos no contienen EXIF/GPS ni coordenadas exactas.
+- Reasignación conserva `incident_id` y registra versión/actor/motivo.
+- Restauración y retención probadas en entorno aislado.
+
+## 8. Estado operativo
+
+- No se añadieron tablas ni migraciones.
+- No se ejecutó SQL.
+- No se modificó Supabase, Storage, Auth, Vercel ni producción.
+- No se desplegó ninguna Edge Function.
+- No se alteró `main` ni RACAM VECINOS — Tafí del Valle.
+- El prototipo continúa respondiendo 503 ante solicitud válida mientras no exista persistencia durable revisada.
