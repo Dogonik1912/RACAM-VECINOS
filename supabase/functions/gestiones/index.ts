@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const URL=Deno.env.get("SUPABASE_URL")!,SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,PUBLISHABLE=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
 ORIGINS=new Set(["https://racam-vecinos.vercel.app","https://racam-vecinos-elgallegodogonik5-4647.vercel.app"]);
 const allowedOrigin=(o:string|null)=>!!o&&(ORIGINS.has(o)||/^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(o));
-const cors=(o:string|null)=>({"Access-Control-Allow-Origin":allowedOrigin(o)?o!:"null","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-racam-mode","Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Vary":"Origin"});
+const cors=(o:string|null)=>({"Access-Control-Allow-Origin":o===null?"*":allowedOrigin(o)?o!:"null","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-racam-mode","Access-Control-Allow-Methods":"GET,POST,PATCH,DELETE,OPTIONS","Vary":"Origin"});
 const reply=(b:unknown,s:number,o:string|null)=>new Response(JSON.stringify(b),{status:s,headers:{...cors(o),"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function db(p:string,i:RequestInit={}){return fetch(URL+"/rest/v1/"+p,{...i,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",...(i.headers||{})}})}
 async function identity(req:Request){
@@ -16,7 +16,9 @@ async function identity(req:Request){
 }
 const categories=["general","public_space","lighting","sanitation","community","services","other"],statuses=["received","approved","reviewing","in_progress","resolved","rejected"],safe=(v:unknown,m:number)=>typeof v==="string"?v.trim().slice(0,m):"";
 Deno.serve(async(req:Request)=>{
- const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response("ok",{headers:cors(origin)});if(!allowedOrigin(origin))return reply({error:"Origen no autorizado."},403,origin);
+ const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response("ok",{headers:cors(origin)});
+ const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
+ if(!allowedOrigin(origin)&&!(origin===null&&token))return reply({error:"Origen no autorizado."},403,origin);
  try{const who=await identity(req);
  if(req.method==="GET"){const path=who.admin?"neighbor_gestiones?select=*&order=created_at.desc&limit=300":"neighbor_gestiones?select=id,category,title,body,status,admin_response,created_at,updated_at,resolved_at&author_email=eq."+encodeURIComponent(who.email)+"&order=created_at.desc&limit=100";const r=await db(path);if(!r.ok)return reply({error:"No se pudieron cargar tus gestiones."},503,origin);return reply({gestiones:await r.json(),admin:who.admin},200,origin);}
  if(req.method==="POST"){const b=await req.json(),category=safe(b.category,30),title=safe(b.title,120),body=safe(b.body,2500);if(!categories.includes(category)||title.length<5||body.length<10)return reply({error:"Completá la categoría, un título de al menos 5 caracteres y el detalle (mínimo 10)."},400,origin);const since=new Date(Date.now()-86400000).toISOString(),recent=await db("neighbor_gestiones?select=id&author_email=eq."+encodeURIComponent(who.email)+"&created_at=gte."+encodeURIComponent(since)+"&limit=5");if(!recent.ok)return reply({error:"No se pudo verificar el límite de solicitudes."},503,origin);if((await recent.json()).length>=5)return reply({error:"Alcanzaste el límite de 5 gestiones cada 24 horas."},429,origin);const saved=await db("neighbor_gestiones",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({author_email:who.email,author_name:who.memberName,category,title,body,status:"received"})});if(!saved.ok)return reply({error:"No se pudo guardar la gestión. Intentá nuevamente."},500,origin);return reply({gestion:(await saved.json())[0],message:"Tu gestión fue recibida. Podés seguir su estado desde este apartado."},201,origin);}
