@@ -162,3 +162,21 @@ La configuración de prueba elimina el `config.jsonc` generado por la CLI porque
 **Se confirma compatibilidad de ejecución del receptor/adaptador probado con el Supabase Edge Runtime local de la imagen indicada**, incluyendo verificación de una solicitud sintética válida y respuesta HTTP esperada. Esto cierra la incertidumbre previa sobre ejecutar solo bajo Deno estándar.
 
 No demuestra comportamiento en una función desplegada/gestionada en la nube, persistencia atómica, protección durable contra replay, permisos/RLS, integración con Auth o Storage, procesamiento de adjuntos, routing territorial ni mapa público. No se usaron credenciales ni datos reales, no se vinculó el proyecto RACAM, no se ejecutó SQL, no se desplegó y no se modificó `main`. El receptor continúa sin confirmar recepción: 503 sigue siendo la respuesta correcta hasta implementar y revisar la transacción durable.
+
+
+## Ampliación de pruebas negativas del receptor Deno (2026-12-30)
+
+Commit probado: `85fe727ab3f04b902d1c07ae4133d884f739271f`.  
+Workflow: [52846490828](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52846490828) — **SUCCESS** con Deno 2.9.10.
+
+Se añadieron casos que firman solicitudes sintéticas válidas criptográficamente y verifican el rechazo de:
+- Tres adjuntos aunque firma y hash sean correctos (máximo permitido: dos).
+- Campos adicionales no incluidos en el contrato y marcas temporales inválidas.
+- Claves fuera de las ventanas `notBefore` / `notAfter`.
+- Firma ES256 alterada.
+
+La clave privada de prueba se genera aleatoriamente en cada ejecución y solo se escribe en un fixture temporal de `/tmp` para firmar los casos negativos; no se incorpora al repositorio ni se publica como artefacto. No es una clave RACAM. El receptor solo utiliza la JWK pública.
+
+Las suites Web Crypto (6), frontera HTTP (5), controles del receptor (10), firma Deno y verificación cruzada finalizaron SUCCESS. Un intento intermedio falló por un error de sintaxis en el helper Base64url de los tests; se corrigió y la ejecución final completa pasó.
+
+Este resultado amplía la cobertura del prototipo. No cambia el límite operativo: no hay persistencia durable ni recepción confirmada; HTTP 503 sigue siendo obligatorio.
