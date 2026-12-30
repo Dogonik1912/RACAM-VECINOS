@@ -72,7 +72,22 @@
           "description:read"
         ]
       },
-      "description": "Only the operational projection needed by the assigned community. Attachment bytes are separately authorized by per-file tickets."
+      "description": "Only the operational projection needed by the assigned community. Attachment bytes are separately authorized by per-file tickets.",
+      "contains": {
+        "const": "incident:read"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "const": "incident:read"
+          }
+        },
+        {
+          "contains": {
+            "const": "location:read"
+          }
+        }
+      ]
     },
     "attachment_ids": {
       "type": "array",
