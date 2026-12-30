@@ -177,7 +177,31 @@ begin
     select 1 from alert_gps_private.alert_community_keys
     where alert_community_keys.community_id=v_community_id and key_id='fixture-valid-key'
   ) then raise exception 'valid synthetic public key was not stored'; end if;
-end $$;
+end $;
+
+-- The Edge Function can read only one issuer's public JWK registry through
+-- the public shim; it cannot query the private schema directly via PostgREST.
+set role service_role;
+do $registry_rpc$
+declare
+  r jsonb;
+begin
+  r := public.get_alert_gps_issuer_keys_v1('ci-emitter-a');
+  if r->'ci-emitter-a'->>'status' <> 'suspended' then
+    raise exception 'issuer registry RPC returned wrong issuer status: %', r;
+  end if;
+  if r->'ci-emitter-a'->'keys'->'fixture-valid-key'->>'status' <> 'active' then
+    raise exception 'issuer registry RPC omitted valid key metadata: %', r;
+  end if;
+  if r->'ci-emitter-a'->'keys'->'fixture-valid-key'->'jwk' ? 'd' then
+    raise exception 'issuer registry RPC exposed private key material';
+  end if;
+  if public.get_alert_gps_issuer_keys_v1('missing-issuer') <> '{}'::jsonb then
+    raise exception 'unknown issuer lookup must return an empty object';
+  end if;
+end
+$registry_rpc$;
+reset role;
 
 -- Atomic rollback test: force failure after JTI claim and incident insert.
 create or replace function alert_gps_private.ci_fail_event_insert()
@@ -329,6 +353,16 @@ begin
   if not has_function_privilege('service_role',
     'public.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
     raise exception 'service_role cannot execute public receive RPC shim';
+  end if;
+  if not has_function_privilege('service_role',
+    'public.get_alert_gps_issuer_keys_v1(text)','EXECUTE') then
+    raise exception 'service_role cannot execute public issuer-key registry RPC';
+  end if;
+  if has_function_privilege('anon',
+    'public.get_alert_gps_issuer_keys_v1(text)','EXECUTE') or
+     has_function_privilege('authenticated',
+    'public.get_alert_gps_issuer_keys_v1(text)','EXECUTE') then
+    raise exception 'untrusted client can execute public issuer-key registry RPC';
   end if;
   if has_function_privilege('anon',
     'public.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') or
