@@ -51,9 +51,9 @@ Una vez que acepta una derivación, el proyecto destino mantiene una proyección
 | Vecino autenticado | Sí, solo mediante backend | Solo su propio reporte según UX aprobada | Solo su reporte, si la UX lo requiere | No | No | Sí |
 | Admin comunitario de origen | No por cuenta de terceros | Sí, solo en su comunidad y según función | Solo si lo requiere su función | Solicita revisión nacional | No por defecto | Sí |
 | Admin comunitario destino | No | Solo proyección recibida | Solo precisión necesaria para actuar | No | No | Sí |
-| Admin nacional de revisión | No | No accede al formulario/expediente comunitario completo | No por defecto; ubicación operativa precisa solo mediante mecanismo excepcional aprobado y auditado | Sí | No | Sí |
+| Admin nacional de revisión | No | No accede al formulario/expediente comunitario completo | No; la ubicación operativa se transfiere directamente desde origen al destino autorizado | Sí | No | Sí |
 | Backend comunitario | Sí, tras validar sesión y reglas | Solo su proyecto | Sí | Emite eventos autenticados | Mantiene identidad solo en el proyecto de origen; no la incluye en el evento nacional | No aplica |
-| Backend nacional | Recibe proyección firmada | No accede al proyecto privado comunitario | Campo nacional restringido | Sí | Campo restringido y auditado | Publica solo allowlist |
+| Backend nacional | Recibe proyección firmada | No accede al proyecto privado comunitario | Procesamiento transitorio para routing; no persistencia nacional exacta en Etapa A | Sí | No recibe ni persiste identidad/correo | Publica solo allowlist |
 
 La tabla expresa el mínimo privilegio propuesto. Cada acción administrativa debe validarse en servidor; ocultar controles en interfaz no es autorización.
 
@@ -116,6 +116,7 @@ El contrato 1.1.0 excluye identidad y correo. El historial nacional no almacena 
 - Confirmación del proyecto Supabase nacional independiente y capacidad disponible.
 - Definición de escaneo/re-codificación de imágenes y límites de archivos.
 - Revisión física del esquema, índices, grants, RLS y Storage policies contra el proyecto nacional real.
+- Pruebas del grant, tickets de adjuntos y acuse firmados definidos en `docs/CONTRATO_TRANSFERENCIA_COMUNIDADES_ALERTA_GPS_V1.md`.
 
 ## 8. Estado
 
