@@ -10,7 +10,7 @@ function decodeBase64url(value: string): Uint8Array {
 }
 const fixture = JSON.parse(await Deno.readTextFile("/tmp/alert-gps-node-fixture.json"));
 const body = decodeBase64url(fixture.rawBody);
-const registry = {
+const registry: Record<string, any> = {
   "fixture-community-node": {
     status: "active",
     keys: {
