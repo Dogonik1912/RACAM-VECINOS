@@ -1,0 +1,71 @@
+# ALERTA GPS — resolución de bloqueos SQL M001 y recepción atómica
+
+Fecha: 30 de diciembre de 2026
+Rama: main
+Estado: diseño revisado para pruebas aisladas; NO es aprobación de producción.
+
+## Decisión de identidad
+La clave de negocio es `(issuer_community_id, incident_id)`. El UUID del incidente no se considera global. Recibos, eventos y cualquier relación posterior deben conservar ambas columnas y usar claves foráneas compuestas. Esto impide que una comunidad atribuya un recibo a un incidente perteneciente a otra.
+
+## JTI y concurrencia
+`alert_jti_claims` reserva `(issuer_community_id, jti)` con una restricción primaria única. La reserva se inserta al inicio de la única transacción. Si ya existe, el receptor devuelve `replay_detected` y no crea ni modifica incidentes. La tabla de claims no tiene FK al incidente intencionalmente: permite detectar un JTI repetido antes de producir efectos de negocio.
+
+Un reintento legítimo debe llevar JTI nueva, pero conservar emisor, incident_id y bytes/hash del cuerpo. La función inserta la nueva claim, bloquea el incidente por su clave compuesta y compara el hash:
+- incidente inexistente: crea incidente, evento inicial y recibo `accepted`;
+- incidente existente con hash idéntico: registra recibo `duplicate`, sin reabrir estado ni crear otro evento inicial;
+- incidente existente con hash distinto: registra recibo `idempotency_conflict`, sin sobrescribir el incidente original.
+
+La restricción única de JTI resuelve carreras entre solicitudes con la misma aserción. La clave primaria compuesta y el bloqueo `FOR UPDATE` resuelven carreras de JTI distintas para el mismo incidente. Toda la operación es una sola llamada RPC/transacción PostgreSQL. Un error no capturado revierte claims, incidente, recibo y evento juntos.
+
+## Límites de confianza
+La Edge Function debe validar JWS ES256, issuer, kid, vigencia/revocación de clave, audiencia, propósito, versión, ventana temporal, hash exacto y contrato JSON antes de invocar la RPC. La RPC vuelve a comprobar estado activo del emisor, formato básico de JTI y hash de 32 bytes; no pretende reemplazar la verificación criptográfica. Solo la Edge Function nacional puede poseer la credencial `service_role`; nunca se incluye en frontend, app móvil, repositorio ni logs.
+
+La RPC es `SECURITY DEFINER`, con `search_path` fijo, objetos cualificados, ejecución revocada a PUBLIC/anon/authenticated y concedida solo a `service_role`. Debe verificarse después de instalarla que su propietario sea el rol de migración esperado y que no haya EXECUTE heredado por otros roles. La función no recibe SQL dinámico ni devuelve PII.
+
+## Historial y permisos
+- `alert_jti_claims`, `alert_event_receipts` y `alert_incident_events` son registros append-only.
+- Ningún cliente tiene grants directos.
+- `service_role` no recibe INSERT/UPDATE/DELETE directo sobre tablas operativas.
+- El backend solo obtiene SELECT de los registros de comunidad y claves públicas; las escrituras de recepción pasan por la RPC.
+- El borrado por retención no se incorpora a M001. Requiere política legal, mecanismo separado, doble control y auditoría.
+- RLS ENABLE + FORCE es defensa adicional, no sustituto de GRANT/REVOKE; `service_role` y el propietario de la función son privilegiados.
+
+## JWK
+El esquema admite únicamente JWK pública EC/P-256 con `kty`, `crv`, `x`, `y`; rechaza propiedades adicionales, lo que excluye `d` y demás material privado. El parser criptográfico de la Edge Function debe importar la clave y validar el punto de curva. El registro no confía en JWK enviada por el emisor.
+
+## Alcance intencionalmente excluido
+M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/centroides, no crea outbox sin consumidor definido, no almacena descripción, correo, DNI, teléfono ni coordenadas exactas. El incidente nuevo queda en `received` y `needs_review`. La derivación territorial y los adjuntos requieren fases y permisos separados.
+
+## Matriz mínima para aprobar el borrador en entorno aislado
+1. Emisor suspendido/desconocido: cero claims y cero incidentes.
+2. JTI repetida, mismo incidente: `replay_detected`, sin segunda recepción.
+3. JTI repetida, incidente distinto: `replay_detected`, sin incidente fantasma.
+4. JTI nueva, mismo incidente y mismo hash: `duplicate`, un solo incidente y un evento inicial.
+5. JTI nueva, mismo incidente y hash distinto: `idempotency_conflict`, hash original intacto.
+6. Dos JTI distintas concurrentes, mismo incidente/hash: un incidente, un evento inicial, dos claims y dos recibos.
+7. Dos emisores con igual UUID de incidente: dos incidentes aislados.
+8. Dos solicitudes concurrentes con la misma JTI: una sola claim; la otra es replay.
+9. Fallo forzado entre cada paso: rollback total, sin claim o incidente parcial.
+10. anon/authenticated: sin USAGE/SELECT/INSERT/UPDATE/DELETE ni EXECUTE.
+11. service_role: SELECT permitido solo para registro/llaves; escritura directa denegada; RPC permitida.
+12. JWK con `d`, curva distinta, coordenadas inválidas o propiedades extra: rechazo.
+13. Data API: `alert_gps_private` no expuesto antes y después; verificar configuración y grants efectivos.
+14. Logs y respuestas: sin token, JWS, cuerpo, PII, coordenadas ni referencias privadas.
+
+## Hallazgos cerrados en el diseño
+- SQL-01: identidad compuesta emisor/incidente.
+- SQL-02: FK compuestas en recibos y eventos.
+- SQL-03: JWK limitada a clave pública EC P-256.
+- SQL-04: historial append-only y sin grants directos de escritura al backend.
+- SQL-05: claim JTI + incidente + recibo + evento en una única RPC transaccional.
+- SQL-06: validaciones básicas y límites heredados del contrato; límites de dominio aún no definidos no se inventan.
+
+## Condiciones aún necesarias antes de ejecución
+1. Revisión independiente de PostgreSQL/RLS/SECURITY DEFINER y del perfil criptográfico.
+2. Confirmar que el esquema privado no está expuesto por Data API.
+3. Verificar propietario efectivo de la función, grants efectivos, privilegios heredados y políticas.
+4. Ejecutar matriz de concurrencia/rollback en proyecto aislado gratuito, nunca en producción ni Tafí.
+5. Confirmar backup restaurable, plan de rollback, aprobación legal y autorización explícita.
+6. Implementar y probar la Edge Function real; este SQL no despliega ni crea el endpoint.
+
+**Conclusión:** los seis bloqueos de diseño tienen una resolución propuesta en este borrador V2, pero no se declara SQL ejecutable ni ALERTA GPS listo para producción. No se ejecutó SQL ni se modificó Supabase/Vercel.
