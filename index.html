@@ -150,6 +150,7 @@ async function validateMember(session){
  if(response.status===401)throw new Error(data.error||"El servidor no pudo validar tu sesión. La sesión se conserva; reintentá la verificación sin volver a registrarte.");
  if(!response.ok)throw new Error(data.error||"No se pudo verificar el estado de tu registro.");
  if(data.approved){
+  try{localStorage.setItem("racam-registration-complete-v1","1");}catch(_e){}
   document.body.classList.add("app-open");hideMainPanels("memberArea");
   document.getElementById("memberWelcome").textContent=data.type==="admin"
    ?"Bienvenido/a. Tu cuenta administrativa también puede participar como vecino y enviar avisos y gestiones."
