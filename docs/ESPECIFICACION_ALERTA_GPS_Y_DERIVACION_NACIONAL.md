@@ -89,7 +89,7 @@ La arquitectura objetivo conserva cada comunidad en su propio proyecto Supabase 
 Guarda el expediente operativo completo del reporte: ubicación precisa, precisión GPS, categoría, descripción, fotografías originales/sanitizadas, estado local y eventos de gestión. Solo los administradores autorizados de esa comunidad acceden a su historial.
 
 ### Proyecto nacional RACAM Argentina
-Guarda el registro nacional necesario para el mapa público, la coordinación y la auditoría: identificador del incidente, fecha/hora, categoría, descripción publicable, localidad/provincia, ubicación pública generalizada, fotografías sanitizadas, estado público, comunidad destino y trazabilidad de derivación. Guarda además el correo de la cuenta autenticada como único identificador del denunciante en el historial administrativo nacional, según autorización expresa del propietario.
+Guarda el registro nacional necesario para el mapa público, la coordinación y la auditoría: identificador del incidente, fecha/hora, categoría, descripción publicable, localidad/provincia, ubicación pública generalizada, fotografías sanitizadas, estado público, comunidad destino y trazabilidad de derivación. La eventual conservación del correo verificado como identificador administrativo nacional es opcional y queda condicionada a aprobación expresa de finalidad, aviso, base jurídica, retención y permisos. Hasta esa aprobación, no se transmite ni se persiste nacionalmente.
 
 No copiar a la nación nombre, DNI, teléfono, domicilio ni formularios comunitarios. El correo se obtiene exclusivamente en el backend a partir de la sesión autenticada; nunca se acepta el correo enviado por el navegador como dato fiable.
 
@@ -107,7 +107,7 @@ Crear un contrato independiente y versionado para `alert-gps-report`, con:
 - lista explícita de campos permitidos;
 - idempotencia por identificador de incidente.
 
-La identidad del usuario no debe incluirse en claims públicos del token. El backend comunitario obtiene el correo desde la sesión verificada y lo transmite en el campo administrativo autorizado del evento, protegido por el canal y la firma servidor a servidor. El backend nacional valida el emisor, la comunidad, la firma, la vigencia, la audiencia y la idempotencia antes de guardar.
+La identidad del usuario no debe incluirse en claims públicos del token. El backend comunitario obtiene la identidad desde la sesión verificada, pero no transmite el correo nacionalmente salvo que exista aprobación expresa y un campo administrativo autorizado. El backend nacional valida emisor, comunidad, firma, vigencia, audiencia e idempotencia antes de guardar.
 
 ## 6. Mapa público y privacidad
 
@@ -125,7 +125,7 @@ Las imágenes deben eliminar metadatos EXIF/GPS antes de su publicación. El alm
 - Identificación de provincia/localidad y comunidades candidatas.
 - Derivar, reasignar y registrar motivo.
 - Seguimiento de pendientes, recibidas, en curso y resueltas.
-- Historial administrativo con el correo del denunciante como único identificador personal autorizado.
+- Historial administrativo sin correo por defecto; solo podrá incorporarlo tras aprobación expresa y con permiso específico y auditoría.
 - Registro inmutable de derivaciones, cambios críticos y eliminaciones.
 
 ### Comunidad
@@ -265,3 +265,8 @@ Antes de crear endpoints de ALERTA GPS deben revisarse el RPC público, la autor
 ## Documento técnico del backend nacional
 
 La implementación técnica detallada, contrastada con el proyecto Supabase RACAM Argentina ya identificado (`rmttldhnccirmvxgbmzw`), se mantiene en [IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md](IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md). Es un diseño previo: no se han aplicado migraciones ni desplegado funciones.
+
+
+## Aclaración de privacidad — decisión previa a persistencia
+
+La arquitectura no debe interpretar las menciones anteriores al correo verificado como autorización automática para transferirlo o almacenarlo en RACAM Argentina. El valor por defecto es no compartir ni replicar identidad del denunciante entre proyectos. Cualquier excepción requiere aprobación expresa documentada de finalidad, aviso al usuario, base jurídica, retención, responsables y permisos de acceso auditados. El mapa y las bandejas operativas ordinarias nunca muestran correo ni otros datos personales. Esta aclaración no modifica el prototipo, el contrato firmado ni la base de datos: es una condición de diseño pendiente.
