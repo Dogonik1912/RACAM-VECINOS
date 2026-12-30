@@ -19,11 +19,11 @@ const nationalIcon = readFileSync(new URL("../racam-argentina/assets/racam-app-i
 const legacyDirectoryAdmin = readFileSync(new URL("../directorio-admin.html", import.meta.url), "utf8");
 const checks = [
   ["La función directory extrae correctamente el token Bearer", /replace\(\/\^Bearer\\s\+/i.test(directoryFunction) && !/replace\(\/\^Bearer\\\\s\+/i.test(directoryFunction)],
-  ["La consulta lookup no devuelve datos de registro", accessFunction.includes('return reply({registered:false},200,origin);') && !accessFunction.slice(accessFunction.indexOf('if(body.action==="lookup"){'),accessFunction.indexOf('if(body.action==="request"){')).includes("neighbor_registrations")],
-  ["Las solicitudes de acceso tienen límite por IP y correo", accessFunction.includes("accessRateLimited(ip,email)") && accessFunction.includes("access:ip:") && accessFunction.includes("access:email:")],
+  ["La consulta lookup no devuelve datos de registro", /return reply\(\{\s*registered:\s*false\s*\},\s*200,\s*origin\)/.test(accessFunction) && !accessFunction.slice(accessFunction.indexOf('if (body.action === "lookup")'),accessFunction.indexOf('if (body.action === "request")')).includes("neighbor_registrations")],
+  ["Las solicitudes de acceso tienen límite por IP y correo", /accessRateLimited\(ip,\s*email\)/.test(accessFunction) && accessFunction.includes("access:ip:") && accessFunction.includes("access:email:")],
   ["El límite de acceso usa una función SQL transaccional", accessFunction.includes("/rpc/racam_check_access_rate_limit") && accessRateLimitMigration.includes("pg_advisory_xact_lock")],
   ["La función SQL limita permisos y fija search_path", accessRateLimitMigration.includes("security definer") && accessRateLimitMigration.includes("set search_path = ''") && accessRateLimitMigration.includes("from anon, authenticated") && accessRateLimitMigration.includes("to service_role")],
-  ["La respuesta de solicitud no distingue registros aprobados", (()=>{const request=accessFunction.slice(accessFunction.indexOf('if(body.action==="request"){'),accessFunction.indexOf('if(body.action==="check"){'));return request.includes("if(record){") && request.includes("return reply({ok:true},200,origin);") && !request.includes("if(!record)return reply");})()],
+  ["La respuesta de solicitud no distingue registros aprobados", (()=>{const request=accessFunction.slice(accessFunction.indexOf('if (body.action === "request")'),accessFunction.indexOf('if (body.action === "check")'));return /if\s*\(record\)\s*\{/.test(request) && /return reply\(\{\s*ok:\s*true\s*\},\s*200,\s*origin\)/.test(request) && !/if\s*\(!record\)/.test(request);})()],
   ["Los errores de enlace mágico no exponen el estado del registro", readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("No se pudo procesar la solicitud. Si tu registro está aprobado")],
   ["Documento HTML en español", /<html lang="es">/i.test(html)],
   ["El acceso desde Tafí conduce al dominio nacional", /href="https:\/\/racam-argentina\.vercel\.app\/"[^>]*>DIRECTORIO NACIONAL RACAM<\/a>/.test(communityHome) && /location\.replace\("https:\/\/racam-argentina\.vercel\.app\/"\)/.test(legacyRedirect)],
@@ -69,6 +69,18 @@ const checks = [
   ["El administrador heredado no consulta Supabase comunitario", !/xmkztxreosmcaffrikfd\.supabase\.co|functions\/v1\/directory/.test(legacyDirectoryAdmin) && /fue deshabilitado/.test(legacyDirectoryAdmin)],
   ["El panel nacional no concede permisos al registrarse y valida roles en backend", /registro no concede permisos administrativos automáticamente/.test(nationalAdmin) && /racam_national_admins/.test(readFileSync(new URL("../supabase/functions/national-cms/index.ts", import.meta.url), "utf8"))],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
+  ["El enlace administrativo no crea cuentas nuevas", /shouldCreateUser:false/.test(communityAdmin)],
+  ["El panel administrativo comprueba sesión antes de mostrar el acceso", /id="authLoading"/.test(communityAdmin) && /api\.auth\.getSession\(\)/.test(communityAdmin)],
+  ["Los administradores activos entran al panel sin pasar por la portada", /location\.replace\("\/admin\.html"\)/.test(communityHome)],
+  ["La restauración de sesión no se saltea con el parámetro portada", /authClient\.auth\.getSession\(\)\.then/.test(communityHome) && !/routeParams\.get\("portada"\)/.test(communityHome)],
+  ["La vista vecinal conserva acceso de retorno al panel para administradores", /getElementById\("adminAccess"\)\.hidden=false/.test(communityHome)],
+  ["El botón Completar formulario abre el registro real", /openRegistrationFlow/.test(communityHome) && /landingRegister.*openRegistrationFlow/.test(communityHome)],
+  ["Las solicitudes pendientes y rechazadas se muestran sin habilitar formularios", /status:data\.status\|\|"pending"/.test(communityHome) && /hideMainPanels\("existingRegistrationPanel"\)/.test(communityHome)],
+  ["El estado de registro sólo se consulta tras autenticar el correo", /if\\(data\\.registered\\)/.test(communityHome) && /action:"check"/.test(communityHome)],
+  ["La consulta pública lookup no revela existencia ni estado", /return reply\(\{\s*registered:\s*false\s*\},\s*200,\s*origin\)/.test(accessFunction) && !accessFunction.includes("status:rows[0].status")],
+  ["El acceso por enlace contempla solicitudes pendientes y administradores invitados", /if\s*\(record\)/.test(accessFunction) && /isCommunityAdmin\(user\.id\)/.test(accessFunction) && /status: record\.status/.test(accessFunction)],
+  ["El portal nacional no incorpora formularios de registro vecinal", !/Registro de colaborador|Registro de vecinos|id="partnerForm"|id="neighborForm"/.test(readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8"))],
+  ["El panel nacional restaura sesiones y no ofrece alta libre", /authClient\.auth\.getSession\(\)/.test(nationalAdmin) && !/signUp\(|shouldCreateUser:true/.test(nationalAdmin)],
 ];
 
 let failed = 0;
