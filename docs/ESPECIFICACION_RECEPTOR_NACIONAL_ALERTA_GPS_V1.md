@@ -69,9 +69,9 @@ La validación criptográfica y estructural ocurre antes de la transacción. La 
 
 1. Bloquear/serializar la clave lógica `(issuer_community_id, jti)` y verificar que no exista recibo previo.
 2. Buscar `(issuer_community_id, incident_id)`.
-3. Si existe y el hash coincide, registrar solo metadatos mínimos de reintento si el diseño lo permite y devolver duplicado sin crear otro incidente ni reabrir estados.
+3. Si existe y el hash coincide, pero el JTI es nuevo y válido, registrar el recibo de esta nueva aserción y devolver duplicado sin crear otro incidente ni reabrir estados.
 4. Si existe y el hash difiere, rechazar como conflicto no sensible y enviar el caso a revisión técnica/auditoría sin sobrescribir el original.
-5. Si el JTI ya existe, rechazar replay; si coincide con la misma entrega ya confirmada, devolver la respuesta idempotente solo cuando la política de replay lo autorice explícitamente.
+5. Si el JTI ya existe, rechazar replay; nunca volver a ejecutar una aserción consumida. Cada reintento legítimo usa una aserción JWS nueva con JTI nuevo, iat/exp vigentes, el mismo incident_id y exactamente el mismo hash/cuerpo.
 6. Si es una entrega nueva, insertar incidente con `status = received` y `routing_outcome = needs_review` como valor conservador inicial.
 7. Insertar receipt y evento append-only `received` en la misma transacción.
 8. Insertar tarea outbox solo si hay una acción posterior definida y autorizada; no generar derivaciones ficticias.
