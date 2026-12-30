@@ -6,6 +6,7 @@ on:
       - work/alert-gps-deno-compatibility
     paths:
       - "prototypes/alert-gps-ingest/transfer-*.deno.*"
+      - "prototypes/alert-gps-ingest/receive-alert-rpc.deno.*"
       - "prototypes/alert-gps-ingest/destination-proof.deno.*"
       - ".github/workflows/alert-gps-transfer-authorization.yml"
   pull_request:
@@ -32,3 +33,4 @@ jobs:
           deno test prototypes/alert-gps-ingest/destination-proof.deno.test.ts
           deno test prototypes/alert-gps-ingest/transfer-authorization.deno.test.ts
           deno test prototypes/alert-gps-ingest/transfer-authorization-rpc.deno.test.ts
+          deno test prototypes/alert-gps-ingest/receive-alert-rpc.deno.test.ts
