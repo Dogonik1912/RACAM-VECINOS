@@ -39,7 +39,7 @@
     "retryAssertion": "A retry keeps the same incident_id and exact request-body bytes/hash, but creates a new JWS assertion with a new single-use jti and current iat/exp."
   },
   "requiredPayload": {
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "incident_id": "UUID generated once by the originating community and retained across the entire lifecycle",
     "created_at": "RFC3339 timestamp",
     "category_code": "registered category code",
