@@ -38,7 +38,7 @@ Campos propuestos:
 - `created_at timestamptz`, `received_at timestamptz`, `updated_at timestamptz`.
 - `source_payload_hash bytea`: integridad de la entrega, nunca credenciales.
 
-Decisión pendiente: minimizar la retención de coordenadas exactas en la nación. La opción preferida es conservarlas en origen y guardar en nación solo la referencia territorial/área generalizada, salvo que la revisión operativa documente por qué la precisión nacional es necesaria.
+Decisión de Etapa A: no persistir coordenadas exactas en RACAM Argentina. El contrato 1.1.0 las entrega al receptor para procesamiento transitorio; la base nacional conserva únicamente mapping verificado y área generalizada. Cualquier excepción exige decisión técnica, legal y de retención independiente.
 
 ### 3.2 `private.alert_incident_events` — historial append-only
 
@@ -143,7 +143,7 @@ Cada migración deberá tener prueba de rollback, revisión de grants y RLS, y e
 
 1. Confirmar capacidad/cupo y staging aislado para el proyecto nacional ya identificado (`rmttldhnccirmvxgbmzw`); no usar Tafí como staging.
 2. Aprobar base jurídica, aviso al vecino, transferencias intercomunitarias y retención.
-3. Resolver si el backend nacional necesita almacenar coordenadas exactas o basta con referencia territorial generalizada.
+3. Mantener la regla Etapa A de no persistir coordenadas exactas; cualquier excepción futura requiere aprobación técnica/legal independiente y contrato versionado cuando cambie el flujo de datos.
 4. Confirmar que no se requiere persistencia nacional de identidad; cualquier excepción debe tramitarse como alcance contractual separado.
 5. Verificar correspondencias Georef y comunidades activas.
 6. Aprobar límites de tamaño/tipo/cantidad de fotos y mecanismo de escaneo/re-codificación.
