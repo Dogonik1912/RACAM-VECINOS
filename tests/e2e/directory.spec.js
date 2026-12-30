@@ -73,14 +73,31 @@ test("las localidades sin comunidad muestran Próximamente", async ({ page }) =>
   await expect(page.locator("#results .community-entry-link")).toHaveCount(0);
 });
 
-test("la cinta argentina permanece fija durante la búsqueda", async ({ page }) => {
+test("la bandera institucional local carga completa y permanece fija", async ({ page }) => {
   const ribbon = page.locator(".argentina-ribbon");
+  const flag = ribbon.locator("img");
   await expect(ribbon).toBeVisible();
   await expect(ribbon).toHaveAttribute("aria-label", /bandera argentina/i);
-  const before = await ribbon.evaluate(el => getComputedStyle(el).backgroundImage);
+  await expect(flag).toHaveAttribute("src", "/assets/bandera-argentina.svg?v=20261230");
+  await expect(flag).toHaveAttribute("alt", /Sol de Mayo/i);
+  await expect.poll(() => flag.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => ribbon.evaluate(el => getComputedStyle(el).position)).toBe("fixed");
+  const before = await ribbon.boundingBox();
   await page.locator("#q").fill("4137");
   await page.locator("#searchButton").click();
-  expect(await ribbon.evaluate(el => getComputedStyle(el).backgroundImage)).toBe(before);
+  const after = await ribbon.boundingBox();
+  expect(after.x).toBe(before.x);
+  expect(after.width).toBe(before.width);
+});
+
+test("la bandera institucional se mantiene visible en Android y pantallas estrechas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ribbon = page.locator(".argentina-ribbon");
+  await expect(ribbon).toBeVisible();
+  const box = await ribbon.boundingBox();
+  expect(box.x).toBe(0);
+  expect(box.width).toBe(42);
+  await expect.poll(() => ribbon.locator("img").evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
 test("el portal mantiene accesibilidad básica", async ({ page }) => {
