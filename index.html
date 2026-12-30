@@ -139,14 +139,14 @@ async function checkLocalAdmin(session){
  let d={};try{d=await r.json()}catch{}
  if(r.ok&&d.authorized)return {authorized:true,data:d};
  if(r.status===403)return {authorized:false};
- if(r.status===401)return {invalid:true,error:d.error||"La sesión de Tafí no es válida."};
+ if(r.status===401)throw new Error(d.error||"El servidor no pudo validar tu sesión. La sesión se conserva; reintentá la verificación sin volver a registrarte.");
  throw new Error(d.error||"No se pudo comprobar el permiso administrativo. La sesión se conserva; intentá nuevamente.");
 }
 async function validateMember(session){
  if(!session)return;
  const response=await fetch(ACCESS_URL,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"check"})});
  let data={};try{data=await response.json()}catch{}
- if(response.status===401){await authClient.auth.signOut({scope:"local"});location.reload();return;}
+ if(response.status===401)throw new Error(data.error||"El servidor no pudo validar tu sesión. La sesión se conserva; reintentá la verificación sin volver a registrarte.");
  if(!response.ok)throw new Error(data.error||"No se pudo verificar el estado de tu registro.");
  if(data.approved){
   document.body.classList.add("app-open");hideMainPanels("memberArea");
@@ -175,7 +175,7 @@ function routeSession(session){
  routingPromise=(async()=>{
   try{
    const result=await checkLocalAdmin(session);
-   if(result.invalid){await authClient.auth.signOut({scope:"local"});location.reload();return;}
+   if(result.invalid)throw new Error(result.error||"No se pudo validar la sesión. La sesión se conserva; reintentá la verificación.");
    if(result.authorized){
     if(!publicView){
      if(location.pathname!=="/admin.html")location.replace("/admin.html");
@@ -219,8 +219,8 @@ document.getElementById("accessSend").addEventListener("click",async()=>{
 });
 document.getElementById("memberShare").addEventListener("click",async()=>{const url=location.origin;const shareData={title:"RACAM VECINOS",text:"Sumate a RACAM VECINOS · Argentina Reporta. Compartí esta red de participación y comunicación vecinal.",url};try{if(navigator.share){await navigator.share(shareData);}else{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url);}else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("No se pudo copiar el enlace.");}alert("Enlace de RACAM copiado. Ya podés compartirlo.");}}catch(e){if(e&&e.name!=="AbortError")alert("No se pudo compartir el enlace. Intentá nuevamente.");}});
 document.getElementById("memberLogout").addEventListener("click",async()=>{await authClient.auth.signOut();location.reload()});
-// La sesión se conserva, pero nunca cambia la portada automáticamente.
-// El usuario entra al área privada sólo al tocar «Ingresar» en la portada.
+// La sesión persistida se recupera al iniciar la PWA. Los errores temporales de validación
+// nunca deben borrar la sesión: el usuario puede reintentar sin solicitar otro acceso.
 const REGISTER_URL='https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/register';
 const tabs=[...document.querySelectorAll('[data-tab]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;tabs.forEach(t=>t.setAttribute('aria-selected',String(t===b)));document.querySelectorAll('main>.panel').forEach(p=>p.hidden=p.id!==b.dataset.tab)}));
