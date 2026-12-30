@@ -292,3 +292,18 @@ A la fecha de este plan:
 - `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
 - `supabase/contracts/alert-gps-event.v1.json`
 - `supabase/contracts/alert-gps-receipt.v1.json`
+
+
+## 11. Actualización de infraestructura verificada — 30 de diciembre de 2026
+
+La inspección de solo lectura encontró que el backend nacional ya existe como proyecto independiente `RACAM ARGENTINA` en Supabase, separado de `RACAM VECINOS`. También existe el proyecto Vercel `racam-argentina` con dominio de producción verificado y último despliegue consultado en estado READY.
+
+Por tanto, **no crear un tercer proyecto Supabase para ALERTA GPS** en esta etapa. G1 queda parcialmente cumplida: todavía deben verificarse backups/restauración, límites/cupo del plan Free, configuración de entornos y correspondencia entre el commit desplegado y la fuente actual.
+
+El proyecto nacional ya contiene directorio, CMS, tablas de administración y dos funciones Edge; no contiene todavía tablas ni funciones ALERTA GPS. Se detectaron 12 tablas del esquema nacional con RLS habilitado y sin políticas explícitas (acceso directo denegado por defecto) y una advertencia de protección de contraseñas filtradas deshabilitada. Estas observaciones deben revisarse antes de ampliar la superficie de acceso.
+
+El bucket institucional existente es público y se reserva para medios institucionales; no se utilizará para fotos privadas de alertas. ALERTA GPS requerirá almacenamiento privado separado, sujeto a aprobación.
+
+Inventario completo y límites de la inspección: `docs/INVENTARIO_INFRAESTRUCTURA_NACIONAL_Y_BLOQUEOS_ALERTA_GPS.md`.
+
+No se cambiaron bases, funciones, políticas, buckets, ajustes de Auth ni despliegues.
