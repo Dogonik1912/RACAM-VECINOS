@@ -1,0 +1,33 @@
+name: ALERTA GPS · compatibilidad Deno Edge
+
+on:
+  push:
+    branches:
+      - work/alert-gps-deno-compatibility
+    paths:
+      - "prototypes/alert-gps-ingest/**"
+      - ".github/workflows/alert-gps-deno-compatibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alert-gps-deno-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno-webcrypto:
+    name: Verificar ES256 con Web Crypto de Deno
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Instalar Deno 2
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Ejecutar pruebas Web Crypto
+        run: deno test prototypes/alert-gps-ingest/deno-webcrypto.test.ts
