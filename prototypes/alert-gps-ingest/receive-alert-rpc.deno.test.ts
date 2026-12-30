@@ -13,23 +13,16 @@ const input = {
 };
 
 Deno.test("durable receive adapter maps only minimal fields to the private transaction", async () => {
-  let schemaName = "";
   let functionName = "";
   const capturedArgs: Record<string, unknown>[] = [];
   const receive = createDurableAlertReceiver({
-    schema(name) {
-      schemaName = name;
-      return {
-        async rpc(name, args) {
+    async rpc(name, args) {
           functionName = name;
-          capturedArgs.push(args);
-          return { data: { code: "accepted" }, error: null };
-        },
-      };
+      capturedArgs.push(args);
+      return { data: { code: "accepted" }, error: null };
     },
   });
   assert(await receive(input) === "accepted", "accepted response returned");
-  assert(schemaName === "alert_gps_private", "private schema selected");
   assert(functionName === "receive_alert_v1", "exact transaction invoked");
   const receivedArgs = capturedArgs[0];
   assert(receivedArgs.p_issuer_slug === input.issuer, "issuer mapped");
@@ -43,7 +36,7 @@ Deno.test("durable receive adapter maps only minimal fields to the private trans
 Deno.test("durable receive adapter accepts only known transaction result codes", async () => {
   for (const code of ["duplicate", "replay_detected", "idempotency_conflict", "issuer_not_allowed", "invalid_payload"]) {
     const receive = createDurableAlertReceiver({
-      schema: () => ({ rpc: async () => ({ data: { code }, error: null }) }),
+      rpc: async () => ({ data: { code }, error: null }),
     });
     assert(await receive(input) === code, "known transaction result returned");
   }
@@ -54,7 +47,7 @@ Deno.test("durable receive adapter accepts only known transaction result codes",
     { data: { code: "accepted" }, error: { code: "42501" } },
   ]) {
     const receive = createDurableAlertReceiver({
-      schema: () => ({ rpc: async () => response }),
+      rpc: async () => response,
     });
     assert(await receive(input) === null, "malformed/error response fails closed");
   }
@@ -63,7 +56,7 @@ Deno.test("durable receive adapter accepts only known transaction result codes",
 Deno.test("durable receive adapter rejects malformed hash and transport exceptions", async () => {
   let called = false;
   const receive = createDurableAlertReceiver({
-    schema: () => ({ rpc: async () => { called = true; throw new Error("sensitive"); } }),
+    rpc: async () => { called = true; throw new Error("sensitive"); },
   });
   assert(await receive({ ...input, payloadSha256Hex: "not-a-hash" }) === null, "malformed hash denied");
   assert(!called, "malformed hash never reaches RPC");
