@@ -1,0 +1,93 @@
+# ALERTA GPS — plan de compatibilidad criptográfica Deno / Supabase Edge v1
+
+Fecha: 30 de diciembre de 2026  
+Estado: especificación de pruebas; no es implementación ni aprobación de producción.
+
+## Objetivo
+
+Cerrar la brecha entre el verificador de laboratorio actual (Node.js node:crypto) y el runtime Deno utilizado por Supabase Edge Functions. La compatibilidad no se presume por compartir Web Crypto: debe probarse en el runtime fijado que se vaya a desplegar.
+
+Este documento no crea una Edge Function, no accede a Supabase y no habilita el receptor.
+
+## Decisión de implementación
+
+La futura adaptación Deno debe usar exclusivamente Web Crypto para importar la JWK pública EC P-256 y verificar ECDSA/SHA-256. Debe conservar el contrato JWS compacto ES256 y no aceptar claves entregadas por el solicitante.
+
+- Importación esperada: crypto.subtle.importKey("jwk", publicJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]).
+- Verificación esperada: crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, signingInput).
+- signingInput son los bytes ASCII exactos de encodedHeader + "." + encodedClaims.
+- La firma ES256 JOSE del JWS compacto es exactamente 64 bytes: R de 32 bytes seguido de S de 32 bytes, sin envoltura ASN.1 DER.
+- Antes de importar, validar allowlist exacta de miembros JWK crv,kty,x,y, kty=EC, crv=P-256, Base64url canónico y coordenadas de 32 bytes. Rechazar d, miembros adicionales y material remoto.
+- La JWK debe resolverse por iss + kid dentro del registro confiable del emisor. Nunca buscar kid globalmente ni aceptar jku, x5u, jwk o x5c en el encabezado.
+- Comparar SHA-256 del cuerpo HTTP crudo antes de parsear JSON; no reconstruir JSON para calcular el hash.
+
+La implementación deberá confirmar empíricamente el formato de firma esperado por Web Crypto en la versión exacta de Deno/Supabase Edge. Si el runtime difiere, no introducir conversiones DER/P1363 improvisadas: agregar vectores explícitos y una conversión revisada y testeada, o detener la integración.
+
+## Matriz mínima de aceptación en Deno
+
+| Grupo | Caso | Resultado esperado |
+|---|---|---|
+| Firma | Vector ES256 P-256 válido generado fuera del runtime | Aceptar |
+| Firma | Un bit de firma alterado | Rechazar |
+| Firma | Firma DER en vez de JOSE 64 bytes | Rechazar |
+| Firma | Firma de otra clave | Rechazar |
+| JWK | Clave pública P-256 válida | Importar y verificar |
+| JWK | Campo privado d | Rechazar antes de importar |
+| JWK | Curva distinta, campo extra o coordenadas no canónicas | Rechazar |
+| JWK | Punto fuera de la curva | Importación/verificación debe fallar |
+| Registro | Mismo kid en dos emisores | Resolver solo dentro de iss |
+| Ciclo de vida | Clave aún no vigente, expirada o revocada | Rechazar |
+| Rotación | Dos claves válidas durante solapamiento | Aceptar ambas dentro de sus ventanas |
+| Revocación | Clave retirada/revocada | Rechazar inmediatamente, incluso si está en caché |
+| Claims | iss, aud, purpose, schema_version incorrectos o claims extra | Rechazar |
+| Tiempo | exp <= iat, duración mayor a 120 s o reloj fuera de tolerancia | Rechazar |
+| Replay | JTI repetida | Rechazar mediante almacenamiento durable/atómico; un Set local no basta |
+| Hash | Cuerpo alterado, whitespace distinto o bytes UTF-8 distintos | Rechazar |
+| HTTP | Método, content-type, autorización duplicada y límites de tamaño inválidos | Rechazar sin reflejar datos |
+| Privacidad | Logs, errores y respuesta | No incluir JWS, PII, body, coordenadas ni referencias privadas |
+
+## Vectores cruzados
+
+1. Generar un par P-256 efímero y un request sintético en Node.js.
+2. Guardar solo fixtures públicos sintéticos: JWK pública, encabezado, claims, bytes exactos del body, firma JOSE y resultado esperado. No incluir clave privada.
+3. Verificar el mismo vector en Node.js y Deno; ambos deben aceptar/rechazar idénticamente.
+4. Generar un segundo vector firmado desde Deno y verificarlo desde Node.js, para comprobar interoperabilidad bidireccional.
+5. Incluir fixtures negativos para DER, firma alterada, JWK privada, kid cruzado, revocación y hash incorrecto.
+6. No usar reportes reales, identidades, ubicaciones reales ni claves de RACAM.
+
+## Pruebas de Edge Function separadas
+
+Las pruebas de Web Crypto no demuestran el comportamiento de una Edge Function desplegada. Antes de considerar integración:
+
+- fijar y registrar versión de Deno/runtime y dependencias;
+- ejecutar la suite dentro de Deno local con las mismas APIs;
+- probar el adaptador HTTP con body streaming y límites;
+- probar lectura del registro de claves, vigencia y revocación;
+- demostrar invalidación de caché o ausencia de caché para revocaciones;
+- probar que ninguna RPC se invoca antes de validar firma, hash, claims, emisor, clave y payload;
+- probar fallos de Auth/DB y respuestas temporales sin confirmar recepción;
+- demostrar que la RPC no es invocable desde roles de cliente;
+- verificar logs sin tokens ni contenido privado.
+
+## Separación entre criptografía y persistencia
+
+Una firma válida no equivale a un reporte recibido. La recepción solo puede confirmarse después de una transacción durable y atómica que consuma JTI, aplique idempotencia por emisor + incident_id, registre recibo/incidente y cree el evento/outbox correspondiente. El prototipo actual con Set en memoria no satisface esa condición.
+
+## Criterios de salida
+
+La brecha Deno se considera cerrada solo si:
+
+1. Todos los vectores cruzados pasan en Node.js y en la versión Deno fijada.
+2. La suite HTTP de Edge pasa en runtime Deno.
+3. Rotación y revocación se prueban contra el origen de claves real del entorno aislado, incluyendo caché.
+4. Se demuestra la frontera de autorización entre Edge Function y RPC.
+5. La revisión independiente acepta el diff y los resultados reproducibles.
+
+Esto no autoriza producción. Persisten los bloqueos separados: entorno Supabase aislado, aceptación del rol M001 real, backups restaurables, aprobación legal/privacidad, almacenamiento privado y autorización explícita para migraciones/despliegue.
+
+## Estado actual
+
+- El verificador existente usa Node.js node:crypto; sus pruebas locales no son pruebas Deno.
+- El receptor HTTP de laboratorio responde 503 temporary_failure incluso ante request criptográficamente válido porque no tiene persistencia durable.
+- No se creó ni desplegó Edge Function.
+- No se ejecutó SQL ni se modificó Supabase, Vercel o RACAM VECINOS — Tafí del Valle.
