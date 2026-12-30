@@ -107,3 +107,16 @@ Fecha de ejecución: 2026-12-30. Runtime instalado por CI: Deno 2.9.10.
 ### Alcance de esta aprobación
 
 La prueba demuestra interoperabilidad criptográfica de laboratorio entre Node.js y Web Crypto de Deno 2 para el perfil ES256/P-256 y el formato JOSE P1363, además de verificación del hash del cuerpo en ambos sentidos. **No** demuestra todavía ejecución dentro del runtime gestionado de Supabase Edge, compatibilidad con su adaptador HTTP real, persistencia atómica de JTI/recibos/incidentes, permisos/RLS, manejo de adjuntos, ni seguridad operacional. No habilita despliegue ni ejecución de migraciones. La rama continúa separada de `main`.
+
+
+## Adaptador HTTP Deno Edge — resultado de laboratorio
+
+Ejecución GitHub Actions: 52843664598 — **SUCCESS** (Deno 2.9.10).
+
+- 6/6 pruebas Web Crypto y verificación Node.js → Deno aprobadas.
+- 5/5 pruebas del adaptador HTTP Deno aprobadas.
+- El adaptador usa APIs estándar `Request`, `Response`, streams y `crypto.subtle`; los bytes se copian a `ArrayBuffer` propio para satisfacer el tipo `BufferSource` de Deno 2.
+- La suite ejercita método HTTP, Content-Type, autorización ausente/combinada, límite de cuerpo y una aserción sintética firmada por Node.js.
+- La solicitud sintética válida es verificada criptográficamente y el adaptador responde 503 `temporary_failure` con `Retry-After: 30`, confirmando que no finge persistencia.
+
+**Alcance:** esta ejecución se realizó con Deno 2.9.10 en GitHub Actions. No ejecutó el contenedor/Edge Runtime de Supabase, ni la CLI de Supabase, ni conectó a un proyecto RACAM. El adaptador sigue siendo laboratorio: el registro JTI es efímero, no hay transacción de base de datos, recibos, adjuntos ni enrutamiento. No habilita despliegue.
