@@ -313,6 +313,23 @@ begin
     'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
     raise exception 'authenticated can execute receive RPC';
   end if;
+  if not has_function_privilege('service_role',
+    'public.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
+    raise exception 'service_role cannot execute public receive RPC shim';
+  end if;
+  if has_function_privilege('anon',
+    'public.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') or
+     has_function_privilege('authenticated',
+    'public.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
+    raise exception 'untrusted client can execute public receive RPC shim';
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='receive_alert_v1'
+      and not p.prosecdef and p.proconfig @> array['search_path=pg_catalog']
+  ) then
+    raise exception 'public receive shim must be SECURITY INVOKER with fixed search_path';
+  end if;
 end $$;
 
 -- Exact receipt-to-claim composite binding: a deliberately mismatched receipt
