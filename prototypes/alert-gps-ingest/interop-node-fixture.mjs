@@ -22,7 +22,7 @@ const claims = Buffer.from(JSON.stringify({
   exp: now + 90,
   jti: "node-fixture-jti-123456789012",
   purpose: "alert-gps-report",
-  schema_version: "1.0.0",
+  schema_version: "1.1.0",
   payload_sha256: createHash("sha256").update(body).digest("base64url")
 })).toString("base64url");
 const signingInput = Buffer.from(header + "." + claims, "ascii");
