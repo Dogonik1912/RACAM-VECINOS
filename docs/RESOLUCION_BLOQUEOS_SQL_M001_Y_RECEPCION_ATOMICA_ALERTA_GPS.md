@@ -8,7 +8,7 @@ Estado: diseño revisado para pruebas aisladas; NO es aprobación de producción
 La clave de negocio es `(issuer_community_id, incident_id)`. El UUID del incidente no se considera global. Recibos, eventos y cualquier relación posterior deben conservar ambas columnas y usar claves foráneas compuestas. Esto impide que una comunidad atribuya un recibo a un incidente perteneciente a otra.
 
 ## JTI y concurrencia
-`alert_jti_claims` reserva `(issuer_community_id, jti)` con una restricción primaria única. La reserva se inserta al inicio de la única transacción. Si ya existe, el receptor devuelve `replay_detected` y no crea ni modifica incidentes. La tabla de claims no tiene FK al incidente intencionalmente: permite detectar un JTI repetido antes de producir efectos de negocio.
+`alert_jti_claims` reserva `(issuer_community_id, jti)` con una restricción primaria única. La reserva se inserta al inicio de la única transacción. Si ya existe, el receptor devuelve `replay_detected` y no crea ni modifica incidentes. La tabla de claims no tiene FK al incidente intencionalmente: permite detectar un JTI repetido antes de producir efectos de negocio. Cada recibo, sin embargo, queda vinculado por FK compuesta al claim exacto (emisor, JTI, incidente y hash), además de la FK compuesta al incidente.
 
 Un reintento legítimo debe llevar JTI nueva, pero conservar emisor, incident_id y bytes/hash del cuerpo. La función inserta la nueva claim, bloquea el incidente por su clave compuesta y compara el hash:
 - incidente inexistente: crea incidente, evento inicial y recibo `accepted`;
@@ -43,14 +43,14 @@ M001 no crea bucket, no transfiere fotos, no publica mapa, no enruta por CP/cent
 4. JTI nueva, mismo incidente y mismo hash: `duplicate`, un solo incidente y un evento inicial.
 5. JTI nueva, mismo incidente y hash distinto: `idempotency_conflict`, hash original intacto.
 6. Dos JTI distintas concurrentes, mismo incidente/hash: un incidente, un evento inicial, dos claims y dos recibos.
-7. Dos emisores con igual UUID de incidente: dos incidentes aislados.
-8. Dos solicitudes concurrentes con la misma JTI: una sola claim; la otra es replay.
-9. Fallo forzado entre cada paso: rollback total, sin claim o incidente parcial.
-10. anon/authenticated: sin USAGE/SELECT/INSERT/UPDATE/DELETE ni EXECUTE.
-11. service_role: SELECT permitido solo para registro/llaves; escritura directa denegada; RPC permitida.
-12. JWK con `d`, curva distinta, coordenadas inválidas o propiedades extra: rechazo.
-13. Data API: `alert_gps_private` no expuesto antes y después; verificar configuración y grants efectivos.
-14. Logs y respuestas: sin token, JWS, cuerpo, PII, coordenadas ni referencias privadas.
+7. Dos emisores con igual UUID de incidente: dos incidentes aislados.\n8. Alterar en una escritura interna la combinación emisor/JTI/incidente/hash del recibo: la FK compuesta lo impide.
+9. Dos solicitudes concurrentes con la misma JTI: una sola claim; la otra es replay.
+10. Fallo forzado entre cada paso: rollback total, sin claim o incidente parcial.
+11. anon/authenticated: sin USAGE/SELECT/INSERT/UPDATE/DELETE ni EXECUTE.
+12. service_role: SELECT permitido solo para registro/llaves; escritura directa denegada; RPC permitida.
+13. JWK con `d`, curva distinta, coordenadas inválidas o propiedades extra: rechazo.
+14. Data API: `alert_gps_private` no expuesto antes y después; verificar configuración y grants efectivos.
+15. Logs y respuestas: sin token, JWS, cuerpo, PII, coordenadas ni referencias privadas.
 
 ## Hallazgos cerrados en el diseño
 - SQL-01: identidad compuesta emisor/incidente.
