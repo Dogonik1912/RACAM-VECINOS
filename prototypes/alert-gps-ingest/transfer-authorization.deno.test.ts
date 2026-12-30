@@ -157,7 +157,7 @@ Deno.test("rejects malformed destination proof JTI", async () => {
 function b64u(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 Deno.test("authorization uses the built-in ES256 destination proof verifier", async () => {
