@@ -252,3 +252,12 @@ El inventario, las advertencias y los bloqueos pendientes están documentados en
 - `docs/INVENTARIO_INFRAESTRUCTURA_NACIONAL_Y_BLOQUEOS_ALERTA_GPS.md`
 
 La verificación no creó ni modificó recursos, no leyó secretos y no desplegó cambios.
+
+
+## 20. Revisión previa del backend nacional — 30 de diciembre de 2026
+
+La revisión estática de las funciones `national-directory` y `national-cms`, sus patrones de autenticación y los avisos del Security Advisor se documenta en:
+
+- `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
+
+Antes de crear endpoints de ALERTA GPS deben revisarse el RPC público, la autorización por acción/rol, la auditoría, los límites de solicitudes y la validación de archivos. El bucket institucional existente es público y no se reutilizará para fotografías privadas. No se modificó código ni configuración durante la revisión.
