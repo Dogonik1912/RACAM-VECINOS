@@ -63,7 +63,7 @@ export async function handleAlertHttpRequest(request, {
   }
 
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\\/json(?:\\s*;\\s*charset=utf-8)?$/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(contentType)) {
     return response(415, "unsupported_media_type");
   }
 
