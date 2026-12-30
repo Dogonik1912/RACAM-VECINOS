@@ -33,7 +33,7 @@
   "delivery": {
     "transport": "HTTPS POST",
     "retry": "at-least-once with bounded exponential backoff; each transmission uses a fresh compact JWS assertion and fresh jti",
-    "idempotencyKey": "issuer + incident_id + payload_sha256",
+    "idempotencyKey": "issuer + incident_id; payload_sha256 must match the original event or the receiver returns idempotency_conflict",
     "sameIncidentIdOnRetryOrReassignment": true,
     "rejectReplay": true,
     "retryAssertion": "A retry keeps the same incident_id and exact request-body bytes/hash, but creates a new JWS assertion with a new single-use jti and current iat/exp."
@@ -92,7 +92,6 @@
     "Verify the compact JWS signature using JOSE 64-byte R||S IEEE P1363 encoding. Verify exact aud, purpose, schema version, integer iat/exp, 30-second clock tolerance and maximum 120-second lifetime.",
     "Compute SHA-256 over the exact raw HTTP body bytes before JSON parsing; compare in constant time with payload_sha256 decoded from base64url without padding.",
     "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical raw body bytes/hash; a consumed jti is never executed again.",
-    "A retry must carry a fresh JWS assertion and fresh jti while preserving the same incident_id and identical payload hash; a consumed jti is never executed again.",
     "Consume jti atomically and reject duplicate or replayed jti values.",
     "Enforce unique (issuer, incident_id); repeated delivery updates delivery metadata only and must not create another incident.",
     "Derive the reporter email only from the verified community session before signing; store it in a restricted administrative field and never expose it publicly.",
