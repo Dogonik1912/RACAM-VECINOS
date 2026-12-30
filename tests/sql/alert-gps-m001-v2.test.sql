@@ -7,7 +7,7 @@ begin
   if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
-  if not exists (select 1 from pg_roles where rolname='alert_gps_rpc_owner') then create role alert_gps_rpc_owner nologin bypassrls; end if;
+  if not exists (select 1 from pg_roles where rolname='alert_gps_rpc_owner') then create role alert_gps_rpc_owner nologin noinherit bypassrls; end if;
 end $$;
 
 \ir ../../docs/sql-drafts/0002_alert_gps_core_foundation_REVISED_DRAFT.sql
@@ -330,7 +330,7 @@ declare
   v_actor oid;
   v_count integer;
 begin
-  create role ci_alert_gps_handoff_owner nologin bypassrls;
+  create role ci_alert_gps_handoff_owner nologin noinherit bypassrls;
   select oid into v_owner from pg_roles where rolname='ci_alert_gps_handoff_owner';
   select oid into v_actor from pg_roles where rolname=current_user;
 
@@ -344,8 +344,16 @@ begin
     raise exception 'expected PostgreSQL non-superuser creation-time membership';
   end if;
 
-  alter role ci_alert_gps_handoff_owner
-    nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
+  -- Creation defaults are the least-privilege role attributes. Do not
+  -- ALTER ROLE: the migration actor is deliberately not a superuser.
+  if exists (
+    select 1 from pg_roles
+    where oid=v_owner and
+      (rolsuper or rolcanlogin or rolcreatedb or rolcreaterole
+       or rolreplication or rolinherit or not rolbypassrls)
+  ) then
+    raise exception 'created handoff owner attributes are not least-privilege';
+  end if;
 end
 $handoff_setup$;
 
