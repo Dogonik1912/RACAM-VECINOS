@@ -11,6 +11,17 @@ create schema if not exists alert_gps_private;
 revoke all on schema alert_gps_private from public, anon, authenticated;
 grant usage on schema alert_gps_private to service_role;
 
+
+-- Dedicated non-login function owner. BYPASSRLS is constrained by NOLOGIN and
+-- explicit table grants; it is not the application/service_role identity.
+do $
+begin
+  if not exists (select 1 from pg_roles where rolname = 'alert_gps_rpc_owner') then
+    create role alert_gps_rpc_owner nologin bypassrls;
+  end if;
+end $;
+grant usage on schema alert_gps_private to alert_gps_rpc_owner;
+
 create table alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
   community_slug text not null unique
@@ -236,6 +247,19 @@ revoke all on function alert_gps_private.receive_alert_v1(text, uuid, text, byte
   from public, anon, authenticated;
 grant execute on function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
   to service_role;
+
+
+-- The definer identity is a dedicated NOLOGIN role, never postgres or
+-- service_role. BYPASSRLS is paired with narrow object grants and no login.
+grant select on alert_gps_private.alert_community_registry to alert_gps_rpc_owner;
+grant select, insert on alert_gps_private.alert_incidents to alert_gps_rpc_owner;
+grant insert on
+  alert_gps_private.alert_jti_claims,
+  alert_gps_private.alert_event_receipts,
+  alert_gps_private.alert_incident_events
+to alert_gps_rpc_owner;
+alter function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
+  owner to alert_gps_rpc_owner;
 
 -- Explicitly not included in M001: attachment transfer/storage, public map
 -- projections, territory routing, outbox delivery, admin CRUD and retention jobs.
