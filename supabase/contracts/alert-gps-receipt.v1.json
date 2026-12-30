@@ -1,8 +1,8 @@
 {
-  "contractVersion": "1.0.0",
+  "contractVersion": "1.1.0",
   "eventType": "alert-gps-delivery-receipt",
   "purpose": "alert-gps-delivery-receipt",
-  "audience": "registered-alert-gps-protocol-peer",
+  "audience": "Resolved by the exact audienceRules entry for the receipt_type; wildcard audiences are forbidden.",
   "signature": {
     "format": "JWS",
     "algorithm": "ES256",
@@ -31,6 +31,9 @@
     "reason_code": "registered non-sensitive code or null"
   },
   "verificationRules": [
+    "Resolve issuer and audience from the receipt_type and trusted registry; reject wildcard, generic peer, mismatched direction or caller-selected audience.",
+    "For national_ingest_accepted, require iss=racam-argentina and aud=community:<original issuer slug>.",
+    "For community_delivery_accepted, community_delivery_rejected and status_update, require iss=the registered community slug and aud=racam-argentina-alert-gps.",
     "Resolve issuer and key id from the trusted community registry; never accept caller-provided public keys.",
     "Use direction-specific exact audience and purpose values; reject tokens intended for another protocol direction.",
     "Require ES256, exact issuer, audience, purpose, schema version, timestamp window and body hash.",
@@ -50,6 +53,19 @@
     "This contract is separate from alert-gps-event.v1.json and from identity-assertion.v1.json.",
     "Each project signs with its own server-side ES256 private key; private keys are never shared between projects.",
     "CORS and publishable API keys do not authenticate server-to-server messages.",
-    "Do not use a shared Supabase service_role key between community and national projects."
-  ]
+    "Do not use a shared Supabase service_role key between community and national projects.",
+    "Contract 1.1.0 replaces the former generic peer audience with direction-specific exact issuer/audience rules. Deployments must not accept 1.0.0 generic-audience receipts."
+  ],
+  "issuerRules": {
+    "national_ingest_accepted": "The national service issuer is the fixed registered issuer racam-argentina.",
+    "community_delivery_accepted": "The issuer is the registered slug of destination_community_id.",
+    "community_delivery_rejected": "The issuer is the registered slug of destination_community_id.",
+    "status_update": "The issuer is the registered slug of the community authorized to report the status transition."
+  },
+  "audienceRules": {
+    "national_ingest_accepted": "Exact audience: community:<registered-origin-community-slug> from the original signed event.",
+    "community_delivery_accepted": "Exact audience: racam-argentina-alert-gps.",
+    "community_delivery_rejected": "Exact audience: racam-argentina-alert-gps.",
+    "status_update": "Exact audience: racam-argentina-alert-gps."
+  }
 }
