@@ -20,7 +20,7 @@ values ('ci-emitter-a','CI Emitter A','active'),
 -- private transaction without granting table DML or exposing the private schema.
 set role service_role;
 select public.receive_alert_v1(
-  'ci-emitter-a',
+  'ci-emitter-b',
   '10000000-0000-4000-8000-000000000008'::uuid,
   'JTI00000000000008',
   decode(repeat('33',32),'hex'),
