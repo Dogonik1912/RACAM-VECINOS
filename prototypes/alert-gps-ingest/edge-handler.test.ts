@@ -163,3 +163,37 @@ Deno.test("Edge adapter maps duplicate and conflict transaction outcomes safely"
   assertEquals(conflict.status, 409);
   assertEquals(await conflict.json(), { code: "idempotency_conflict" });
 });
+
+
+Deno.test("Edge handler composes the server RPC client with the durable receiver", async () => {
+  let called = false;
+  const response = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options,
+    rpcClient: {
+      async rpc(name, args) {
+        called = true;
+        assertEquals(name, "receive_alert_v1");
+        assertEquals(args.p_issuer_slug, "fixture-community-node");
+        assertEquals(args.p_category_code, "test_category");
+        assertEquals(Object.keys(args).sort(), [
+          "p_category_code", "p_incident_id", "p_issuer_slug", "p_jti", "p_payload_sha256",
+        ]);
+        return { data: { code: "accepted" }, error: null };
+      },
+    },
+  });
+  assertEquals(called, true);
+  assertEquals(response.status, 202);
+  assertEquals(await response.json(), { code: "accepted" });
+});
+
+Deno.test("Edge handler never returns success when the server RPC reports an error", async () => {
+  const response = await handleAlertEdgeRequest(validSignedRequest(), {
+    ...options,
+    rpcClient: {
+      async rpc() { return { data: null, error: { code: "42501" } }; },
+    },
+  });
+  assertEquals(response.status, 503);
+  assertEquals(await response.json(), { code: "temporary_failure" });
+});
