@@ -128,7 +128,7 @@ Deno.test("Deno receiver rejects reporter identity fields in the operational bod
   const request = await signedRequest(payload, "reporter-identity");
   let rejected = false;
   try { await verifyAlertRequestDeno({ ...request, keyRegistry: registry, nowSeconds: fixture.nowSeconds }); }
-  catch (error) { rejected = (error as { code?: string }).code === "invalid_payload"; }
+  catch (error) { rejected = (error as { code?: string }).code === "invalid_payload"; if (!rejected) throw new Error("reporter identity test failed with " + String((error as { code?: string }).code)); }
   assert(rejected, "reporter identity must be rejected by the event contract");
 });
 
@@ -143,7 +143,7 @@ Deno.test("Deno receiver rejects more than two attachments even with a valid sig
   const request = await signedRequest(payload, "too-many-attachments");
   let rejected = false;
   try { await verifyAlertRequestDeno({ ...request, keyRegistry: registry, nowSeconds: fixture.nowSeconds }); }
-  catch (error) { rejected = (error as { code?: string }).code === "payload_limit_exceeded"; }
+  catch (error) { rejected = (error as { code?: string }).code === "payload_limit_exceeded"; if (!rejected) throw new Error("attachment limit test failed with " + String((error as { code?: string }).code)); }
   assert(rejected, "more than two attachments must be rejected");
 });
 
