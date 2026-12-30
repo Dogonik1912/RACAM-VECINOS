@@ -130,5 +130,14 @@ export async function verifyAlertRequestDeno({
   const payload = parseJsonBytes(rawBody, "invalid_payload");
   validatePayload(payload);
   consumedJtis.add(replayKey);
-  return Object.freeze({ issuer: claims.iss, incidentId: payload.incident_id, payloadHash: claims.payload_sha256, receiptStatus: "verified_local_prototype" });
+  const payloadHashHex = Array.from(actualHash, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  // Only the minimum national projection leaves this verifier. Description,
+  // coordinates, territory hints, reporter data and attachment references stay local.
+  return Object.freeze({
+    issuer: claims.iss,
+    incidentId: payload.incident_id,
+    jti: claims.jti,
+    categoryCode: payload.category_code,
+    payloadHashHex,
+  });
 }
