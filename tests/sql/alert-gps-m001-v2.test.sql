@@ -75,14 +75,14 @@ end $$;
 -- Public-key registry shape and issuer-scoped key identity checks.
 do $
 declare
-  community_id uuid;
+  v_community_id uuid;
   rejected boolean;
 begin
-  select id into community_id from alert_gps_private.alert_community_registry
+  select id into v_community_id from alert_gps_private.alert_community_registry
     where community_slug='ci-emitter-a';
 
   insert into alert_gps_private.alert_community_keys
-    (community_id,key_id,public_jwk,not_before,not_after)
+    (v_community_id,key_id,public_jwk,not_before,not_after)
   values
     (community_id,'fixture-valid-key',
      jsonb_build_object('kty','EC','crv','P-256','x',repeat('A',43),'y',repeat('B',43)),
@@ -138,7 +138,7 @@ begin
 
   if not exists (
     select 1 from alert_gps_private.alert_community_keys
-    where community_id=community_id and key_id='fixture-valid-key'
+    where alert_community_keys.community_id=v_community_id and key_id='fixture-valid-key'
   ) then raise exception 'valid synthetic public key was not stored'; end if;
 end $;
 
