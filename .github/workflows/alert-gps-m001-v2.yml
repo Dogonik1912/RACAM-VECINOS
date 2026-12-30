@@ -1,4 +1,4 @@
-name: ALERTA GPS M001 V2 SQL smoke tests
+name: ALERTA GPS M001 V2 SQL and transfer authorization smoke tests
 
 on:
   push:
