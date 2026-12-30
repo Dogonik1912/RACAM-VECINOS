@@ -344,33 +344,32 @@ stable
 security invoker
 set search_path = pg_catalog
 as $function$
-  select coalesce(
-    jsonb_object_agg(
+  select coalesce((
+    select jsonb_build_object(
       c.community_slug,
       jsonb_build_object(
         'status', c.status,
-        'keys', coalesce(
-          jsonb_object_agg(
-            k.key_id,
-            jsonb_build_object(
-              'jwk', k.public_jwk,
-              'status', case when k.revoked_at is null then 'active' else 'revoked' end,
-              'notBefore', extract(epoch from k.not_before)::bigint,
-              'notAfter', extract(epoch from k.not_after)::bigint,
-              'revokedAt', case when k.revoked_at is null then null
-                else extract(epoch from k.revoked_at)::bigint end
-            )
-          ) filter (where k.id is not null),
-          '{}'::jsonb
-        )
+        'keys', coalesce(key_rows.key_map, '{}'::jsonb)
       )
-    ),
-    '{}'::jsonb
-  )
-  from alert_gps_private.alert_community_registry c
-  left join alert_gps_private.alert_community_keys k on k.community_id = c.id
-  where c.community_slug = p_issuer_slug
-  group by c.id, c.community_slug, c.status;
+    )
+    from alert_gps_private.alert_community_registry c
+    left join lateral (
+      select jsonb_object_agg(
+        k.key_id,
+        jsonb_build_object(
+          'jwk', k.public_jwk,
+          'status', case when k.revoked_at is null then 'active' else 'revoked' end,
+          'notBefore', extract(epoch from k.not_before)::bigint,
+          'notAfter', extract(epoch from k.not_after)::bigint,
+          'revokedAt', case when k.revoked_at is null then null
+            else extract(epoch from k.revoked_at)::bigint end
+        )
+      ) as key_map
+      from alert_gps_private.alert_community_keys k
+      where k.community_id = c.id
+    ) key_rows on true
+    where c.community_slug = p_issuer_slug
+  ), '{}'::jsonb);
 $function$;
 
 revoke all on function public.get_alert_gps_issuer_keys_v1(text)
