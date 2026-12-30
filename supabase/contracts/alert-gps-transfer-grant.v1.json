@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://racam.org.ar/contracts/alert-gps-transfer-grant.v1.json",
+  "title": "RACAM ALERTA GPS — Transfer Grant v1",
+  "description": "JSON Schema for the claims carried by a RACAM Argentina ES256 compact JWS authorizing one community destination to retrieve one operational incident projection from its source community. This schema does not authorize public access or direct Storage URLs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "iss",
+    "aud",
+    "purpose",
+    "grant_id",
+    "incident_id",
+    "issuer_community_id",
+    "destination_community_id",
+    "assignment_version",
+    "scope",
+    "attachment_ids",
+    "iat",
+    "exp",
+    "jti"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "iss": {
+      "const": "racam-argentina"
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Exact registered destination community slug."
+    },
+    "purpose": {
+      "const": "alert-gps-transfer"
+    },
+    "grant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "incident_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "issuer_community_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "destination_community_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "assignment_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scope": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "incident:read",
+          "location:read",
+          "description:read"
+        ]
+      },
+      "description": "Only the operational projection needed by the assigned community. Attachment bytes are separately authorized by per-file tickets."
+    },
+    "attachment_ids": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    }
+  }
+}
