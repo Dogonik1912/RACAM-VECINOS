@@ -309,6 +309,31 @@ revoke all on function alert_gps_private.receive_alert_v1(text, uuid, text, byte
 grant execute on function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
   to service_role;
 
+-- PostgREST exposes the public schema by default. Keep the data tables and
+-- SECURITY DEFINER implementation private; this SECURITY INVOKER shim is
+-- executable only by service_role and delegates to the private transaction.
+create or replace function public.receive_alert_v1(
+  p_issuer_slug text,
+  p_incident_id uuid,
+  p_jti text,
+  p_payload_sha256 bytea,
+  p_category_code text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog
+as $function$
+  select alert_gps_private.receive_alert_v1(
+    p_issuer_slug, p_incident_id, p_jti, p_payload_sha256, p_category_code
+  );
+$function$;
+
+revoke all on function public.receive_alert_v1(text, uuid, text, bytea, text)
+  from public, anon, authenticated;
+grant execute on function public.receive_alert_v1(text, uuid, text, bytea, text)
+  to service_role;
+
 
 -- PostgreSQL requires the new owner to have CREATE on the containing schema
 -- and the migration executor to be able to SET ROLE to the new owner.
