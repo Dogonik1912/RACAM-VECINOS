@@ -329,7 +329,10 @@ grant ci_alert_gps_handoff_owner to ci_alert_gps_migration_actor
 
 set role ci_alert_gps_migration_actor;
 create table ci_alert_gps_handoff.transfer_probe (id integer primary key);
+create function ci_alert_gps_handoff.transfer_probe_fn()
+returns integer language sql as 'select 1';
 alter table ci_alert_gps_handoff.transfer_probe owner to ci_alert_gps_handoff_owner;
+alter function ci_alert_gps_handoff.transfer_probe_fn() owner to ci_alert_gps_handoff_owner;
 reset role;
 
 revoke ci_alert_gps_handoff_owner from ci_alert_gps_migration_actor;
@@ -347,6 +350,14 @@ begin
       and c.relname='transfer_probe' and c.relowner=v_owner
   ) then
     raise exception 'ownership handoff did not transfer the table';
+  end if;
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='ci_alert_gps_handoff'
+      and p.proname='transfer_probe_fn' and p.proowner=v_owner
+  ) then
+    raise exception 'ownership handoff did not transfer the function';
   end if;
   if has_schema_privilege(v_owner,'ci_alert_gps_handoff','CREATE') then
     raise exception 'temporary CREATE privilege was not revoked';
