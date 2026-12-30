@@ -127,3 +127,27 @@ La ejecución completó correctamente:
 Este SUCCESS valida el borrador y sus pruebas en PostgreSQL 17 de CI, no en un proyecto Supabase. No demuestra que el rol real de migración Supabase pueda crear el rol `BYPASSRLS`, otorgar temporalmente `SET ROLE` ni transferir la propiedad bajo las ACL y membresías reales. Esa aceptación sigue pendiente en un proyecto Supabase aislado.
 
 M001 continúa siendo un borrador no ejecutable en RACAM y no almacena el cuerpo completo, ubicación, descripción ni adjuntos. No se ejecutó SQL en Supabase, no se modificó producción y no se desplegó el receptor. La respuesta HTTP 503 sigue siendo obligatoria hasta completar el diseño de persistencia y privacidad y su aceptación integral.
+
+
+## 10. Contrato operativo 1.1.0 — exclusión de identidad del denunciante (2026-12-30)
+
+Se detectó que la versión anterior del contrato incluía `reporter_admin.verified_email` en el cuerpo HTTP aunque M001 no lo persistía. Para aplicar el criterio conservador de privacidad, el contrato de evento se actualizó a **1.1.0**:
+- Se elimina `reporter_admin` del conjunto de campos obligatorios.
+- El receptor rechaza `reporter_admin`, `verified_email`, `reporter_email` y campos no permitidos mediante validación exacta de claves.
+- No se transmite ni se persiste correo o identidad del denunciante en la Etapa A.
+- Una eventual excepción requerirá contrato versionado separado y aprobación documentada de finalidad, aviso, base jurídica, retención, responsables y permisos auditados.
+- Se actualizaron el receptor Node, el receptor Deno, los vectores de interoperabilidad y las pruebas negativas. Se añadió una prueba en la frontera HTTP Edge con firma y hash válidos para comprobar que el campo de identidad se rechaza por esquema, no por fallo criptográfico.
+- Se alinearon las especificaciones de receptor, perfil criptográfico, modelo de datos, implementación técnica y propuesta SQL para que no contradigan el contrato 1.1.0.
+
+### Verificaciones de CI del código 1.1.0
+
+Commit probado: `76840063fd6596698331691874a26b6a773d956a`.
+
+- Deno Edge compatibility: [run 52848467677](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52848467677) — **SUCCESS**. Incluye Web Crypto, interoperabilidad Node/Deno, frontera HTTP, rechazo de identidad y controles negativos del receptor.
+- PostgreSQL 17 / M001 smoke: [run 52848467695](https://github.com/Dogonik1912/RACAM-VECINOS/actions/runs/52848467695) — **SUCCESS**. Incluye pruebas SQL aisladas y verificador ES256.
+
+La repetición en Supabase Edge Runtime local para este mismo cambio se inició separadamente y debe terminar correctamente antes de registrar su compatibilidad como validada para 1.1.0. La prueba anterior de Edge Runtime no se usa como sustituto de esta repetición.
+
+### Límites
+
+La versión 1.1.0 no cambia el 503 deliberado ni añade persistencia. No se ejecutó SQL en Supabase, no se modificó producción y no se desplegó ninguna función. La identidad del vecino permanece en el proyecto comunitario de origen; no se crea padrón nacional.
