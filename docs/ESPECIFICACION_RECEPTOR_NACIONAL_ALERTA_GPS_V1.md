@@ -23,7 +23,7 @@ No es un centro de despacho de emergencias ni garantiza asistencia policial, mé
 - Método: HTTPS POST.
 - Ruta lógica propuesta: `/functions/v1/alert-gps-ingest`.
 - Content-Type: `application/json`.
-- Tamaño máximo del cuerpo: pendiente de definir con límites de abuso y tamaño de descripción/adjuntos; rechazar cuerpos excesivos antes de parsear.
+- Tamaño máximo del cuerpo HTTP: **256 KiB** en el adaptador de laboratorio actual; el límite se aplica durante la lectura del stream, antes de parsear JSON. El valor es un límite técnico provisional para el receptor de laboratorio, no una autorización de producción. Debe revisarse junto con límites de descripción, metadatos de adjuntos y controles de abuso antes de aprobar la integración real.
 - No aceptar CORS como mecanismo de autenticación.
 - No aceptar credenciales `service_role`, claves publicables ni IDs de comunidad como prueba de identidad.
 - La función no debe registrar cuerpos completos, firmas, correos ni referencias de transferencia en logs.
