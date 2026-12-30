@@ -152,3 +152,61 @@ Deno.test("rejects malformed destination proof JTI", async () => {
   await assertDenied(authorizeCommunityTransfer(input, malformed.dependencies as never),
     "malformed destination proof");
 });
+
+
+function b64u(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+Deno.test("authorization uses the built-in ES256 destination proof verifier", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+  ) as CryptoKeyPair;
+  const exported = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const jwk = { kty: exported.kty, crv: exported.crv, x: exported.x, y: exported.y } as JsonWebKey;
+  const grantHash = b64u(new Uint8Array(32).fill(9));
+  const header = b64u(new TextEncoder().encode(JSON.stringify({
+    alg: "ES256", typ: "JWT", kid: "tafi-key-1",
+  })));
+  const claims = b64u(new TextEncoder().encode(JSON.stringify({
+    iss: grant.destinationCommunityId,
+    aud: grant.issuerCommunityId,
+    purpose: "alert-gps-transfer-request",
+    grant_id: grant.grantId,
+    incident_id: grant.incidentId,
+    assignment_version: grant.assignmentVersion,
+    grant_sha256: grantHash,
+    iat: 1000,
+    exp: 1090,
+    jti: "real-proof-jti-1234567890",
+  })));
+  const signingInput = header + "." + claims;
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
+    new TextEncoder().encode(signingInput),
+  ));
+  const registry = {
+    [grant.destinationCommunityId]: {
+      status: "active",
+      keys: {
+        "tafi-key-1": {
+          jwk, status: "active", notBefore: 900, notAfter: 1200, revokedAt: null,
+        },
+      },
+    },
+  };
+  const { dependencies, calls } = deps({
+    sha256Base64url: async () => grantHash,
+  });
+  const result = await authorizeCommunityTransfer({
+    ...input,
+    keyRegistry: registry,
+    destinationProofJws: signingInput + "." + b64u(signature),
+  }, dependencies as never);
+  assert(result.destinationCommunityId === grant.destinationCommunityId,
+    "real ES256 proof authorizes the expected destination");
+  assert(calls.join(",") === "introspection,atomic-claim",
+    "built-in verifier runs before introspection and atomic claim");
+});
