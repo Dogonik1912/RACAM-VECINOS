@@ -101,3 +101,8 @@ La llamada contiene exactamente emisor, `incident_id`, JTI, hash SHA-256 en form
 ## Registro de claves públicas por emisor
 
 `issuer-key-registry-rpc.deno.ts` consume `public.get_alert_gps_issuer_keys_v1` para recuperar únicamente el registro público del emisor solicitado. La RPC es `SECURITY INVOKER`, usa `search_path` fijo, consulta tablas del esquema privado con permisos de lectura del backend y solo es ejecutable por `service_role`. No requiere exponer `alert_gps_private` en PostgREST. Devuelve JWK público P-256, estado de comunidad, vigencia y revocación; nunca material privado de claves. La carga rechaza campos inesperados, errores RPC y respuestas con emisores ajenos. El SQL y las pruebas siguen siendo borradores/CI aislado: no se aplicaron a Supabase remoto.
+
+
+## Composición del runtime por emisor
+
+`edge-runtime.deno.ts` compone la carga acotada de claves públicas del emisor con la frontera HTTP y la transacción durable. El claim `iss` se decodifica únicamente como pista para consultar una sola comunidad; no se considera autenticado hasta que `receiver.deno.ts` verifica la firma ES256, audiencia, propósito, vigencia, hash y estructura del evento. Si la consulta de claves falla, devuelve 503 y no intenta persistir. La escritura durable solo ocurre después de completar la verificación. El runtime aún es un componente de laboratorio: falta conectarlo al entrypoint real de Supabase Edge, configurar secretos y validar el SQL en un entorno aislado autorizado.
