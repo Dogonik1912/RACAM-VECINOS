@@ -1,0 +1,55 @@
+{
+  "contractVersion": "1.0.0",
+  "eventType": "alert-gps-delivery-receipt",
+  "purpose": "alert-gps-delivery-receipt",
+  "audience": "registered-alert-gps-protocol-peer",
+  "signature": {
+    "format": "JWS",
+    "algorithm": "ES256",
+    "requiredClaims": [
+      "iss",
+      "aud",
+      "iat",
+      "exp",
+      "jti",
+      "purpose",
+      "schema_version",
+      "payload_sha256"
+    ],
+    "maximumLifetimeSeconds": 120,
+    "singleUseJti": true,
+    "payloadHash": "SHA-256 of the exact UTF-8 request/response body bytes"
+  },
+  "payload": {
+    "incident_id": "UUID; stable across all deliveries and reassignment",
+    "assignment_version": "positive integer; increments on each destination change",
+    "receipt_type": "national_ingest_accepted | community_delivery_accepted | community_delivery_rejected | status_update",
+    "receipt_status": "accepted | duplicate | rejected | status_changed",
+    "destination_community_id": "registered community UUID or null for national ingest receipt",
+    "current_status": "canonical ALERTA GPS status",
+    "received_at": "RFC3339 timestamp",
+    "reason_code": "registered non-sensitive code or null"
+  },
+  "verificationRules": [
+    "Resolve issuer and key id from the trusted community registry; never accept caller-provided public keys.",
+    "Use direction-specific exact audience and purpose values; reject tokens intended for another protocol direction.",
+    "Require ES256, exact issuer, audience, purpose, schema version, timestamp window and body hash.",
+    "Consume each JTI atomically and only once.",
+    "For community delivery acceptance, require destination_community_id to equal the receiving community and assignment_version to equal the currently active assignment.",
+    "A receipt from an old assignment version is late and must not change the current destination or incident status.",
+    "The receipt must not contain reporter email, name, DNI, phone, home address, exact coordinates, private attachment references, access tokens or internal notes.",
+    "The same incident id with a new assignment version is a new delivery attempt for the same incident, not a new incident."
+  ],
+  "responseRules": {
+    "accepted": "202 or 200 with signed receipt body",
+    "duplicate": "200 with the original logical receipt result; no duplicate business event",
+    "invalid": "4xx with a non-sensitive error code",
+    "temporaryFailure": "5xx; sender retries with the same incident_id and a fresh jti"
+  },
+  "securityNotes": [
+    "This contract is separate from alert-gps-event.v1.json and from identity-assertion.v1.json.",
+    "Each project signs with its own server-side ES256 private key; private keys are never shared between projects.",
+    "CORS and publishable API keys do not authenticate server-to-server messages.",
+    "Do not use a shared Supabase service_role key between community and national projects."
+  ]
+}
