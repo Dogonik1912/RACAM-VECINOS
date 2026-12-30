@@ -57,3 +57,15 @@ La solicitud válida termina deliberadamente en **503 temporary_failure** con `R
 La suite Deno ejecuta este adaptador con una aserción sintética firmada por Node.js. Esto prueba la compatibilidad del código con Deno y la frontera HTTP simulada; **no** equivale a ejecutar Supabase Edge Runtime. La validación de paridad del runtime gestionado requiere una prueba local con Supabase CLI y Docker o entorno equivalente, sin enlazar ni desplegar a proyectos RACAM.
 
 La implementación Deno copia los bytes a `ArrayBuffer` propio antes de pasarlos a Web Crypto para cumplir el contrato `BufferSource` de TypeScript/Deno 2, sin asumir que `Uint8Array.buffer` sea un `ArrayBuffer` y no un `SharedArrayBuffer`.
+
+## Verificador experimental de grants entre comunidades
+
+`transfer-grant.deno.ts` valida la firma ES256 compacta, la clave pública/kid, issuer, audiencia exacta del destino, propósito, contrato 1.0.0, ventana temporal máxima de 120 segundos, scopes permitidos y lista de hasta dos adjuntos. `transfer-grant.deno.test.ts` usa claves efímeras y prueba casos positivos y negativos, sin red ni secretos.
+
+Ejecutar localmente:
+
+```sh
+deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
+```
+
+**Límite crítico:** el verificador solo demuestra integridad criptográfica y forma del grant. No consume JTI de forma durable, no consulta introspección nacional, no confirma que la asignación siga vigente y no descarga ni entrega datos. No debe conectarse a endpoints ni utilizarse como servicio productivo hasta implementar esas comprobaciones transaccionales y el contrato completo de transferencia.
