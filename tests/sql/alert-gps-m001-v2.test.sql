@@ -316,27 +316,50 @@ begin
   end if;
 end $$;
 
--- Reproduce PostgreSQL's non-superuser ownership handoff requirements.
--- The outer CI session is privileged only to create isolated test roles; all
--- object creation and ownership transfer below run as a NOLOGIN actor role.
-create role ci_alert_gps_migration_actor nologin;
-create role ci_alert_gps_handoff_owner nologin;
+-- Reproduce the actual Supabase-style non-superuser migration actor:
+-- CREATEROLE + BYPASSRLS, but not SUPERUSER. PostgreSQL automatically creates
+-- an ADMIN membership back to the actor when it creates the dedicated role.
+create role ci_alert_gps_migration_actor nologin createrole bypassrls;
 create schema ci_alert_gps_handoff;
 grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_migration_actor;
-grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_handoff_owner;
-grant ci_alert_gps_handoff_owner to ci_alert_gps_migration_actor
-  with inherit false, set true;
 
 set role ci_alert_gps_migration_actor;
+do $handoff_setup$
+declare
+  v_owner oid;
+  v_actor oid;
+  v_count integer;
+begin
+  create role ci_alert_gps_handoff_owner nologin bypassrls;
+  select oid into v_owner from pg_roles where rolname='ci_alert_gps_handoff_owner';
+  select oid into v_actor from pg_roles where rolname=current_user;
+
+  select count(*) into v_count from pg_auth_members
+  where roleid=v_owner or member=v_owner;
+  if v_count <> 1 or not exists (
+    select 1 from pg_auth_members
+    where roleid=v_owner and member=v_actor
+      and admin_option and not set_option and not inherit_option
+  ) then
+    raise exception 'expected PostgreSQL non-superuser creation-time membership';
+  end if;
+
+  alter role ci_alert_gps_handoff_owner
+    nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
+end
+$handoff_setup$;
+
+grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_handoff_owner;
+grant ci_alert_gps_handoff_owner to current_user with inherit false, set true;
 create table ci_alert_gps_handoff.transfer_probe (id integer primary key);
 create function ci_alert_gps_handoff.transfer_probe_fn()
 returns integer language sql as 'select 1';
 alter table ci_alert_gps_handoff.transfer_probe owner to ci_alert_gps_handoff_owner;
 alter function ci_alert_gps_handoff.transfer_probe_fn() owner to ci_alert_gps_handoff_owner;
-reset role;
 
-revoke ci_alert_gps_handoff_owner from ci_alert_gps_migration_actor;
+revoke ci_alert_gps_handoff_owner from current_user;
 revoke create on schema ci_alert_gps_handoff from ci_alert_gps_handoff_owner;
+reset role;
 
 do $handoff_check$
 declare
@@ -367,6 +390,13 @@ begin
     where roleid=v_owner or member=v_owner
   ) then
     raise exception 'temporary role membership was not revoked';
+  end if;
+  if not exists (
+    select 1 from pg_roles
+    where oid=v_owner and rolbypassrls and not rolsuper and not rolcanlogin
+      and not rolcreatedb and not rolcreaterole and not rolreplication and not rolinherit
+  ) then
+    raise exception 'dedicated RPC owner attributes are not least-privilege';
   end if;
 end
 $handoff_check$;
