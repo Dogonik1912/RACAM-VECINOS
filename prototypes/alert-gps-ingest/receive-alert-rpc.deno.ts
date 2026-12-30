@@ -1,7 +1,6 @@
 /** Minimal PostgREST surface for the private atomic receive RPC. */
 export type ReceiveAlertRpcClient = Readonly<{
-  schema: (schemaName: "alert_gps_private") => Readonly<{
-    rpc: (
+  rpc: (
       functionName: "receive_alert_v1",
       args: {
         p_issuer_slug: string;
@@ -10,8 +9,7 @@ export type ReceiveAlertRpcClient = Readonly<{
         p_payload_sha256: string;
         p_category_code: string;
       },
-    ) => Promise<Readonly<{ data: unknown; error: unknown | null }>>;
-  }>;
+  ) => Promise<Readonly<{ data: unknown; error: unknown | null }>>;
 }>;
 
 export type DurableReceiveCode =
@@ -42,7 +40,7 @@ export function createDurableAlertReceiver(client: ReceiveAlertRpcClient) {
   }>): Promise<DurableReceiveCode | null> => {
     if (!/^[0-9a-f]{64}$/.test(input.payloadSha256Hex)) return null;
     try {
-      const { data, error } = await client.schema("alert_gps_private").rpc(
+      const { data, error } = await client.rpc(
         "receive_alert_v1",
         {
           p_issuer_slug: input.issuer,
