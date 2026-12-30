@@ -34,7 +34,7 @@ begin
 
   if not alert_gps_private.claim_transfer_authorization_v1(
     v_grant_id,origin_id,dest_id,incident,4,
-    'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00001',now_at
+    'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00001'
   ) then raise exception 'valid transfer claim was not accepted'; end if;
 
   select count(*) into n from alert_gps_private.alert_transfer_jti_claims g
@@ -46,7 +46,7 @@ begin
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
       v_grant_id,origin_id,dest_id,incident,4,
-      'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00002',now_at
+      'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00002'
     );
   exception when others then
     if sqlerrm <> 'transfer_jti_replay' then raise; end if;
@@ -65,7 +65,7 @@ begin
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
       v_grant_id,origin_id,dest_id,incident,4,
-      'TRANSFERGRANTJTI0003','TRANSFERPROOFJTI00003',now_at
+      'TRANSFERGRANTJTI0003','TRANSFERPROOFJTI00003'
     );
   exception when others then
     if sqlerrm <> 'transfer_assignment_not_current' then raise; end if;
@@ -80,7 +80,7 @@ begin
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
       v_grant_id,origin_id,dest_id,incident,4,
-      'TRANSFERGRANTJTI0004','TRANSFERPROOFJTI00004',now_at
+      'TRANSFERGRANTJTI0004','TRANSFERPROOFJTI00004'
     );
   exception when others then
     if sqlerrm <> 'transfer_assignment_not_current' then raise; end if;
@@ -96,7 +96,7 @@ begin
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
       v_grant_id,origin_id,dest_id,incident,4,
-      'TRANSFERGRANTJTI0005','TRANSFERPROOFJTI00005',now_at
+      'TRANSFERGRANTJTI0005','TRANSFERPROOFJTI00005'
     );
   exception when others then
     if sqlerrm <> 'transfer_grant_not_active' then raise; end if;
@@ -111,7 +111,7 @@ begin
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
       v_grant_id,origin_id,dest_id,incident,4,
-      'TRANSFERGRANTJTI0006','TRANSFERPROOFJTI00006',now_at
+      'TRANSFERGRANTJTI0006','TRANSFERPROOFJTI00006'
     );
   exception when others then
     if sqlerrm <> 'transfer_grant_not_active' then raise; end if;
