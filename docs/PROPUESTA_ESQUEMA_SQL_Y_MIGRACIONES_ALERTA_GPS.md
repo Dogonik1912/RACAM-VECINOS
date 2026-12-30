@@ -31,7 +31,7 @@ Campos propuestos:
 - `issuer_community_id uuid`: referencia al emisor nacional registrado.
 - `current_destination_community_id uuid null`: único destino vigente.
 - `status text`: estado validado por catálogo/constraint.
-- `routing_outcome text`: por ejemplo `verified_unique`, `ambiguous`, `no_active_community`, `low_accuracy`, `georef_unavailable`.
+- `routing_outcome text`: usar valores canónicos `verified_unique_match`, `needs_review`, `no_active_community` o `destination_unavailable`; los motivos específicos (baja precisión, ambigüedad, Georef no disponible) se registran como códigos separados de motivo, no como estados.
 - `category_code text`, `description_public_candidate text`: candidato sujeto a moderación; no publicar directamente.
 - `latitude_exact numeric null`, `longitude_exact numeric null`, `accuracy_meters numeric null`: acceso restringido; si no se necesita conservar precisión nacional, mantener solo en origen.
 - `territory_resolution jsonb`: IDs Georef verificados y versión de mapping, sin confiar en datos enviados por cliente.
@@ -162,3 +162,8 @@ Cada migración deberá tener prueba de rollback, revisión de grants y RLS, y e
 ## 9. Estado y límite de esta propuesta
 
 Este archivo sigue siendo una propuesta de esquema y secuencia de migraciones, no una migración ejecutable. El proyecto nacional ya está identificado (`rmttldhnccirmvxgbmzw`), pero no se ejecutó SQL, no se creó otro proyecto, no se modificaron Auth/Storage/RLS, no se generaron secretos y no se desplegaron funciones. Para el inventario vigente y el diseño técnico detallado, consultar `docs/IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md`.
+
+
+## 10. Armonización con decisiones canónicas v1 — 30 de diciembre de 2026
+
+La fuente de verdad funcional es `docs/DECISIONES_CANONICAS_ALERTA_GPS_V1.md`. El estado operativo no debe contener `national_only`: ausencia de comunidad activa se representa como `status = national_review` y `routing_outcome = no_active_community`. Los outcomes de enrutamiento no sustituyen los estados. El contrato de evento limita `attachments` a un máximo de dos elementos y el backend receptor debe rechazar el evento completo si supera el máximo.
