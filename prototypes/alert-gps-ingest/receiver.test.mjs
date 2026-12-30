@@ -33,7 +33,7 @@ function b64url(value) {
 
 function makePayload(overrides = {}) {
   return {
-    schema_version: "1.0.0",
+    schema_version: "1.1.0",
     incident_id: randomUUID(),
     created_at: new Date(now * 1000).toISOString(),
     category_code: "fixture-category",
@@ -53,7 +53,6 @@ function makePayload(overrides = {}) {
       postal_code: null,
     },
     attachments: [],
-    reporter_admin: { verified_email: "fixture-admin@example.invalid" },
     ...overrides,
   };
 }
@@ -461,7 +460,6 @@ test("rejects malformed coordinates, timestamps, reporter identity and attachmen
   const invalidPayloads = [
     makePayload({ location: { latitude: 91, longitude: 0, accuracy_meters: null, captured_at: null, method: "gps" } }),
     makePayload({ created_at: "not-a-date" }),
-    makePayload({ reporter_admin: { verified_email: "not-an-email" } }),
     makePayload({ attachments: [{ attachment_id: randomUUID(), private_transfer_reference: "short", media_type: "image/jpeg", byte_size: 100 }] }),
     makePayload({ location: { latitude: 0, longitude: 0, accuracy_meters: -1, captured_at: null, method: "gps" } }),
   ];
