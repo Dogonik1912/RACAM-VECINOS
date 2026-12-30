@@ -226,3 +226,14 @@ El diseño funcional, de navegación, roles, filtros, ficha de incidente, revisi
 El panel distingue mapa operativo restringido de mapa público sanitizado. El correo del denunciante permanece en una sección del historial nacional con permiso específico y auditoría de consulta; no aparece en bandejas, búsquedas, exportaciones ordinarias ni paneles comunitarios. La reasignación conserva el `incident_id`, incrementa `assignment_version`, revoca el destino anterior y requiere acuse válido del nuevo destino.
 
 Este documento es un diseño previo a implementación. No se han creado pantallas, tablas, políticas, funciones ni despliegues.
+
+
+## 18. Plan de implementación por fases — 30 de diciembre de 2026
+
+El orden de construcción, puertas de aprobación, dependencias, pruebas, despliegue gradual, observabilidad y rollback se encuentra en:
+
+- `docs/PLAN_IMPLEMENTACION_ALERTA_GPS_POR_FASES.md`
+
+El plan establece como bloqueos previos a producción la identificación de un proyecto Supabase nacional independiente, la aprobación legal/retención, la validación de coberturas territoriales y la revisión de seguridad. No autoriza reutilizar el proyecto comunitario existente ni modificar Tafí del Valle por defecto.
+
+El plan es documentación de ejecución. No se han aplicado migraciones, creado recursos ni desplegado cambios.
