@@ -65,7 +65,7 @@ function isUuid(value) {
 
 function isRfc3339(value) {
   return typeof value === "string" &&
-    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     Number.isFinite(Date.parse(value));
 }
 
@@ -124,7 +124,7 @@ function validatePayload(payload) {
   if (!hasExactKeys(reporter, ["verified_email"]) ||
       typeof reporter.verified_email !== "string" ||
       reporter.verified_email.length > 254 ||
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(reporter.verified_email)) {
+      !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(reporter.verified_email)) {
     fail("invalid_payload");
   }
   return payload;
