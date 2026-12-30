@@ -172,3 +172,13 @@ Se corrigieron las referencias históricas contradictorias en:
 - `docs/DISENO_TERRITORIAL_Y_RECEPCION_ALERTA_GPS.md`
 
 Ambos documentos ahora reflejan que el contrato 1.1.0 excluye la identidad/correo del denunciante y que no existe autorización implícita para crear un historial nacional de identidad. La excepción futura exige contrato separado y aprobación expresa. Cambios solo documentales en la rama de trabajo.
+
+## 13. Custodia de coordenadas, descripción y fotografías — diseño actualizado
+
+Se incorporó docs/CUSTODIA_COORDENADAS_Y_FOTOGRAFIAS_ALERTA_GPS.md y se armonizaron DECISIONES_CANONICAS_ALERTA_GPS_V1.md, MODELO_DATOS_Y_PERMISOS_ALERTA_GPS.md, IMPLEMENTACION_TECNICA_BACKEND_NACIONAL_ALERTA_GPS.md y PROPUESTA_ESQUEMA_SQL_Y_MIGRACIONES_ALERTA_GPS.md.
+
+Aclaración técnica importante del contrato 1.1.0: el cuerpo HTTPS sí incluye coordenadas, descripción y referencias privadas de adjuntos. Por eso el receptor nacional las recibe transitoriamente para verificar y procesar la solicitud; no sería correcto decir que nunca llegan al ámbito nacional. La regla de privacidad es no registrarlas ni persistirlas por defecto. En Etapa A no crear columnas nacionales de coordenadas exactas ni tablas de identidad/correo. El resolver territorial debe persistir solo la correspondencia Georef verificada y el área generalizada.
+
+Los originales fotográficos permanecen privados en origen. El contrato incluye referencias opacas temporales, pero eso no autoriza a descargar o publicar los originales. La transferencia de ubicación y adjuntos al destino requiere un contrato servidor-a-servidor separado, autorización de un solo uso, versión de asignación vigente y aprobación legal/operativa. La descripción libre puede contener PII incidental: se trata como privada y no se publica sin minimización/moderación.
+
+Esta actualización es documental. No cambia el contrato 1.1.0 ni el código del receptor, no crea SQL, tablas, buckets, políticas, endpoints o funciones y no modifica Supabase remoto ni producción. El receptor continúa en HTTP 503 hasta que la persistencia atómica y el flujo de custodia estén implementados y aprobados.
