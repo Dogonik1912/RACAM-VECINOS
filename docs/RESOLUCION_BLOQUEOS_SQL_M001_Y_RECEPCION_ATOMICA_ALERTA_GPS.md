@@ -2,7 +2,7 @@
 
 Fecha: 30 de diciembre de 2026
 Rama: main
-Estado: borrador V2.2 con transferencia de propiedad temporal y preflight compatible con creación no-superusuario; NO es aprobación de producción.
+Estado: borrador V2.3 con preflight compatible con creación no-superusuario y sin ALTER ROLE privilegiado; NO es aprobación de producción.
 
 ## Decisión de identidad
 La clave de negocio es `(issuer_community_id, incident_id)`. El UUID del incidente no se considera global. Recibos, eventos y cualquier relación posterior deben conservar ambas columnas y usar claves foráneas compuestas. Esto impide que una comunidad atribuya un recibo a un incidente perteneciente a otra.
@@ -32,7 +32,7 @@ La RPC es `SECURITY DEFINER`, con `search_path` fijo, objetos cualificados, ejec
 
 ## Transferencia de propiedad del rol SECURITY DEFINER
 
-PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.2 distingue el rol creado en la transacción del rol preexistente. PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con `SET FALSE` e `INHERIT FALSE`; el preflight permite únicamente esa membresía exacta. Para un rol preexistente exige cero membresías y rechaza objetos ajenos. Luego concede temporalmente `CREATE` al propietario y `SET TRUE` al ejecutor, transfiere los objetos y revoca inmediatamente ambas concesiones. CI ahora simula un actor NOLOGIN no-superusuario con `CREATEROLE` y `BYPASSRLS`, comprueba la membresía automática y prueba la transferencia/limpieza. Esta prueba no sustituye la aceptación con el rol de migración real de Supabase.
+PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.2 distingue el rol creado en la transacción del rol preexistente. PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con `SET FALSE` e `INHERIT FALSE`; el preflight permite únicamente esa membresía exacta. Para un rol preexistente exige cero membresías y rechaza objetos ajenos. El rol se crea como `NOLOGIN NOINHERIT BYPASSRLS`; los atributos privilegiados restantes quedan en valores predeterminados restrictivos y se comprueban sin `ALTER ROLE`, que exigiría superusuario para cambiar ciertos atributos. Luego concede temporalmente `CREATE` al propietario y `SET TRUE` al ejecutor, transfiere los objetos y revoca inmediatamente ambas concesiones. CI simula un actor NOLOGIN no-superusuario con `CREATEROLE` y `BYPASSRLS`, comprueba la membresía automática y prueba la transferencia/limpieza. Esta prueba no sustituye la aceptación con el rol de migración real de Supabase.
 
 ## JWK
 El esquema admite únicamente JWK pública EC/P-256 con `kty`, `crv`, `x`, `y`; rechaza propiedades adicionales, lo que excluye `d` y demás material privado. El parser criptográfico de la Edge Function debe importar la clave y validar el punto de curva. El registro no confía en JWK enviada por el emisor.
