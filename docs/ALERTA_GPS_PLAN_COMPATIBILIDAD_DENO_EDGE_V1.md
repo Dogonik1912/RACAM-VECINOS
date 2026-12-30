@@ -120,3 +120,22 @@ Ejecución GitHub Actions: 52843664598 — **SUCCESS** (Deno 2.9.10).
 - La solicitud sintética válida es verificada criptográficamente y el adaptador responde 503 `temporary_failure` con `Retry-After: 30`, confirmando que no finge persistencia.
 
 **Alcance:** esta ejecución se realizó con Deno 2.9.10 en GitHub Actions. No ejecutó el contenedor/Edge Runtime de Supabase, ni la CLI de Supabase, ni conectó a un proyecto RACAM. El adaptador sigue siendo laboratorio: el registro JTI es efímero, no hay transacción de base de datos, recibos, adjuntos ni enrutamiento. No habilita despliegue.
+
+
+## Segunda ronda de aceptación del receptor Deno (2026-12-30)
+
+Commit probado: `7406b70c379eaed41673bf05cefb68c526c9b9a7`.
+Workflow: `52844751233` — SUCCESS en GitHub Actions con Deno 2.9.10.
+
+Resultados:
+- 6 pruebas Web Crypto / formato ES256, incluida verificación de vector Node.js.
+- 5 pruebas del adaptador HTTP: método, Content-Type, autorización ausente/mezclada, límite streaming y respuesta 503 deliberada ante request válido sin persistencia.
+- 6 pruebas del receptor Deno: verificación válida, repetición JTI dentro del conjunto suministrado, alteración del cuerpo/hash, revocación de clave, emisor inactivo, cuerpo sobredimensionado y aserciones malformadas.
+- Firma Deno verificada por el receptor Node.js.
+- Todas las etapas del job y limpieza finalizaron SUCCESS.
+
+Se corrigió un error de tipado en el test de revocación, tipando explícitamente el registro de claves como mapa mutable. La implementación del receptor no necesitó cambiar para ese arreglo.
+
+### Límite de lo demostrado
+
+La suite ejecuta el código bajo Deno 2.9.10 en GitHub Actions, usando APIs web estándar y objetos `Request` / `Response`. No es todavía una prueba dentro de la imagen/servidor gestionado de Supabase Edge Runtime ni dentro de una función desplegada. Tampoco hay persistencia transaccional, replay protection durable, autenticación de usuario final, adjuntos, routing territorial ni mapa público conectados. El 503 deliberado continúa siendo obligatorio para requests válidos hasta que la recepción atómica esté implementada y revisada.
