@@ -19,11 +19,11 @@ psql -v ON_ERROR_STOP=1 -q \
 # independent sessions overlap instead of relying on scheduler timing.
 psql -v ON_ERROR_STOP=1 <<'SQL'
 create or replace function alert_gps_private.ci_delay_incident_insert()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $$
 begin
   perform pg_sleep(1);
   return new;
-end $;
+end $$;
 create trigger ci_delay_incident_insert
 before insert on alert_gps_private.alert_incidents
 for each row execute function alert_gps_private.ci_delay_incident_insert();
