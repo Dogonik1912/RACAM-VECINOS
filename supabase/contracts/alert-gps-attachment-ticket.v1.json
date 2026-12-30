@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://racam.org.ar/contracts/alert-gps-attachment-ticket.v1.json",
+  "title": "RACAM ALERTA GPS — Attachment Ticket v1",
+  "description": "Claims for a short-lived source-community ES256 JWS authorizing one destination community to retrieve exactly one private attachment. The ticket is not a URL and does not grant Storage access.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "iss",
+    "aud",
+    "purpose",
+    "grant_id",
+    "incident_id",
+    "assignment_version",
+    "attachment_id",
+    "media_type",
+    "byte_size",
+    "sha256",
+    "iat",
+    "exp",
+    "jti"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "purpose": {
+      "const": "alert-gps-attachment"
+    },
+    "grant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "incident_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "assignment_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attachment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "media_type": {
+      "enum": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    },
+    "byte_size": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    }
+  }
+}
