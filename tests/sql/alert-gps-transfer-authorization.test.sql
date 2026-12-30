@@ -6,7 +6,7 @@ declare
   origin_id uuid;
   dest_id uuid;
   incident uuid := '30000000-0000-4000-8000-000000000001';
-  grant_id uuid := '30000000-0000-4000-8000-000000000002';
+  v_grant_id uuid := '30000000-0000-4000-8000-000000000002';
   now_at timestamptz := now();
   rejected boolean;
   n integer;
@@ -30,22 +30,22 @@ begin
   insert into alert_gps_private.alert_transfer_grants
     (grant_id,issuer_community_id,destination_community_id,incident_id,
      assignment_version,grant_jti,expires_at)
-  values (grant_id,origin_id,dest_id,incident,4,'TRANSFERGRANTJTI0001',now_at+interval '90 seconds');
+  values (v_grant_id,origin_id,dest_id,incident,4,'TRANSFERGRANTJTI0001',now_at+interval '90 seconds');
 
   if not alert_gps_private.claim_transfer_authorization_v1(
-    grant_id,origin_id,dest_id,incident,4,
+    v_grant_id,origin_id,dest_id,incident,4,
     'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00001',now_at
   ) then raise exception 'valid transfer claim was not accepted'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_jti_claims
-  where grant_id=grant_id;
+  select count(*) into n from alert_gps_private.alert_transfer_jti_claims g
+  where g.grant_id=v_grant_id;
   if n <> 2 then raise exception 'expected exactly two durable JTI claims, got %',n; end if;
 
   -- Repeating either one-time token must fail without adding a partial claim.
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
-      grant_id,origin_id,dest_id,incident,4,
+      v_grant_id,origin_id,dest_id,incident,4,
       'TRANSFERGRANTJTI0001','TRANSFERPROOFJTI00002',now_at
     );
   exception when others then
@@ -54,8 +54,8 @@ begin
   end;
   if not rejected then raise exception 'grant JTI replay was accepted'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_jti_claims
-  where grant_id=grant_id;
+  select count(*) into n from alert_gps_private.alert_transfer_jti_claims g
+  where g.grant_id=v_grant_id;
   if n <> 2 then raise exception 'failed replay left partial JTI claims'; end if;
 
   -- Stale assignment version / changed destination / revoked grant / expiry.
@@ -64,7 +64,7 @@ begin
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
-      grant_id,origin_id,dest_id,incident,4,
+      v_grant_id,origin_id,dest_id,incident,4,
       'TRANSFERGRANTJTI0003','TRANSFERPROOFJTI00003',now_at
     );
   exception when others then
@@ -79,7 +79,7 @@ begin
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
-      grant_id,origin_id,dest_id,incident,4,
+      v_grant_id,origin_id,dest_id,incident,4,
       'TRANSFERGRANTJTI0004','TRANSFERPROOFJTI00004',now_at
     );
   exception when others then
@@ -91,11 +91,11 @@ begin
   update alert_gps_private.alert_transfer_assignments
   set active=true where issuer_community_id=origin_id and incident_id=incident;
   update alert_gps_private.alert_transfer_grants
-  set revoked_at=now_at where grant_id=grant_id;
+  set revoked_at=now_at where g.grant_id=v_grant_id;
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
-      grant_id,origin_id,dest_id,incident,4,
+      v_grant_id,origin_id,dest_id,incident,4,
       'TRANSFERGRANTJTI0005','TRANSFERPROOFJTI00005',now_at
     );
   exception when others then
@@ -106,11 +106,11 @@ begin
 
   update alert_gps_private.alert_transfer_grants
   set revoked_at=null,expires_at=now_at-interval '1 second'
-  where grant_id=grant_id;
+  where g.grant_id=v_grant_id;
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
-      grant_id,origin_id,dest_id,incident,4,
+      v_grant_id,origin_id,dest_id,incident,4,
       'TRANSFERGRANTJTI0006','TRANSFERPROOFJTI00006',now_at
     );
   exception when others then
