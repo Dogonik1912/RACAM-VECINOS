@@ -14,14 +14,13 @@ grant usage on schema alert_gps_private to service_role;
 
 -- Dedicated non-login function owner. BYPASSRLS is constrained by NOLOGIN and
 -- explicit table grants; it is not the application/service_role identity.
-do $
+do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'alert_gps_rpc_owner') then
     create role alert_gps_rpc_owner nologin bypassrls;
   end if;
-end $;
+end $$;
 grant usage on schema alert_gps_private to alert_gps_rpc_owner;
-
 create table alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
   community_slug text not null unique
