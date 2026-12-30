@@ -51,7 +51,7 @@ Crear un esquema nuevo y dedicado, por ejemplo `alert_gps_private`, no expuesto 
 | `territory_mappings` | Comunidad, tipo e ID Georef, cobertura, estado de verificación, vigencia, evidencia, verificador y fecha. No asignar por nombre/CP aproximado. |
 | `incidents` | PK `incident_id`, emisor, destino vigente, estado, resultado territorial, categoría, descripción candidata, timestamps, versión de asignación y hash de origen. |
 | `incident_location_private` | Coordenadas exactas, precisión y método/captura, separadas de la tabla operativa general y con acceso excepcional. Evaluar retención mínima; no usar en mapa. |
-| `reporter_admin_identity` | `incident_id`, correo verificado obtenido en el backend comunitario desde Auth, finalidad y timestamps. Acceso solo a admins nacionales autorizados, con auditoría de consulta. |
+| `reporter_admin_identity` | Entidad opcional y condicionada: `incident_id`, referencia administrativa mínima y, solo si existe aprobación expresa, correo verificado obtenido desde Auth en backend, finalidad y timestamps. No crear ni poblar antes de aprobar transferencia, retención y permisos. |
 | `event_receipts` | Emisor, `incident_id`, `jti`, hash del cuerpo, resultado, fecha; unique por emisor+`jti` y por emisor+`incident_id` según semántica de entrega inicial. |
 | `incident_events` | Historial append-only de transiciones, actor, rol, origen/destino, motivo codificado, correlación y fecha. Sin PII ni payload completo. |
 | `assignments` | Destino, `assignment_version`, estado, timestamps y confirmación; una sola asignación vigente por incidente. |
@@ -91,7 +91,7 @@ Las claves foráneas a `racam_national.communities` pueden usarse si el tipo de 
 | Anónimo | Solo leer el feed público moderado mediante endpoint público. |
 | Vecino autenticado | Enviar alerta desde backend comunitario; consultar su propio estado en el proyecto de origen. No consulta tablas nacionales. |
 | Admin local | Gestionar solo la comunidad propia. No accede al correo nacional ni a otras comunidades. |
-| Admin nacional de revisión | Revisar bandeja nacional, resolver territorio y derivar/reasignar. Acceso a correo y coordenadas solo por función autorizada y auditada. |
+| Admin nacional de revisión | Revisar bandeja nacional, resolver territorio y derivar/reasignar. Sin acceso por defecto a correo ni coordenadas exactas; cualquier excepción requiere función aprobada y auditada. |
 | Admin nacional con permiso de identidad | Consultar correo verificado solo por necesidad funcional, registrando cada consulta. |
 | Worker nacional | Ejecutar ingestión, routing, entregas y publicación con permisos separados por función. |
 | Worker comunitario | Acceso limitado al proyecto comunitario correspondiente. |
@@ -197,7 +197,7 @@ Estados canónicos: `received`, `national_review`, `assigned`, `community_receiv
 
 El mapa nacional muestra solo categoría, descripción moderada, estado publicable, fecha/hora según política, área generalizada/localidad e imágenes sanitizadas aprobadas. Nunca correo, nombre, DNI, teléfono, domicilio, ID Auth, coordenadas exactas, EXIF, notas internas, URL privada o token.
 
-El correo verificado queda únicamente en historial administrativo nacional, conforme al permiso funcional ya acordado. Cada consulta debe auditarse. La comunidad destino no recibe ese correo por defecto.
+El correo verificado no se transmite ni persiste en la nación por defecto. La eventual inclusión en un historial administrativo nacional requiere aprobación expresa de finalidad, aviso, base jurídica, retención y permisos. Si se aprueba, debe quedar aislado y cada consulta debe auditarse; la comunidad destino nunca lo recibe por defecto.
 
 La retención de correo, coordenadas exactas, eventos y adjuntos no debe inventarse en código. Antes de producción se necesita política aprobada, aviso claro al vecino, base jurídica, roles responsables, transferencia intercomunitaria y proceso de derechos/borrado. Si la transferencia no está legalmente habilitada, la alerta permanece en revisión nacional.
 
@@ -277,3 +277,8 @@ A la fecha de este documento:
 - Estados y pruebas: `docs/MAQUINA_ESTADOS_Y_PRUEBAS_ALERTA_GPS.md`
 - Retención y adjuntos: `docs/DECISIONES_RETENCION_Y_ADJUNTOS_ALERTA_GPS.md`
 - Contratos: `supabase/contracts/alert-gps-event.v1.json` y `supabase/contracts/alert-gps-receipt.v1.json`
+
+
+## Aclaración de privacidad — decisión previa a persistencia
+
+La arquitectura no debe interpretar las menciones anteriores al correo verificado como autorización automática para transferirlo o almacenarlo en RACAM Argentina. El valor por defecto es no compartir ni replicar identidad del denunciante entre proyectos. Cualquier excepción requiere aprobación expresa documentada de finalidad, aviso al usuario, base jurídica, retención, responsables y permisos de acceso auditados. El mapa y las bandejas operativas ordinarias nunca muestran correo ni otros datos personales. Esta aclaración no modifica el prototipo, el contrato firmado ni la base de datos: es una condición de diseño pendiente.
