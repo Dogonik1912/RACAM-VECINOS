@@ -106,7 +106,7 @@ Para cada tabla y función: probar anon, usuario autenticado no admin, admin loc
 
 Se mantienen separados los contratos ya versionados:
 
-- `supabase/contracts/alert-gps-event.v1.json`: reporte inicial de comunidad a nación.
+- `supabase/contracts/alert-gps-event.v1.json`: reporte inicial de comunidad a nación, contrato 1.1.0 sin identidad del denunciante.
 - `supabase/contracts/alert-gps-receipt.v1.json`: acuses y confirmaciones. Su revisión 1.1.0 fija emisores y audiencias exactos por dirección y tipo de recibo; no aceptar la antigua audiencia genérica.
 
 No reutilizar `identity-assertion.v1.json` ni el propósito `community-membership-request`.
