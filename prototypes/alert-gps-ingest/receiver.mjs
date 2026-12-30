@@ -1,5 +1,6 @@
 import {
   createHash,
+  createPublicKey,
   timingSafeEqual,
   verify as cryptoVerify,
 } from "node:crypto";
@@ -138,7 +139,7 @@ export function verifyAlertRequest({
     validSignature = cryptoVerify(
       "sha256",
       signingInput,
-      { key: { key: keyRecord.jwk, format: "jwk" }, dsaEncoding: "ieee-p1363" },
+      { key: createPublicKey({ key: keyRecord.jwk, format: "jwk" }), dsaEncoding: "ieee-p1363" },
       signature,
     );
   } catch {
