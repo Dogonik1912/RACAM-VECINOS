@@ -87,3 +87,12 @@ El borrador `docs/sql-drafts/0003_alert_gps_transfer_authorization_REVISED_DRAFT
 La prueba `tests/sql/alert-gps-transfer-authorization.test.sql` corre después del M001 draft en un PostgreSQL 17 efímero. Comprueba aceptación, replay sin claim parcial, versión antigua, asignación inactiva, grant revocado y grant expirado. CI: workflow M001 V2.
 
 **Límites:** esto sigue siendo un borrador SQL aislado. No es migración, no fue ejecutado en Supabase remoto, no prueba aún carreras concurrentes de reasignación contra transferencia ni está conectado al endpoint Deno. La función consume los JTIs, pero el servicio debe seguir validando ES256 y consultar introspección online antes de invocarla. El receptor HTTP permanece 503.
+
+
+## Adaptador experimental de recepción durable
+
+`receive-alert-rpc.deno.ts` adapta el resultado criptográfico mínimo a la RPC transaccional `alert_gps_private.receive_alert_v1`. La frontera HTTP solo llama a esa operación si se inyecta `receiveDurably`; sin ella, ante error de transporte o respuesta desconocida conserva HTTP **503**. Solo devuelve aceptación después de recibir el código confirmado por la transacción (`accepted`); los reintentos idénticos se responden como `duplicate` y los conflictos/replays no se aceptan.
+
+La llamada contiene exactamente emisor, `incident_id`, JTI, hash SHA-256 en formato `bytea` y categoría. No transmite descripción, coordenadas, territorio, identidad ni metadatos/rutas de adjuntos. El borrador SQL M001 persiste únicamente el hash, la categoría y los registros técnicos mínimos; el expediente privado sigue fuera de Nación.
+
+**Bloqueos antes de usarlo:** el cliente Supabase de servidor debe poder invocar el schema privado `alert_gps_private` con permisos estrictos; su exposición en PostgREST no está configurada ni aprobada. Hay que resolver de forma segura la disponibilidad de la RPC, configurar el registro de claves y emisores, probar la transacción real en staging aislado y revisar RLS/permisos. Este adaptador no construye el cliente ni lee secretos, y no está conectado a ningún proyecto Supabase. El smoke de Supabase Edge continúa comprobando 503 cuando no se inyecta persistencia. No ejecutar los borradores SQL en proyectos alojados.
