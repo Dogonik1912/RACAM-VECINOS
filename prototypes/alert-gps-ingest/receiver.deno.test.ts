@@ -122,6 +122,16 @@ async function signedRequest(payload: Record<string, unknown>, suffix: string) {
   };
 }
 
+Deno.test("Deno receiver rejects reporter identity fields in the operational body", async () => {
+  const payload = JSON.parse(new TextDecoder().decode(body));
+  payload.reporter_admin = { verified_email: "private@example.invalid" };
+  const request = await signedRequest(payload, "reporter-identity");
+  let rejected = false;
+  try { await verifyAlertRequestDeno({ ...request, keyRegistry: registry, nowSeconds: fixture.nowSeconds }); }
+  catch (error) { rejected = (error as { code?: string }).code === "invalid_payload"; }
+  assert(rejected, "reporter identity must be rejected by the event contract");
+});
+
 Deno.test("Deno receiver rejects more than two attachments even with a valid signature and hash", async () => {
   const payload = JSON.parse(new TextDecoder().decode(body));
   payload.attachments = [0, 1, 2].map(() => ({
