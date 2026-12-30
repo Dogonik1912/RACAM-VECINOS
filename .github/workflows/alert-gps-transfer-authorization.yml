@@ -5,11 +5,11 @@ on:
     branches:
       - work/alert-gps-deno-compatibility
     paths:
-      - "prototypes/alert-gps-ingest/transfer-*.deno.ts"
+      - "prototypes/alert-gps-ingest/transfer-*.deno.*"
       - ".github/workflows/alert-gps-transfer-authorization.yml"
   pull_request:
     paths:
-      - "prototypes/alert-gps-ingest/transfer-*.deno.ts"
+      - "prototypes/alert-gps-ingest/transfer-*.deno.*"
       - ".github/workflows/alert-gps-transfer-authorization.yml"
 
 permissions:
@@ -28,4 +28,4 @@ jobs:
       - name: Run grant and authorization orchestration tests
         run: |
           deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
-          deno test prototypes/alert-gps-ingest/transfer-authorization.deno.test.ts
+          deno test prototypes/alert-gps-ingest/transfer-authorization.deno.test.ts\n          deno test prototypes/alert-gps-ingest/transfer-authorization-rpc.deno.test.ts
