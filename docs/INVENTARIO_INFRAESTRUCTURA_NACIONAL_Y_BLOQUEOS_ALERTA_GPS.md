@@ -170,3 +170,14 @@ La revisión de código de `national-directory` y `national-cms`, junto con los 
 - `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
 
 Puntos principales: verificar que el RPC público solo devuelva datos públicos; no interpretar CORS como autorización; revisar todos los roles del CMS porque usa credenciales privilegiadas; validar archivos por contenido real y eliminar EXIF antes de publicación; no reutilizar el bucket público para adjuntos privados; evaluar la protección de contraseñas filtradas. La revisión fue estática y no modificó funciones ni configuración.
+
+
+## 11. Revisión de diferencias de producción y seguridad
+
+La comparación posterior encontró que el último despliegue Vercel de RACAM Argentina usa el commit `379a2b40a19db8f6dfd85597414ad8675d1f392f`, mientras que `main` está 47 commits por delante. Entre las diferencias existen cambios de aplicación en `index.html` y en cuatro funciones comunitarias. No se deben desplegar en bloque sin revisar porque algunos afectan el flujo de acceso y registro de Tafí y el tratamiento de solicitudes sin encabezado Origin.
+
+El análisis de diferencias, riesgos CORS/autenticación, estado de checks y limitaciones de verificación de backups se encuentra en:
+
+- `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
+
+No se pudo confirmar mediante las consultas disponibles la existencia y restaurabilidad de backups. Tampoco hay ramas de desarrollo Supabase registradas en el proyecto nacional. La puerta G1 continúa parcialmente abierta.
