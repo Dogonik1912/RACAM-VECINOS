@@ -104,7 +104,7 @@ Esta entidad queda **fuera de Etapa A y no debe crearse**. El contrato 1.1.0 exc
 | `anon` | Solo SELECT de la proyección pública permitida |
 | `authenticated` | Sin acceso directo a tablas operativas; el envío se realiza por backend autenticado |
 | Admin de comunidad | No obtiene acceso al proyecto nacional ni a tablas nacionales; administra su propio proyecto |
-| Admin nacional de revisión | Acceso por funciones/panel nacional a los datos mínimos autorizados; correo restringido y auditado |
+| Admin nacional de revisión | Acceso por funciones/panel nacional a los datos mínimos autorizados; sin identidad del denunciante ni coordenadas exactas persistidas |
 | Worker/Edge Function nacional | Acceso servidor a servidor mínimo para recepción, derivación y moderación |
 | Worker comunitario | Solo al proyecto comunitario emisor/destino; nunca a secretos de otro proyecto |
 
