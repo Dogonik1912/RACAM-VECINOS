@@ -40,6 +40,6 @@ El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo d
 
 ## Estado de verificación
 
-**Ejecución verificada en GitHub Actions:** Node.js v22.23.5, `node --test prototypes/alert-gps-ingest/receiver.test.mjs`, **15 pruebas aprobadas y 0 fallidas**. La suite se ejecuta en un job independiente, sin conexión a Supabase, sin red de aplicación y con pares ES256 efímeros generados durante los tests.
+**Ejecución verificada en GitHub Actions:** Node.js v22.23.5, `node --test prototypes/alert-gps-ingest/receiver.test.mjs`, **17 pruebas aprobadas y 0 fallidas** (incluye aislamiento de `kid` entre comunidades y rotación con solapamiento/revocación).. La suite se ejecuta en un job independiente, sin conexión a Supabase, sin red de aplicación y con pares ES256 efímeros generados durante los tests.
 
 La suite cubre únicamente el verificador local y sus validaciones criptográficas/estructurales. No demuestra seguridad integral, concurrencia, persistencia transaccional, inspección binaria de imágenes ni funcionamiento productivo. El resto de la integración sigue pendiente.
