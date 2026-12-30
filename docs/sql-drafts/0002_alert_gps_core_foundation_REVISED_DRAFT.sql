@@ -25,7 +25,9 @@ declare
   v_memberships integer;
 begin
   if not exists (select 1 from pg_roles where rolname = 'alert_gps_rpc_owner') then
-    create role alert_gps_rpc_owner nologin bypassrls;
+    -- All privileged attributes are omitted (therefore false by default);
+    -- NOINHERIT and BYPASSRLS are explicit.
+    create role alert_gps_rpc_owner nologin noinherit bypassrls;
     v_created := true;
   end if;
 
@@ -62,8 +64,17 @@ begin
     raise exception 'RPC owner already owns unrelated objects';
   end if;
 
-  alter role alert_gps_rpc_owner
-    nologin nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls;
+  -- Do not ALTER ROLE here: a Supabase migration actor is not a
+  -- superuser and PostgreSQL restricts ALTER ROLE attribute changes.
+  -- Creation defaults plus explicit NOINHERIT/BYPASSRLS are checked instead.
+  if exists (
+    select 1 from pg_roles
+    where oid = v_owner_oid
+      and (rolsuper or rolcanlogin or rolcreatedb or rolcreaterole
+        or rolreplication or rolinherit or not rolbypassrls)
+  ) then
+    raise exception 'RPC owner role attributes are not least-privilege';
+  end if;
 end
 $role_setup$;
 grant usage on schema alert_gps_private to alert_gps_rpc_owner;
