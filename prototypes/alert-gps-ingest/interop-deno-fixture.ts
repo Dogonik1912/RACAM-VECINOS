@@ -17,7 +17,7 @@ const jwk = { kty: exported.kty, crv: exported.crv, x: exported.x, y: exported.y
 const b64 = (bytes) => {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 };
 const header = b64(encoder.encode(JSON.stringify({ alg: "ES256", kid: "deno-fixture-key", typ: "JWT" })));
 const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
