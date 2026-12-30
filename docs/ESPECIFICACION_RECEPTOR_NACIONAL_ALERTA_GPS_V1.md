@@ -58,7 +58,7 @@ Validar antes de cualquier escritura:
 - `location`: latitud [-90,90], longitud [-180,180], precisión no negativa y acotada; método solo `gps` o `manual`.
 - `territory_hint`: identificadores tratados como pistas, no como prueba de cobertura.
 - `attachments`: debe ser array; cero a dos elementos. Si hay más de dos, rechazar el evento completo con 4xx y sin persistencia de negocio. Validar UUID, MIME permitido, tamaño entero positivo dentro del límite aprobado y referencia opaca con formato/longitud limitada.
-- `reporter_admin`: no confiar en correo suministrado por cliente. Solo admitir el valor derivado por el backend comunitario autenticado y firmado por el emisor; no persistirlo en la Etapa A. Su almacenamiento queda bloqueado hasta aprobación legal y autorización de acceso específica.
+- `reporter_admin`, `verified_email` y `reporter_email`: rechazarlos en el contrato operativo 1.1.0. No transferir ni persistir identidad del denunciante en la Etapa A. Una eventual excepción requiere contrato versionado separado y aprobación legal, aviso, retención y permisos específicos.
 - Rechazar campos prohibidos del contrato y propiedades desconocidas sensibles; definir explícitamente si el esquema usa `additionalProperties: false`.
 
 En la Etapa A no se descargan ni transfieren adjuntos y no se habilita su publicación. El receptor valida el máximo y la estructura, conserva solo lo estrictamente necesario para el recibo técnico y deja cualquier tratamiento de archivos bloqueado hasta la Etapa D aprobada.
@@ -141,7 +141,7 @@ No incluir en respuestas: existencia de correo, datos del denunciante, clave pú
 - Revisar el perfil JWS compacto y hash base64url con auditoría de seguridad antes de producción.
 - Definir límites máximos del cuerpo, descripción, tamaño y dimensiones de imagen.
 - Validar tolerancia de reloj de 30 segundos y política de replay/idempotencia en pruebas de integración.
-- Aclarar el tratamiento del correo `reporter_admin`: no se persiste en Etapa A.
+- El correo `reporter_admin` queda excluido del contrato operativo 1.1.0; no se transfiere ni persiste en Etapa A.
 - Definir si el receptor acepta eventos con 1–2 adjuntos aunque el procesamiento de archivos esté deshabilitado; propuesta: aceptar metadatos opacos solo si el emisor los envía, sin transferirlos ni publicarlos.
 - Definir categorías y versionado del catálogo.
 - Confirmar límites/cupo Free, backup recuperable, rollback y staging gratuito/aislado.
