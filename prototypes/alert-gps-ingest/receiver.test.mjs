@@ -96,8 +96,11 @@ test("accepts a valid ES256 assertion and exact body hash", () => {
 
 test("rejects a modified compact JWS signature", () => {
   const request = makeRequest();
-  const altered = request.authorization.slice(0, -1) +
-    (request.authorization.endsWith("A") ? "B" : "A");
+  const [scheme, compact] = request.authorization.split(" ");
+  const parts = compact.split(".");
+  const first = parts[2][0];
+  parts[2] = (first === "A" ? "B" : "A") + parts[2].slice(1);
+  const altered = `${scheme} ${parts.join(".")}`;
   assert.throws(() => verifyAlertRequest({
     ...request, authorization: altered, keyRegistry: registry, nowSeconds: now,
   }), { code: "invalid_assertion" });
