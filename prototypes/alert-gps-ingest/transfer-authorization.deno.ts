@@ -115,21 +115,31 @@ export async function authorizeCommunityTransfer(input: {
       typeof proof.jti !== "string" || !/^[A-Za-z0-9_-]{16,256}$/.test(proof.jti)) deny();
 
   // Online check fails closed. No fallback to cached assignment state.
-  const live = await dependencies.introspectGrant(grant.grantId);
-  validateLiveAssignment(live, grant);
+  let live: LiveAssignment;
+  try {
+    live = await dependencies.introspectGrant(grant.grantId);
+    validateLiveAssignment(live, grant);
+  } catch {
+    return deny();
+  }
 
   // Critical race barrier: the database transaction must re-check the live
   // assignment version and atomically consume both one-time JTIs.
-  const claimed = await dependencies.claimAuthorizationAtomically({
-    grantId: grant.grantId,
-    grantJti: grant.jti,
-    proofJti: proof.jti,
-    incidentId: grant.incidentId,
-    issuerCommunityId: grant.issuerCommunityId,
-    destinationCommunityId: grant.destinationCommunityId,
-    assignmentVersion: grant.assignmentVersion,
-    grantExpiresAt: grant.exp,
-  });
+  let claimed = false;
+  try {
+    claimed = await dependencies.claimAuthorizationAtomically({
+      grantId: grant.grantId,
+      grantJti: grant.jti,
+      proofJti: proof.jti,
+      incidentId: grant.incidentId,
+      issuerCommunityId: grant.issuerCommunityId,
+      destinationCommunityId: grant.destinationCommunityId,
+      assignmentVersion: grant.assignmentVersion,
+      grantExpiresAt: grant.exp,
+    });
+  } catch {
+    return deny();
+  }
   if (claimed !== true) deny();
 
   return Object.freeze({
