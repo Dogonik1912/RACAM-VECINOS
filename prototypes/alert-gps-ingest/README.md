@@ -69,3 +69,12 @@ deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
 ```
 
 **Límite crítico:** el verificador solo demuestra integridad criptográfica y forma del grant. No consume JTI de forma durable, no consulta introspección nacional, no confirma que la asignación siga vigente y no descarga ni entrega datos. No debe conectarse a endpoints ni utilizarse como servicio productivo hasta implementar esas comprobaciones transaccionales y el contrato completo de transferencia.
+
+
+## Orquestación experimental de autorización de transferencia
+
+`transfer-authorization.deno.ts` agrega la secuencia fail-closed entre el verificador del grant, la prueba firmada del destino, la introspección nacional en línea y una operación de consumo atómico provista por el adaptador de persistencia. El resultado solo devuelve contexto de autorización mínimo; no devuelve descripción, coordenadas, identidad ni binarios.
+
+La interfaz `claimAuthorizationAtomically` es un contrato obligatorio del adaptador: debe ejecutarse en una única transacción PostgreSQL, volver a comprobar la asignación/destino/versión vigentes y reclamar de forma única tanto el JTI del grant como el JTI de la prueba del destino. Si hay replay, reasignación concurrente, revocación, error de red o error de base de datos, se deniega la autorización. No se usa caché como fallback de introspección.
+
+Las pruebas usan dependencias simuladas para comprobar orden, rechazo de introspección fuera de línea, versión/destino revocados o antiguos, sustitución de destino y fallos del claim atómico. **No prueban PostgreSQL real, durabilidad ni concurrencia entre procesos**. El adaptador de persistencia aún no existe; el receptor HTTP continúa respondiendo 503 y no entrega datos. CI específico: `.github/workflows/alert-gps-transfer-authorization.yml`.
