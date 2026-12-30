@@ -29,6 +29,8 @@ jobs:
         run: node scripts/check-directory.mjs
       - name: Ejecutar controles de identidad y aislamiento
         run: npm run test:architecture
+      - name: Ejecutar controles de acceso y registros únicos
+        run: node scripts/check-access-reform.mjs
 
   browser-and-accessibility:
     name: Pruebas reales de navegador y accesibilidad
