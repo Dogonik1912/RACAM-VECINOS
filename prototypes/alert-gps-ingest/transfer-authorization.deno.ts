@@ -108,6 +108,7 @@ export async function authorizeCommunityTransfer(input: {
     expectedIncidentId: grant.incidentId,
     expectedAssignmentVersion: grant.assignmentVersion,
     expectedGrantSha256: grantSha256,
+    keyRegistry: input.keyRegistry,
     nowSeconds: now,
   });
 
