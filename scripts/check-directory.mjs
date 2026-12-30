@@ -67,7 +67,7 @@ const checks = [
   ["El panel comunitario conserva acceso por enlace mágico y correo obligatorio", /signInWithOtp/.test(communityAdmin) && /id="email" type="email"[^>]*required/.test(communityAdmin)],
   ["El panel comunitario no enlaza al administrador del directorio nacional", !/directorio-admin\.html/.test(communityAdmin) && /exclusivamente desde RACAM Argentina/.test(communityAdmin)],
   ["El administrador heredado no consulta Supabase comunitario", !/xmkztxreosmcaffrikfd\.supabase\.co|functions\/v1\/directory/.test(legacyDirectoryAdmin) && /fue deshabilitado/.test(legacyDirectoryAdmin)],
-  ["El panel nacional sólo admite administradores designados y valida roles en backend", /administradores ya designada/.test(nationalAdmin) && !/signUp\(/.test(nationalAdmin) && /racam_national_admins/.test(readFileSync(new URL("../supabase/functions/national-cms/index.ts", import.meta.url), "utf8"))],
+  ["El panel nacional sólo admite administradores designados y valida roles en backend", /administradora ya designada/.test(nationalAdmin) && !/signUp\(/.test(nationalAdmin) && /racam_national_admins/.test(readFileSync(new URL("../supabase/functions/national-cms/index.ts", import.meta.url), "utf8"))],
   ["Contrato explícito de separación entre portal y comunidades", /puerta nacional de entrada/.test(portal) && /nunca la portada de una comunidad local/.test(portal)],
   ["El enlace administrativo no crea cuentas nuevas", /shouldCreateUser:false/.test(communityAdmin)],
   ["El panel administrativo comprueba sesión antes de mostrar el acceso", /id="authLoading"/.test(communityAdmin) && /api\.auth\.getSession\(\)/.test(communityAdmin)],
