@@ -91,7 +91,7 @@ begin
   update alert_gps_private.alert_transfer_assignments
   set active=true where issuer_community_id=origin_id and incident_id=incident;
   update alert_gps_private.alert_transfer_grants
-  set revoked_at=now_at where g.grant_id=v_grant_id;
+  set revoked_at=now_at where alert_transfer_grants.grant_id=v_grant_id;
   rejected := false;
   begin
     perform alert_gps_private.claim_transfer_authorization_v1(
