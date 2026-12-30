@@ -72,6 +72,7 @@ Deno.test("Web Crypto ES256 emits a 64-byte JOSE P1363 signature and verifies it
 
 Deno.test("public JWK import verifies a signature without private key material", async () => {
   const fixture = await makeFixture();
+  console.log("DENO_EXPORTED_JWK_KEYS", Object.keys(fixture.publicJwk).sort());
   validatePublicJwk(fixture.publicJwk);
   const imported = await crypto.subtle.importKey(
     "jwk", fixture.publicJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
