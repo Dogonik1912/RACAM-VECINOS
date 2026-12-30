@@ -27,7 +27,7 @@ const claims = b64(encoder.encode(JSON.stringify({
   exp: now + 90,
   jti: "deno-fixture-jti-123456789012",
   purpose: "alert-gps-report",
-  schema_version: "1.0.0",
+  schema_version: "1.1.0",
   payload_sha256: b64(hash)
 })));
 const signingInput = encoder.encode(header + "." + claims);
