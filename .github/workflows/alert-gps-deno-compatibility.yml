@@ -39,8 +39,10 @@ jobs:
         run: deno test --allow-read=/tmp/alert-gps-node-fixture.json prototypes/alert-gps-ingest/receiver.deno.test.ts
       - name: Probar adaptador RPC de recepción durable
         run: deno test prototypes/alert-gps-ingest/receive-alert-rpc.deno.test.ts
-      - name: Verificar tipos del handler y adaptador PostgREST
-        run: deno check prototypes/alert-gps-ingest/edge-handler.ts prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts
+      - name: Probar carga del registro de claves públicas por emisor
+        run: deno test prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.test.ts
+      - name: Verificar tipos del handler y adaptadores PostgREST
+        run: deno check prototypes/alert-gps-ingest/edge-handler.ts prototypes/alert-gps-ingest/receive-alert-rpc.deno.ts prototypes/alert-gps-ingest/issuer-key-registry-rpc.deno.ts
       - name: Probar grants de transferencia firmados ES256
         run: deno test prototypes/alert-gps-ingest/transfer-grant.deno.test.ts
       - name: Generar vector firmado por Deno Web Crypto
