@@ -200,3 +200,12 @@ Se agregó el modelo lógico por ámbito, la separación de datos públicos/priv
 - `docs/MODELO_DATOS_Y_PERMISOS_ALERTA_GPS.md`
 
 El documento mantiene RLS deny-by-default y exige que toda escritura/derivación pase por backend autorizado. La matriz es un diseño mínimo de privilegio, no una política RLS ya aplicada.
+
+
+## 12. Máquina de estados y pruebas de aceptación
+
+Se agregó la máquina de estados canónica, transiciones autorizadas, reglas de confirmación/reasignación, rechazo y reapertura, y matrices de pruebas funcionales y de seguridad:
+
+- `docs/MAQUINA_ESTADOS_Y_PRUEBAS_ALERTA_GPS.md`
+
+La máquina rechaza transiciones no listadas; la confirmación del destino es obligatoria; los fallos técnicos no se convierten en rechazo del vecino; y todo reintento/reasignación conserva el mismo `incident_id`.
