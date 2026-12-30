@@ -334,6 +334,50 @@ revoke all on function public.receive_alert_v1(text, uuid, text, bytea, text)
 grant execute on function public.receive_alert_v1(text, uuid, text, bytea, text)
   to service_role;
 
+-- Narrow public-schema lookup for the issuer's public verification keys.
+-- This avoids exposing alert_gps_private through PostgREST. The service-role
+-- Edge Function receives only the selected issuer's public JWKs and key windows.
+create or replace function public.get_alert_gps_issuer_keys_v1(p_issuer_slug text)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select coalesce(
+    jsonb_object_agg(
+      c.community_slug,
+      jsonb_build_object(
+        'status', c.status,
+        'keys', coalesce(
+          jsonb_object_agg(
+            k.key_id,
+            jsonb_build_object(
+              'jwk', k.public_jwk,
+              'status', case when k.revoked_at is null then 'active' else 'revoked' end,
+              'notBefore', extract(epoch from k.not_before)::bigint,
+              'notAfter', extract(epoch from k.not_after)::bigint,
+              'revokedAt', case when k.revoked_at is null then null
+                else extract(epoch from k.revoked_at)::bigint end
+            )
+          ) filter (where k.id is not null),
+          '{}'::jsonb
+        )
+      )
+    ),
+    '{}'::jsonb
+  )
+  from alert_gps_private.alert_community_registry c
+  left join alert_gps_private.alert_community_keys k on k.community_id = c.id
+  where c.community_slug = p_issuer_slug
+  group by c.id, c.community_slug, c.status;
+$function$;
+
+revoke all on function public.get_alert_gps_issuer_keys_v1(text)
+  from public, anon, authenticated;
+grant execute on function public.get_alert_gps_issuer_keys_v1(text)
+  to service_role;
+
 
 -- PostgreSQL requires the new owner to have CREATE on the containing schema
 -- and the migration executor to be able to SET ROLE to the new owner.
