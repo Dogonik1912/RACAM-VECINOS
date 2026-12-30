@@ -87,4 +87,4 @@ No se crearán recursos pagos ni ramas Supabase de desarrollo. No se usará Taf�
 
 ## Armonización con contrato operativo 1.1.0
 
-La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina en esta etapa. No debe crearse tabla/campo nacional para correo o identidad. La ubicación exacta y los originales fotográficos permanecen en custodia privada; cualquier acceso o transferencia excepcional requiere una decisión técnica y legal independiente, explícita y auditada. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
+La identidad del denunciante no se transfiere ni se persiste en RACAM Argentina. El receptor nacional procesa coordenadas y descripción transitoriamente según el contrato 1.1.0, sin persistencia nacional de coordenadas exactas en Etapa A. El origen conserva expediente y originales; la ubicación operativa y los adjuntos autorizados se transfieren directamente del origen al destino mediante grant firmado, introspección nacional y acuse firmado, conforme a `docs/CONTRATO_TRANSFERENCIA_COMUNIDADES_ALERTA_GPS_V1.md`. Esta regla prevalece sobre menciones históricas incompatibles de este documento.
