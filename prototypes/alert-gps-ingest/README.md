@@ -40,4 +40,6 @@ El `Set` de JTI es solo un doble de prueba en memoria. En producción, consumo d
 
 ## Estado de verificación
 
-Los tests están escritos pero deben ejecutarse en un entorno local con Node.js 20+. La presencia de los archivos en GitHub no significa que las pruebas hayan pasado.
+**Ejecución local realizada:** Node.js v22.16.0, `node --test receiver.test.mjs`, 7 pruebas aprobadas y 0 fallidas. Se detectó y corrigió un error en la importación de la clave pública JWK para la verificación ES256; el test de firma válida y el resto de la suite pasaron después de la corrección. La prueba se ejecutó sin red, sin Supabase y con un par ES256 efímero generado durante el test.
+
+Este resultado cubre únicamente las siete pruebas unitarias incluidas. No demuestra seguridad integral, concurrencia, persistencia transaccional ni funcionamiento productivo.
