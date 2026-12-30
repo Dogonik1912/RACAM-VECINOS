@@ -1,4 +1,8 @@
-import { assertEquals } from "jsr:@std/assert@1";
+function assertEquals(actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error("Assertion failed: " + JSON.stringify(actual) + " !== " + JSON.stringify(expected));
+  }
+}
 import { handleAlertEdgeRequest } from "./edge-handler.ts";
 
 const fixturePath = "/tmp/alert-gps-node-fixture.json";
