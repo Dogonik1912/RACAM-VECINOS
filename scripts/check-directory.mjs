@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 const html = readFileSync(new URL("../directorio.html", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../racam-argentina/index.html", import.meta.url), "utf8");
 const nationalFlag = readFileSync(new URL("../racam-argentina/assets/bandera-argentina.svg", import.meta.url), "utf8");
+const communityFlag = readFileSync(new URL("../assets/bandera-argentina.svg", import.meta.url), "utf8");
+const communityHome = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const directoryFunction = readFileSync(new URL("../supabase/functions/directory/index.ts", import.meta.url), "utf8");
 const accessFunction = readFileSync(new URL("../supabase/functions/access/index.ts", import.meta.url), "utf8");
 const accessRateLimitMigration = readFileSync(new URL("../supabase/migrations/20261229160000_atomic_access_rate_limit.sql", import.meta.url), "utf8");
@@ -51,7 +53,8 @@ const checks = [
   ["Las localidades sin comunidad muestran Próximamente", /Próximamente · Esta localidad todavía no tiene una comunidad RACAM creada/.test(portal)],
   ["Los registros sin código postal indican pendiente de registro", /Código postal pendiente de registro/.test(portal)],
   ["La bandera institucional se sirve como SVG local y queda fija a la izquierda", portal.includes('class="argentina-ribbon" aria-label="Bandera argentina institucional fija a la izquierda"') && portal.includes("position:fixed") && portal.includes('src="/assets/bandera-argentina.svg?v=20261230"') && !portal.includes("upload.wikimedia.org")],
-  ["La bandera local contiene tres franjas horizontales y el Sol de Mayo vectorial", nationalFlag.includes('viewBox="0 0 76 1000"') && nationalFlag.includes("M0 333.333h76v333.334H0z") && nationalFlag.includes('id="ar-h"') && nationalFlag.includes('id="ar-a"') && !nationalFlag.includes("upload.wikimedia.org")],
+  ["La bandera institucional usa tres franjas verticales y el Sol de Mayo vectorial", nationalFlag.includes('viewBox="0 0 76 1000"') && nationalFlag.includes("M25.333 0h25.334v1000H25.333z") && nationalFlag.includes('id="ar-h"') && nationalFlag.includes('id="ar-a"') && !nationalFlag.includes("upload.wikimedia.org")],
+  ["Tafí y RACAM Argentina usan exactamente el mismo archivo local de bandera", communityFlag === nationalFlag && communityHome.includes('src="/assets/bandera-argentina.svg?v=20261230"') && !communityHome.includes("upload.wikimedia.org")],
   ["El logo institucional nuevo existe dentro del root de despliegue nacional", /src="\/assets\/racam-logo\.jpg"/.test(portal)],
   ["Ambos manifiestos usan el nuevo icono SVG RACAM", /racam-app-icon\.svg/.test(communityManifest) && /racam-app-icon\.svg/.test(nationalManifest)],
   ["Los dos iconos contienen exactamente el mismo logotipo nuevo", communityIcon === nationalIcon && communityIcon.includes("data:image/jpeg;base64,")],
