@@ -15,7 +15,7 @@ La aceptación técnica requiere resultados verificables de API, base de datos, 
 ## 2. Puertas previas obligatorias
 
 No iniciar pruebas de integración/escritura hasta cumplir todas:
-- Contrato de firma cerrado: JWS compacto o detached, bytes exactos firmados, codificación del hash y reglas de serialización.
+- Perfil criptográfico definido para prototipo: JWS compacto ES256 en Authorization Bearer, hash SHA-256 base64url sobre bytes exactos, ventana máxima 120 s y tolerancia 30 s; revisión de seguridad aún pendiente para producción.
 - Reloj/tolerancia, límites de cuerpo, descripción y adjuntos definidos.
 - Fixtures sintéticos y claves efímeras de prueba generadas fuera de producción.
 - Base de datos aislada sin datos personales y sin conexión al proyecto comunitario.
@@ -190,4 +190,4 @@ No se aprueba el receptor hasta:
 
 ## 12. Registro de ejecución
 
-Estado actual: **no ejecutada**. Esta matriz no afirma que el receptor exista ni que los tests hayan pasado. No se creó código ejecutable, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
+Estado actual: **matriz no ejecutada**. Hay pruebas unitarias locales escritas para el prototipo criptográfico, pero no se afirma que hayan pasado hasta ejecutarlas con Node.js 20+. Esta matriz de integración no está ejecutada. No se creó código de producción, no se ejecutó SQL, no se tocaron tablas, RLS, Auth, Storage, secretos, Edge Functions, Vercel ni aplicaciones comunitarias.
