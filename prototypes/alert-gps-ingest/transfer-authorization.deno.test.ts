@@ -28,6 +28,7 @@ const grant = {
 function deps(patch: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const defaults = {
+    verifyGrant: async () => verifiedGrant,
     verifyDestinationProof: async () => {
       calls.push("proof");
       return {
@@ -77,12 +78,7 @@ const verifiedGrant = {
 
 Deno.test("requires live introspection before the atomic one-time claim", async () => {
   const { dependencies, calls } = deps();
-  const result = await authorizeCommunityTransfer(input, {
-    ...dependencies,
-    // Test seam: cryptographic grant verification is covered by transfer-grant tests.
-    // @ts-ignore replace imported verifier result with a deterministic fixture
-    __unused: true,
-  } as never);
+  const result = await authorizeCommunityTransfer(input, dependencies as never);
   assert(result.grantId === grant.grantId, "authorized grant id returned");
   assert(calls.join(",") === "proof,introspection,atomic-claim",
     "must verify proof, introspect, then atomically claim");
