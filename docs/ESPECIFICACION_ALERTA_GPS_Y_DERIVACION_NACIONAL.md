@@ -24,6 +24,28 @@ La función permite a una persona registrada enviar un reporte geolocalizado. No
 
 Categorías iniciales: desastres naturales; accidentes; tránsito y rutas; incendios; infraestructura; servicios públicos; seguridad y prevención; salud; animales; ambiente; y otros. El catálogo debe ser extensible sin desplegar código para cada nueva categoría, con validación en servidor.
 
+## 2.1 Consulta territorial Georef en tiempo real
+
+La descarga completa de Georef es una optimización opcional, no un requisito para que ALERTA GPS pueda funcionar. Si la base local no contiene una correspondencia suficiente, el backend de RACAM puede consultar la API oficial Georef en tiempo real usando las coordenadas capturadas.
+
+Flujo recomendado:
+1. Validar en backend que las coordenadas sean numéricas, estén dentro del territorio esperado y tengan precisión suficiente.
+2. Consultar el endpoint oficial de georreferenciación inversa `/georef/api/v2.0/ubicacion` con latitud y longitud.
+3. Interpretar provincia, departamento, municipio/gobierno local y demás unidades que devuelva la respuesta; no asumir que todas las respuestas identifican una localidad o comunidad RACAM inequívoca.
+4. Cruzar los identificadores/nombres territoriales devueltos con el directorio RACAM y las comunidades activas.
+5. Si hay una sola coincidencia fiable, asignar automáticamente. Si hay ambigüedad, ausencia de localidad, precisión insuficiente, timeout, error o cuota agotada, crear el caso en `national_review`.
+6. Guardar fuente, fecha de consulta, versión/endpoint, resultado territorial y nivel de confianza para auditoría; no guardar datos personales innecesarios de la consulta.
+
+Resiliencia y cuotas:
+- La llamada se realiza desde backend, nunca directamente desde el navegador como autoridad de asignación.
+- Aplicar caché por área/coordenada generalizada y jerarquía territorial cuando sea seguro, con expiración y actualización; no reutilizar un resultado antiguo como prueba de precisión GPS actual.
+- Aplicar límites propios por usuario/IP y una cola con control de concurrencia, respetando las cuotas públicas de Georef.
+- Reintentar solo errores transitorios con espera incremental; usar timeout y circuit breaker para no bloquear el envío.
+- Ante cuota agotada o indisponibilidad, conservar el reporte y enviarlo a la bandeja nacional; la derivación manual sigue siendo el mecanismo de continuidad.
+- Mantener una tabla local de correspondencias RACAM↔Georef y sus identificadores si se puede obtener o construir gradualmente. Esta caché mejora rendimiento, pero no sustituye la revisión nacional en casos dudosos.
+
+Georef es un servicio público gratuito, sujeto a cuotas y condiciones de uso. La aplicación debe atribuir la fuente como “Servicio Georef – argentina.gob.ar/georef” y respetar la licencia CC BY 4.0 al reutilizar sus datos. La disponibilidad externa no debe ser una dependencia crítica para aceptar y guardar una alerta.
+
 ## 3. Resolución territorial y derivación
 
 La asignación automática utiliza coordenadas y referencias territoriales oficiales (Georef), junto con el directorio RACAM y las comunidades activas. El código postal es un dato auxiliar, nunca la única clave territorial.
