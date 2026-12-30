@@ -33,7 +33,7 @@ Claims requeridos:
 - `exp`: NumericDate entero UTC, mayor que `iat`.
 - `jti`: identificador aleatorio de un solo uso, entre 16 y 256 caracteres.
 - `purpose`: exactamente `alert-gps-report`.
-- `schema_version`: exactamente `1.0.0`.
+- `schema_version`: exactamente `1.1.0` en el contrato de evento ALERTA GPS vigente.
 - `payload_sha256`: digest SHA-256 de los bytes exactos del cuerpo HTTP, codificado como base64url sin padding.
 
 No incluir correo, DNI, teléfono, nombre, domicilio, coordenadas, descripción, tokens ni datos del formulario en la aserción.
