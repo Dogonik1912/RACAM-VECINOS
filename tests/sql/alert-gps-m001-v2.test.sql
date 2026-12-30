@@ -316,4 +316,52 @@ begin
   end if;
 end $$;
 
+-- Reproduce PostgreSQL's non-superuser ownership handoff requirements.
+-- The outer CI session is privileged only to create isolated test roles; all
+-- object creation and ownership transfer below run as a NOLOGIN actor role.
+create role ci_alert_gps_migration_actor nologin;
+create role ci_alert_gps_handoff_owner nologin;
+create schema ci_alert_gps_handoff;
+grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_migration_actor;
+grant usage, create on schema ci_alert_gps_handoff to ci_alert_gps_handoff_owner;
+grant ci_alert_gps_handoff_owner to ci_alert_gps_migration_actor
+  with inherit false, set true;
+
+set role ci_alert_gps_migration_actor;
+create table ci_alert_gps_handoff.transfer_probe (id integer primary key);
+alter table ci_alert_gps_handoff.transfer_probe owner to ci_alert_gps_handoff_owner;
+reset role;
+
+revoke ci_alert_gps_handoff_owner from ci_alert_gps_migration_actor;
+revoke create on schema ci_alert_gps_handoff from ci_alert_gps_handoff_owner;
+
+do $handoff_check$
+declare
+  v_owner oid;
+begin
+  select oid into v_owner from pg_roles where rolname='ci_alert_gps_handoff_owner';
+  if not exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='ci_alert_gps_handoff'
+      and c.relname='transfer_probe' and c.relowner=v_owner
+  ) then
+    raise exception 'ownership handoff did not transfer the table';
+  end if;
+  if has_schema_privilege(v_owner,'ci_alert_gps_handoff','CREATE') then
+    raise exception 'temporary CREATE privilege was not revoked';
+  end if;
+  if exists (
+    select 1 from pg_auth_members
+    where roleid=v_owner or member=v_owner
+  ) then
+    raise exception 'temporary role membership was not revoked';
+  end if;
+end
+$handoff_check$;
+
+drop schema ci_alert_gps_handoff cascade;
+drop role ci_alert_gps_migration_actor;
+drop role ci_alert_gps_handoff_owner;
+
 select 'ALERT_GPS_M001_V2_SQL_TESTS_PASSED' as result;
