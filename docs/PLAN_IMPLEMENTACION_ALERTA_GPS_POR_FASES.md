@@ -307,3 +307,12 @@ El bucket institucional existente es público y se reserva para medios instituci
 Inventario completo y límites de la inspección: `docs/INVENTARIO_INFRAESTRUCTURA_NACIONAL_Y_BLOQUEOS_ALERTA_GPS.md`.
 
 No se cambiaron bases, funciones, políticas, buckets, ajustes de Auth ni despliegues.
+
+
+## Revisión de producción y seguridad — 30 de diciembre de 2026
+
+La revisión de diferencias entre producción Vercel y `main`, de cambios de autenticación/CORS en funciones comunitarias y de límites de verificación de backups está documentada en:
+
+- `docs/REVISION_PREVIA_BACKEND_NACIONAL_ALERTA_GPS.md`
+
+No desplegar en bloque los commits pendientes. La revisión debe preceder cualquier cambio de aplicación y no autoriza modificaciones en Tafí.
