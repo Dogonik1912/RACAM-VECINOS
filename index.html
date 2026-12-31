@@ -209,7 +209,6 @@ function routeSession(session){
      return;
     }
     document.body.classList.add("app-open");hideMainPanels("memberArea");
-    document.getElementById("memberWelcome").textContent="Bienvenido/a a RACAM. Tu cuenta administrativa también forma parte de la comunidad y puede enviar avisos y gestiones como cualquier vecino.";
     document.getElementById("memberProfile").textContent="Administrador RACAM · "+session.user.email;
     document.getElementById("memberStatus").textContent="ADMINISTRADOR ACTIVO · Vista vecinal";
     document.getElementById("adminAccess").hidden=false;
