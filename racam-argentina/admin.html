@@ -73,11 +73,15 @@ async function gpsRequest(method="GET",body=null){
  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudieron cargar los reportes GPS.");return d;})(),20000,"La consulta de ALERTA GPS");
 }
 function escGps(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function categoryLabelGps(code){
+ const labels={road:"Infraestructura vial",medical:"Asistencia médica",weather:"Incidencia climática",fire:"Incendio",security:"Seguridad",flood:"Inundación",other:"Otra incidencia"};
+ return labels[code]||String(code||"Sin categoría").replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+}
 function renderGpsReports(){
  const host=$("gpsReports"),unread=gpsReports.filter(x=>!x.reviewed_at).length;
  $("gpsUnread").textContent=unread?unread+" reporte(s) nuevo(s) sin revisar":"Sin reportes nuevos pendientes de revisión.";
  $("gpsReportsPanel").classList.toggle("has-unread",unread>0);
- host.innerHTML=gpsReports.length?gpsReports.map(r=>'<article class="gps-report '+(!r.reviewed_at?'unread':'')+'"><details data-gps-detail="'+escGps(r.id)+'"><summary>'+(!r.reviewed_at?'🔴 NUEVO · ':'')+escGps(r.community)+' · '+escGps(r.category_code)+' · '+escGps(new Date(r.created_at).toLocaleString("es-AR"))+'</summary><p style="white-space:pre-wrap">'+escGps(r.description)+'</p><div class="muted">ID: '+escGps(r.id)+' · Reporta: '+escGps(r.reporter_email||"Cuenta registrada")+' · ID interno: '+escGps(r.reporter_id)+'</div><div>'+((r.photos||[]).map(u=>'<a href="'+escGps(u)+'" target="_blank" rel="noopener"><img src="'+escGps(u)+'" alt="Fotografía adjunta al reporte"></a>').join('')||'<span class="muted">Sin fotografías adjuntas.</span>')+'</div>'+(!r.reviewed_at?'<button type="button" class="danger" data-gps-review="'+escGps(r.id)+'">Marcar como revisado</button>':'<span class="muted">Revisado</span>')+'</details></article>').join(""):'<p class="muted">Todavía no se recibieron reportes GPS.</p>';
+ host.innerHTML=gpsReports.length?gpsReports.map(r=>'<article class="gps-report '+(!r.reviewed_at?'unread':'')+'"><details data-gps-detail="'+escGps(r.id)+'"><summary>'+(!r.reviewed_at?'🔴 NUEVO · ':'')+escGps(r.community)+' · '+escGps(categoryLabelGps(r.category_code))+' · '+escGps(new Date(r.created_at).toLocaleString("es-AR"))+'</summary><p style="white-space:pre-wrap">'+escGps(r.description)+'</p><div class="muted">ID: '+escGps(r.id)+' +'</div><div>'+((r.photos||[]).map(u=>'<a href="'+escGps(u)+'" target="_blank" rel="noopener"><img src="'+escGps(u)+'" alt="Fotografía adjunta al reporte"></a>').join('')||'<span class="muted">Sin fotografías adjuntas.</span>')+'</div>'+(!r.reviewed_at?'<button type="button" class="danger" data-gps-review="'+escGps(r.id)+'">Marcar como revisado</button>':'<span class="muted">Revisado</span>')+'</details></article>').join(""):'<p class="muted">Todavía no se recibieron reportes GPS.</p>';
 }
 async function loadGpsReports(){try{const d=await gpsRequest();gpsReports=d.reports||[];renderGpsReports();}catch(e){$("gpsUnread").textContent=e.message;$("gpsReports").innerHTML='<p class="notice error">'+escGps(e.message)+'</p>';}}
 $("gpsRefresh").addEventListener("click",loadGpsReports);
