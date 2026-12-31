@@ -69,3 +69,5 @@ jobs:
           node-version: 22
       - name: Ejecutar pruebas del receptor ALERTA GPS (sin red ni Supabase)
         run: node --test prototypes/alert-gps-ingest/*.test.mjs
+      - name: Ejecutar pruebas del protocolo Edge nacional ALERTA GPS (sin red ni Supabase)
+        run: node --test supabase/functions/national-alert-ingest/protocol.test.mjs
