@@ -58,7 +58,7 @@ export function readAssertionKeyReference(authorization) {
   const claims = parseSegment(segments[1]);
   if (!claims || typeof claims !== "object" || Array.isArray(claims) ||
       typeof claims.iss !== "string" || !claims.iss || claims.iss.length > 128 ||
-      /\\s/.test(claims.iss)) fail("invalid_assertion");
+      /\s/.test(claims.iss)) fail("invalid_assertion");
   return Object.freeze({ issuer: claims.iss, keyId: header.kid });
 }
 
