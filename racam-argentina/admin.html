@@ -45,9 +45,9 @@ function safe(value){return String(value??"");}
 const GPS_ADMIN_API=SUPABASE_URL+"/functions/v1/national-alert-admin";
 let gpsReports=[];
 async function gpsRequest(method="GET",body=null){
- const {data}=await getSessionWithTimeout();if(!data.session)throw new Error("La sesión expiró.");
+ return withTimeout((async()=>{const {data}=await getSessionWithTimeout();if(!data.session)throw new Error("La sesión expiró.");
  const r=await fetchWithTimeout(GPS_ADMIN_API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
- const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudieron cargar los reportes GPS.");return d;
+ const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudieron cargar los reportes GPS.");return d;})(),20000,"La consulta de ALERTA GPS");
 }
 function escGps(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderGpsReports(){
@@ -74,7 +74,7 @@ function render(){
  $("fields").replaceChildren();state.fields.forEach(f=>{const el=document.createElement("div");el.className="entry";el.textContent=f.label+" ("+f.field_key+")";const b=document.createElement("button");b.className="danger";b.textContent="Eliminar";b.onclick=()=>run(async()=>{await api("POST",{action:"field.delete",id:f.id});await load();});el.append(b);$("fields").append(el);});
  $("media").replaceChildren();state.media.forEach(m=>{const el=document.createElement("div");el.className="entry";const label=document.createElement("span");label.textContent=m.alt_text||m.storage_path;el.append(label);if(m.is_cover){const cover=document.createElement("strong");cover.textContent=" · PORTADA";el.append(cover);}else{const b=document.createElement("button");b.textContent="Usar como portada";b.onclick=()=>run(async()=>{await api("POST",{action:"media.set_cover",id:m.id});await load();});el.append(b);}$("media").append(el);});
 }
-async function load(){const d=await api();state=d;$("authPanel").classList.add("hidden");$("workspace").classList.remove("hidden");render();renderAdmins(d.admins||[]);await loadGpsReports();}
+async function load(){const d=await withTimeout(api(),20000,"La carga del panel");state=d;$("authPanel").classList.add("hidden");$("workspace").classList.remove("hidden");render();renderAdmins(d.admins||[]);void loadGpsReports();}
 async function run(fn){try{clearMessage("message");await fn();message("message","Cambios guardados.");}catch(e){message("message",e.message,true);}}
 let restoredToken="",restorePromise=null;
 async function restoreSession(session){
