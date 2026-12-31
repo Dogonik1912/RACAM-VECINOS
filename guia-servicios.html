@@ -8,14 +8,13 @@
 :root{color-scheme:dark;--line:#294d70;--text:#f4f8fd;--muted:#b8c9da;--cyan:#63c7e4}
 *{box-sizing:border-box}body{margin:0;padding-left:76px;background:radial-gradient(ellipse at 50% -20%,#17436e 0,#071b36 48%,#041225 100%);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
 .argentina-ribbon{position:fixed;z-index:10;left:0;top:0;bottom:0;width:76px;background:#fff;border-right:3px solid #e6b83f}.argentina-ribbon img{width:100%;height:100%;object-fit:fill;display:block}
-header{text-align:center;padding:24px 16px;background:#06182dcc;border-bottom:1px solid var(--line)}header img{height:110px;max-width:40vw;object-fit:contain}h1{margin:8px 0 0;font-size:clamp(24px,4vw,36px)}header p{margin:4px 0;color:#9fd9ed;letter-spacing:.12em}
-main{width:min(980px,calc(100% - 28px));margin:24px auto 50px}.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102e4e,#0a2039);padding:clamp(18px,3.5vw,28px);margin-bottom:16px}
-.intro{color:var(--muted);margin-top:4px}.search{width:100%;margin:16px 0 12px;padding:14px;border:1px solid #3b6082;border-radius:11px;background:#071a30;color:white;font:inherit}
+header{text-align:center;padding:22px 16px;background:#06182dcc;border-bottom:1px solid var(--line)}header img{height:104px;max-width:40vw;object-fit:contain}h1{margin:8px 0 0;font-size:clamp(24px,4vw,36px)}header p{margin:4px 0;color:#9fd9ed;letter-spacing:.1em}
+main{width:min(1020px,calc(100% - 28px));margin:22px auto 48px}.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102e4e,#0a2039);padding:clamp(17px,3vw,26px);margin-bottom:15px}
+.intro,.muted{color:var(--muted)}.search{width:100%;margin:14px 0 12px;padding:14px;border:1px solid #3b6082;border-radius:11px;background:#071a30;color:white;font:inherit}
 .filters{display:flex;flex-wrap:wrap;gap:8px}.filter{border:1px solid #3b6082;border-radius:999px;background:#0b2340;color:#eaf6ff;padding:8px 12px;font:inherit;cursor:pointer}.filter[aria-pressed=true]{background:#164477;border-color:var(--cyan)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.category{border:1px solid #315979;border-radius:13px;background:#0b2340;padding:16px}.category h3{margin:0 0 6px}.category p{margin:0;color:var(--muted);font-size:14px}.empty{margin-top:12px;padding:10px;border:1px dashed #54718d;border-radius:9px;color:#c6d9e8;font-size:13px}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-block;text-decoration:none;text-align:center;border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(90deg,#1479d5,#20a6cf);color:white;font-weight:800}.secondary{background:#183b59;border:1px solid #4e7896}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.card{border:1px solid #315979;border-radius:13px;background:#0b2340;padding:16px;display:flex;flex-direction:column;gap:7px}.card h3{margin:0;font-size:18px}.card p{margin:0;color:var(--muted);font-size:14px}.tag{color:#9bdcf0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:9px}.btn{display:inline-block;text-decoration:none;text-align:center;border:1px solid #4b83a7;border-radius:9px;padding:9px 12px;background:linear-gradient(90deg,#1479d5,#20a6cf);color:white;font-weight:750;font-size:14px}.secondary{background:#183b59}.emergency{border-color:#a64b56;background:linear-gradient(145deg,#50232f,#2b1b2b)}.emergency .btn{background:#b72d3b;border-color:#ef8790}.notice{border:1px solid #456783;background:#0a1e35;padding:12px;border-radius:10px;color:#d4e4f0;font-size:13px}.section-head{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}.section-head p{margin:3px 0 0}.empty{padding:18px;border:1px dashed #54718d;border-radius:10px;color:#c6d9e8}.source{font-size:12px;color:#a9bfd1}.source a{color:#91d9f0}.category-title{margin:0 0 12px}.urgent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.urgent{border:1px solid #8c4652;background:#351d2b;border-radius:12px;padding:14px}.urgent strong{display:block;font-size:18px}.urgent a{display:inline-block;margin-top:8px;color:#fff;font-weight:800}.urgent small{color:#e9cbd0}
 footer{text-align:center;color:#91a8bf;padding:18px;font-size:13px}
-@media(max-width:620px){body{padding-left:42px}.argentina-ribbon{width:42px;border-right-width:2px}header img{height:90px}}
+@media(max-width:620px){body{padding-left:42px}.argentina-ribbon{width:42px;border-right-width:2px}header img{height:88px}}
 </style>
 </head>
 <body>
@@ -23,46 +22,66 @@ footer{text-align:center;color:#91a8bf;padding:18px;font-size:13px}
 <header><img src="/assets/racam-logo.jpg" alt="Logo oficial RACAM"><h1>GUÍA Y SERVICIOS</h1><p>RACAM VECINOS · TAFÍ DEL VALLE · CP 4137</p></header>
 <main>
 <section class="panel">
-<h2>Encontrá guías, profesionales y servicios locales</h2>
-<p class="intro">Directorio comunitario de Tafí del Valle. Buscá por actividad o explorá los rubros disponibles.</p>
-<input class="search" id="search" type="search" placeholder="Buscar rubro o servicio…" aria-label="Buscar rubro o servicio">
-<div class="filters" id="filters" aria-label="Filtrar rubros"></div>
+<h2>¿Qué necesitás encontrar?</h2>
+<p class="intro">Accedé rápidamente a teléfonos útiles, centros de salud y prestadores de Tafí del Valle.</p>
+<input class="search" id="search" type="search" placeholder="Buscar hospital, farmacia, excursión, alojamiento…" aria-label="Buscar servicios">
+<div class="filters" id="filters" aria-label="Filtrar por rubro"></div>
 </section>
 <section class="panel">
-<div class="grid" id="categories" aria-live="polite"></div>
-<p class="intro" id="noResults" hidden>No encontramos rubros que coincidan con tu búsqueda.</p>
+<div class="section-head"><div><h2 class="category-title">Emergencias · teléfonos rápidos</h2><p class="intro">Ante una emergencia, llamá directamente al servicio correspondiente.</p></div></div>
+<div class="urgent-grid">
+<div class="urgent"><strong>107 · Emergencias médicas</strong><small>Atención de emergencias sanitarias.</small><a href="tel:107">Llamar al 107</a></div>
+<div class="urgent"><strong>100 · Bomberos</strong><small>Incendios y rescates.</small><a href="tel:100">Llamar al 100</a></div>
+<div class="urgent"><strong>911 · Policía</strong><small>Emergencias de seguridad.</small><a href="tel:911">Llamar al 911</a></div>
+<div class="urgent"><strong>144 · Violencia de género</strong><small>Atención y orientación.</small><a href="tel:144">Llamar al 144</a></div>
+</div>
+<p class="source">Líneas publicadas por el Ministerio de Salud Pública de Tucumán. <a href="https://msptucuman.gov.ar/centros-sanitarios/hospital-elias-medici" target="_blank" rel="noopener">Consultar fuente oficial</a>.</p>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2 class="category-title">Servicios y prestadores</h2><p class="intro">Fichas con datos de contacto y ubicación disponibles.</p></div></div>
+<div class="grid" id="cards" aria-live="polite"></div>
+<p class="intro" id="noResults" hidden>No encontramos resultados para esa búsqueda.</p>
+</section>
+<section class="panel">
+<h2>Información práctica para visitantes</h2>
+<div class="grid">
+<article class="card"><h3>Portal oficial de turismo de Tafí del Valle</h3><p>Información municipal para visitantes, atractivos y orientación turística.</p><div class="actions"><a class="btn" href="https://www.municipalidadtafidelvalle.com/" target="_blank" rel="noopener">Visitar portal turístico</a></div></article>
+<article class="card"><h3>Antes de salir a la ruta</h3><p>En caminos de montaña, consultá el estado del tiempo y de las rutas, llevá abrigo y combustible suficiente. En caso de emergencia, usá los teléfonos rápidos de esta guía.</p></article>
+<article class="card"><h3>Atención sanitaria provincial</h3><p>Salud Escucha y Hospital Virtual Público son líneas provinciales de orientación.</p><p><strong>0800 4444 999</strong> · Salud Escucha<br><strong>0800 555 8478</strong> · Hospital Virtual Público</p><div class="actions"><a class="btn" href="tel:08004444999">Llamar Salud Escucha</a><a class="btn secondary" href="tel:08005558478">Hospital Virtual</a></div></article>
+</div>
 </section>
 <section class="panel">
 <h2>¿Ofrecés un servicio en Tafí del Valle?</h2>
-<p class="intro">Podés solicitar que tus datos comerciales o profesionales sean revisados para su publicación en esta guía. No publiques datos personales de terceros.</p>
-<div class="actions"><a class="btn" href="mailto:racamvecinos@racam.ar?subject=Solicitud%20de%20publicaci%C3%B3n%20-%20Gu%C3%ADa%20y%20servicios%20Taf%C3%AD%20del%20Valle">Solicitar inclusión en la guía</a><a class="btn secondary" href="/">Volver a RACAM VECINOS</a></div>
+<p class="intro">La guía se ampliará con prestadores locales. Para cuidar la calidad de la información, cada ficha deberá ser revisada antes de publicarse. Solicitá al administrador local de RACAM la incorporación o corrección de tus datos.</p>
+<p class="notice">No publicamos teléfonos, domicilios ni nombres de prestadores que no hayan sido verificados. Los rubros sin fichas cargadas se irán completando a medida que se reciban y revisen los datos.</p>
+<div class="actions"><a class="btn secondary" href="/">Volver a RACAM VECINOS</a><a class="btn secondary" href="https://www.municipalidadtafidelvalle.com/" target="_blank" rel="noopener">Municipalidad de Tafí del Valle</a></div>
 </section>
 </main>
 <footer>RACAM VECINOS · Argentina Reporta · Tafí del Valle 4137</footer>
 <script>
-const groups=[
-{name:"Emergencias",items:"Bomberos, ambulancias, policía, defensa civil y asistencia de emergencia"},
-{name:"Salud",items:"Hospitales, clínicas, centros de salud, consultorios, odontología, enfermería y farmacias"},
-{name:"Turismo y excursiones",items:"Guías turísticos, trekking, cabalgatas, excursiones y paseos"},
-{name:"Alojamiento",items:"Hoteles, cabañas, hosterías, hospedajes y campings"},
-{name:"Gastronomía",items:"Restaurantes, bares, cafeterías, comedores y servicios de catering"},
-{name:"Transporte",items:"Taxis, remises, traslados y transporte turístico"},
-{name:"Automotores",items:"Mecánica, gomerías, auxilio mecánico y electricidad del automóvil"},
-{name:"Comercios",items:"Almacenes, supermercados, ferreterías y comercios locales"},
-{name:"Veterinaria",items:"Veterinarias, atención de animales, guardias veterinarias y servicios para mascotas"},
-{name:"Servicios rurales",items:"Herrería, maquinaria y servicios agropecuarios"},
-{name:"Deportes y recreación",items:"Actividades deportivas, alquiler de bicicletas y recreación"}
+const records=[
+{category:"Emergencias",name:"Bomberos Voluntarios de Tafí del Valle",detail:"Cuartel local · Av. San Martín 865, Tafí del Valle.",phone:"100",phoneLabel:"Emergencias 100",map:"Av. San Martín 865, Tafí del Valle, Tucumán",source:"Directorio municipal y referencia local."},
+{category:"Emergencias",name:"Comisaría de Tafí del Valle",detail:"Dependencia policial local.",phone:"03867421322",phoneLabel:"03867 421322",map:"Comisaría Tafí del Valle, Tucumán",source:"Portal municipal."},
+{category:"Salud",name:"Hospital Dr. Elías Lorenzo Medici",detail:"Hospital público. Av. Martín M. de Güemes s/n, Tafí del Valle. Guardia y atención hospitalaria.",phone:"03867421031",phoneLabel:"03867 421031",map:"Hospital Elías Medici, Tafí del Valle, Tucumán",source:"Ministerio de Salud Pública de Tucumán."},
+{category:"Salud",name:"Área Operativa Tafí del Valle",detail:"Información y contacto del área sanitaria local.",phone:"03867427034",phoneLabel:"03867 427034",map:"Av. San Martín s/n, Tafí del Valle, Tucumán",source:"Ministerio de Salud Pública de Tucumán."},
+{category:"Salud",name:"Policlínica El Mollar",detail:"Centro público de salud · Av. Los Menhires s/n, El Mollar.",phone:"03867491223",phoneLabel:"03867 491223",map:"Policlínica El Mollar, Tucumán",source:"Ministerio de Salud Pública de Tucumán."},
+{category:"Turismo y excursiones",name:"Taxi y Excursiones Reyes",detail:"Traslados y excursiones en Tafí del Valle.",phone:"3815551252",phoneLabel:"381 555-1252",map:"Taxi y Excursiones Reyes, Tafí del Valle, Tucumán",source:"Ficha comercial pública."},
+{category:"Alojamiento",name:"Hotel Mirador del Tafí",detail:"Alojamiento sobre Ruta Provincial 307, km 61,2.",phone:"3813653274",phoneLabel:"381 365-3274",map:"Hotel Mirador del Tafí, Tucumán",source:"Ficha comercial pública."},
+{category:"Alojamiento",name:"Estancia Los Cuartos",detail:"Alojamiento · Av. Miguel Critto s/n, Tafí del Valle.",phone:"3814435800",phoneLabel:"381 443-5800",map:"Estancia Los Cuartos, Tafí del Valle, Tucumán",source:"Ficha comercial pública."},
+{category:"Alojamiento",name:"Cabañas del Valle",detail:"Alojamiento · zona Costa 1, Tafí del Valle.",phone:"3815956269",phoneLabel:"381 595-6269",map:"Cabañas del Valle, Costa 1, Tafí del Valle, Tucumán",source:"Ficha comercial pública."}
 ];
-const search=document.getElementById('search'),filters=document.getElementById('filters'),container=document.getElementById('categories'),noResults=document.getElementById('noResults');
-let selected='Todos';
+const categories=["Todos","Emergencias","Salud","Turismo y excursiones","Alojamiento","Gastronomía","Transporte","Automotores","Comercios","Veterinaria","Servicios rurales","Deportes y recreación"];
+const filters=document.getElementById('filters'),search=document.getElementById('search'),cards=document.getElementById('cards'),noResults=document.getElementById('noResults');
+let selected="Todos";
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
- const term=search.value.trim().toLocaleLowerCase('es');
- const visible=groups.filter(g=>(selected==='Todos'||g.name===selected)&&(g.name+' '+g.items).toLocaleLowerCase('es').includes(term));
- container.innerHTML=visible.map(g=>'<article class="category"><h3>'+g.name+'</h3><p>'+g.items+'</p><div class="empty">Todavía no hay prestadores publicados en este rubro.</div></article>').join('');
+ const q=search.value.trim().toLocaleLowerCase('es');
+ const visible=records.filter(r=>(selected==="Todos"||r.category===selected)&&(r.category+" "+r.name+" "+r.detail).toLocaleLowerCase('es').includes(q));
+ cards.innerHTML=visible.map(r=>'<article class="card '+(r.category==="Emergencias"?'emergency':'')+'"><span class="tag">'+esc(r.category)+'</span><h3>'+esc(r.name)+'</h3><p>'+esc(r.detail)+'</p><p class="source">'+esc(r.source)+'</p><div class="actions">'+(r.phone?'<a class="btn" href="tel:'+esc(r.phone)+'">Llamar · '+esc(r.phoneLabel)+'</a>':'')+'<a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.map)+'">Cómo llegar</a></div></article>').join('');
  noResults.hidden=visible.length>0;
 }
-filters.innerHTML=['Todos',...groups.map(g=>g.name)].map(n=>'<button class="filter" type="button" data-filter="'+n+'" aria-pressed="'+(n==='Todos')+'">'+n+'</button>').join('');
-filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;selected=b.dataset.filter;filters.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+filters.innerHTML=categories.map(n=>'<button class="filter" type="button" data-filter="'+n+'" aria-pressed="'+(n==="Todos")+'">'+n+'</button>').join('');
+filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;selected=b.dataset.filter;filters.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
 search.addEventListener('input',render);render();
 </script>
 </body></html>
