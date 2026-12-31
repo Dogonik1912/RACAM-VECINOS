@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b36">
+<title>Guía y servicios · RACAM VECINOS Tafí del Valle 4137</title>
+<style>
+:root{color-scheme:dark;--line:#294d70;--text:#f4f8fd;--muted:#b8c9da;--cyan:#63c7e4}
+*{box-sizing:border-box}body{margin:0;padding-left:76px;background:radial-gradient(ellipse at 50% -20%,#17436e 0,#071b36 48%,#041225 100%);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);min-height:100vh}
+.argentina-ribbon{position:fixed;z-index:10;left:0;top:0;bottom:0;width:76px;background:#fff;border-right:3px solid #e6b83f}.argentina-ribbon img{width:100%;height:100%;object-fit:fill;display:block}
+header{text-align:center;padding:24px 16px;background:#06182dcc;border-bottom:1px solid var(--line)}header img{height:110px;max-width:40vw;object-fit:contain}h1{margin:8px 0 0;font-size:clamp(24px,4vw,36px)}header p{margin:4px 0;color:#9fd9ed;letter-spacing:.12em}
+main{width:min(980px,calc(100% - 28px));margin:24px auto 50px}.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102e4e,#0a2039);padding:clamp(18px,3.5vw,28px);margin-bottom:16px}
+.intro{color:var(--muted);margin-top:4px}.search{width:100%;margin:16px 0 12px;padding:14px;border:1px solid #3b6082;border-radius:11px;background:#071a30;color:white;font:inherit}
+.filters{display:flex;flex-wrap:wrap;gap:8px}.filter{border:1px solid #3b6082;border-radius:999px;background:#0b2340;color:#eaf6ff;padding:8px 12px;font:inherit;cursor:pointer}.filter[aria-pressed=true]{background:#164477;border-color:var(--cyan)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.category{border:1px solid #315979;border-radius:13px;background:#0b2340;padding:16px}.category h3{margin:0 0 6px}.category p{margin:0;color:var(--muted);font-size:14px}.empty{margin-top:12px;padding:10px;border:1px dashed #54718d;border-radius:9px;color:#c6d9e8;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-block;text-decoration:none;text-align:center;border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(90deg,#1479d5,#20a6cf);color:white;font-weight:800}.secondary{background:#183b59;border:1px solid #4e7896}
+footer{text-align:center;color:#91a8bf;padding:18px;font-size:13px}
+@media(max-width:620px){body{padding-left:42px}.argentina-ribbon{width:42px;border-right-width:2px}header img{height:90px}}
+</style>
+</head>
+<body>
+<aside class="argentina-ribbon" aria-label="Bandera argentina institucional"><img src="/assets/bandera-argentina.svg?v=20261230-vertical" alt="Bandera argentina institucional"></aside>
+<header><img src="/assets/racam-logo.jpg" alt="Logo oficial RACAM"><h1>GUÍA Y SERVICIOS</h1><p>RACAM VECINOS · TAFÍ DEL VALLE · CP 4137</p></header>
+<main>
+<section class="panel">
+<h2>Encontrá guías, profesionales y servicios locales</h2>
+<p class="intro">Directorio comunitario de Tafí del Valle. Buscá por actividad o explorá los rubros disponibles.</p>
+<input class="search" id="search" type="search" placeholder="Buscar rubro o servicio…" aria-label="Buscar rubro o servicio">
+<div class="filters" id="filters" aria-label="Filtrar rubros"></div>
+</section>
+<section class="panel">
+<div class="grid" id="categories" aria-live="polite"></div>
+<p class="intro" id="noResults" hidden>No encontramos rubros que coincidan con tu búsqueda.</p>
+</section>
+<section class="panel">
+<h2>¿Ofrecés un servicio en Tafí del Valle?</h2>
+<p class="intro">Podés solicitar que tus datos comerciales o profesionales sean revisados para su publicación en esta guía. No publiques datos personales de terceros.</p>
+<div class="actions"><a class="btn" href="mailto:racamvecinos@racam.ar?subject=Solicitud%20de%20publicaci%C3%B3n%20-%20Gu%C3%ADa%20y%20servicios%20Taf%C3%AD%20del%20Valle">Solicitar inclusión en la guía</a><a class="btn secondary" href="/">Volver a RACAM VECINOS</a></div>
+</section>
+</main>
+<footer>RACAM VECINOS · Argentina Reporta · Tafí del Valle 4137</footer>
+<script>
+const groups=[
+{name:"Turismo y excursiones",items:"Guías turísticos, trekking, cabalgatas, excursiones y paseos"},
+{name:"Alojamiento",items:"Hoteles, cabañas, hosterías, hospedajes y campings"},
+{name:"Gastronomía",items:"Restaurantes, bares, cafeterías, comedores y servicios de catering"},
+{name:"Transporte",items:"Taxis, remises, traslados y transporte turístico"},
+{name:"Salud",items:"Centros de salud, consultorios, odontología, enfermería y farmacias"},
+{name:"Emergencias y asistencia",items:"Bomberos, ambulancias, asistencia y servicios de utilidad pública"},
+{name:"Construcción y oficios",items:"Albañilería, electricidad, plomería, gas, pintura y carpintería"},
+{name:"Hogar y mantenimiento",items:"Jardinería, limpieza, cerrajería, mantenimiento y reparaciones"},
+{name:"Automotores",items:"Mecánica, gomerías, auxilio mecánico y electricidad del automóvil"},
+{name:"Comercios",items:"Almacenes, supermercados, ferreterías y comercios locales"},
+{name:"Profesionales",items:"Abogacía, contabilidad, arquitectura, escribanía y asesoramiento técnico"},
+{name:"Servicios rurales",items:"Veterinaria, herrería, maquinaria y servicios agropecuarios"},
+{name:"Deportes y recreación",items:"Actividades deportivas, alquiler de bicicletas y recreación"},
+{name:"Tecnología y comunicaciones",items:"Informática, reparación de celulares, conectividad e internet"}
+];
+const search=document.getElementById('search'),filters=document.getElementById('filters'),container=document.getElementById('categories'),noResults=document.getElementById('noResults');
+let selected='Todos';
+function render(){
+ const term=search.value.trim().toLocaleLowerCase('es');
+ const visible=groups.filter(g=>(selected==='Todos'||g.name===selected)&&(g.name+' '+g.items).toLocaleLowerCase('es').includes(term));
+ container.innerHTML=visible.map(g=>'<article class="category"><h3>'+g.name+'</h3><p>'+g.items+'</p><div class="empty">Todavía no hay prestadores publicados en este rubro.</div></article>').join('');
+ noResults.hidden=visible.length>0;
+}
+filters.innerHTML=['Todos',...groups.map(g=>g.name)].map(n=>'<button class="filter" type="button" data-filter="'+n+'" aria-pressed="'+(n==='Todos')+'">'+n+'</button>').join('');
+filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;selected=b.dataset.filter;filters.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+search.addEventListener('input',render);render();
+</script>
+</body></html>
