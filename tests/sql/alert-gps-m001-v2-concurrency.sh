@@ -31,12 +31,12 @@ SQL
 
 # Launch at nearly the same time; separate psql processes guarantee separate sessions.
 psql -v ON_ERROR_STOP=1 -Atq \
-  -c "set role service_role;
+  -c "set role alert_gps_ingest;
       select alert_gps_private.receive_alert_v1(
         '$issuer','$incident','CONCURRENCYJTI0001',$hash,'test_concurrency')->>'code';" >"$out_a" &
 pid_a=$!
 psql -v ON_ERROR_STOP=1 -Atq \
-  -c "set role service_role;
+  -c "set role alert_gps_ingest;
       select alert_gps_private.receive_alert_v1(
         '$issuer','$incident','CONCURRENCYJTI0002',$hash,'test_concurrency')->>'code';" >"$out_b" &
 pid_b=$!
