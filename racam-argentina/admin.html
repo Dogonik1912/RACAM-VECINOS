@@ -35,13 +35,14 @@ let state={items:[],sections:[],cards:[],fields:[],media:[]};
 const $=id=>document.getElementById(id);
 function message(id,text,error=false){$(id).textContent=text;$(id).classList.remove("hidden","error");if(error)$(id).classList.add("error");}
 function clearMessage(id){$(id).classList.add("hidden");}
-async function api(method="GET",body=null){const {data,error}=await authClient.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("La sesión no está activa. Iniciá sesión para continuar.");const r=await fetch(API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,...(body instanceof FormData?{}:{"Content-Type":"application/json"})},body:body?(body instanceof FormData?body:JSON.stringify(body)):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;}
+async function fetchWithTimeout(url,options={},timeoutMs=15000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(error?.name==="AbortError")throw new Error("El servidor no respondió dentro del tiempo esperado. Reintentá.");throw error;}finally{clearTimeout(timer);}}
+async function api(method="GET",body=null){const {data,error}=await authClient.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("La sesión no está activa. Iniciá sesión para continuar.");const r=await fetchWithTimeout(API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,...(body instanceof FormData?{}:{"Content-Type":"application/json"})},body:body?(body instanceof FormData?body:JSON.stringify(body)):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;}
 function safe(value){return String(value??"");}
 const GPS_ADMIN_API=SUPABASE_URL+"/functions/v1/national-alert-admin";
 let gpsReports=[];
 async function gpsRequest(method="GET",body=null){
  const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("La sesión expiró.");
- const r=await fetch(GPS_ADMIN_API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ const r=await fetchWithTimeout(GPS_ADMIN_API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudieron cargar los reportes GPS.");return d;
 }
 function escGps(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
