@@ -72,7 +72,7 @@ jobs:
         with:
           deno-version: 2.9.9
       - name: Comprobar tipos de la Edge Function nacional (sin desplegar)
-        run: deno check --no-lock supabase/functions/national-alert-ingest/index.ts
+        run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/national-alert-ingest/index.ts
       - name: Ejecutar pruebas del receptor ALERTA GPS (sin red ni Supabase)
         run: node --test prototypes/alert-gps-ingest/*.test.mjs
       - name: Ejecutar pruebas del protocolo Edge nacional ALERTA GPS (sin red ni Supabase)
