@@ -289,31 +289,55 @@ begin
     raise exception 'RPC owner must not own the private schema';
   end if;
 end $block$;
--- Least-privilege assertions.
-do $$
+-- Least-privilege assertions for every M001 table and the receive RPC.
+do $
+declare
+  t text;
 begin
-  if has_table_privilege('anon','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
-    raise exception 'anon has incident table access';
+  foreach t in array array[
+    'alert_community_registry','alert_community_keys','alert_incidents',
+    'alert_jti_claims','alert_event_receipts','alert_incident_events'
+  ] loop
+    if has_table_privilege('anon',format('alert_gps_private.%I',t),'SELECT,INSERT,UPDATE,DELETE')
+       or has_table_privilege('authenticated',format('alert_gps_private.%I',t),'SELECT,INSERT,UPDATE,DELETE') then
+      raise exception 'client role has direct access to alert_gps_private.%',t;
+    end if;
+  end loop;
+
+  if not has_table_privilege('service_role',
+    'alert_gps_private.alert_community_registry','SELECT')
+     or not has_table_privilege('service_role',
+    'alert_gps_private.alert_community_keys','SELECT') then
+    raise exception 'service_role is missing read access to issuer/key registry';
   end if;
-  if has_table_privilege('authenticated','alert_gps_private.alert_incidents','SELECT,INSERT,UPDATE,DELETE') then
-    raise exception 'authenticated has incident table access';
+
+  foreach t in array array[
+    'alert_incidents','alert_jti_claims','alert_event_receipts','alert_incident_events'
+  ] loop
+    if has_table_privilege('service_role',
+      format('alert_gps_private.%I',t),'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+      raise exception 'service_role has direct access to operational table alert_gps_private.%',t;
+    end if;
+  end loop;
+
+  if has_table_privilege('service_role',
+    'alert_gps_private.alert_community_registry','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+     or has_table_privilege('service_role',
+    'alert_gps_private.alert_community_keys','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+    raise exception 'service_role has write or administrative access to issuer/key registry';
   end if;
-  if has_table_privilege('service_role','alert_gps_private.alert_incidents','INSERT,UPDATE,DELETE') then
-    raise exception 'service_role has direct incident write access';
-  end if;
+
   if not has_function_privilege('service_role',
     'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
     raise exception 'service_role cannot execute receive RPC';
   end if;
   if has_function_privilege('anon',
+    'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE')
+     or has_function_privilege('authenticated',
     'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
-    raise exception 'anon can execute receive RPC';
+    raise exception 'client role can execute receive RPC';
   end if;
-  if has_function_privilege('authenticated',
-    'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
-    raise exception 'authenticated can execute receive RPC';
-  end if;
-end $$;
+end $;
 
 -- Exact receipt-to-claim composite binding: a deliberately mismatched receipt
 -- must fail even when issuer/JTI exist. Expected FK violation is tested by
