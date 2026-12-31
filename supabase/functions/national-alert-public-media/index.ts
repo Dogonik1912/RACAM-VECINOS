@@ -47,26 +47,29 @@ Deno.serve(async (req: Request) => {
     return reply(400, { error: "invalid_incident_id" }, origin);
   }
   try {
-    const client = db();
-    const visible = await client.unsafe(
-      "select id from public.alert_gps_map_incidents where id=$1::uuid and expires_at > now() limit 1",
-      [id],
-    );
-    if (!visible.length) return reply(404, { error: "incident_not_public" }, origin);
-    const rows = await client.unsafe(
-      "select i.attachment_paths from racam_alert_bridge.incidents i " +
-      "join racam_alert_bridge.communities c on c.id=i.community_id " +
-      "where i.incident_id=$1::uuid and c.community_slug='tafi-del-valle' and c.status='active' limit 1",
-      [id],
-    );
-    if (!rows.length) return reply(200, { photos: [] }, origin);
-    const paths = Array.isArray(rows[0].attachment_paths) ? rows[0].attachment_paths : [];
-    const photos = [];
-    for (const path of paths.slice(0, 5)) {
-      if (typeof path === "string" && path.length > 0 && !path.startsWith("/") && !path.includes("..")) {
-        photos.push(await signPhoto(path));
+    const photos = await db().begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      const visible = await tx.unsafe(
+        "select id from public.alert_gps_map_incidents where id=$1::uuid and expires_at > now() limit 1",
+        [id],
+      );
+      if (!visible.length) return null;
+      const rows = await tx.unsafe(
+        "select i.attachment_paths from racam_alert_bridge.incidents i " +
+        "join racam_alert_bridge.communities c on c.id=i.community_id " +
+        "where i.incident_id=$1::uuid and c.community_slug='tafi-del-valle' and c.status='active' limit 1",
+        [id],
+      );
+      const paths = rows.length && Array.isArray(rows[0].attachment_paths) ? rows[0].attachment_paths : [];
+      const signedPhotos = [];
+      for (const path of paths.slice(0, 5)) {
+        if (typeof path === "string" && path.length > 0 && !path.startsWith("/") && !path.includes("..")) {
+          signedPhotos.push(await signPhoto(path));
+        }
       }
-    }
+      return signedPhotos;
+    });
+    if (photos === null) return reply(404, { error: "incident_not_public" }, origin);
     return reply(200, { photos }, origin);
   } catch {
     return reply(503, { error: "temporary_failure" }, origin);
