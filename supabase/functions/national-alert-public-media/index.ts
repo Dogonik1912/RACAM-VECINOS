@@ -69,16 +69,16 @@ Deno.serve(async (req: Request) => {
     const photos = await db().begin(async (tx) => {
       await tx.unsafe("set local role service_role");
       const rows = await tx.unsafe(
-        "select to_json(i.attachment_paths) as attachment_paths from racam_alert_bridge.incidents i " +
+        "select unnest(i.attachment_paths)::text as attachment_path from racam_alert_bridge.incidents i " +
         "join racam_alert_bridge.communities c on c.id=i.community_id " +
         "where i.created_at=$1::timestamptz and i.category_code=$2 " +
         "and c.community_slug='tafi-del-valle' and c.status='active' limit 2",
         [publicIncident.received_at, publicIncident.category_code],
       );
-      if (rows.length !== 1) return [];
-      const paths = Array.isArray(rows[0].attachment_paths) ? rows[0].attachment_paths : [];
+      if (rows.length === 0) return [];
       const signedPhotos = [];
-      for (const path of paths.slice(0, 5)) {
+      for (const row of rows.slice(0, 5)) {
+        const path = row.attachment_path;
         if (typeof path === "string" && path.length > 0 && !path.startsWith("/") && !path.includes("..")) {
           signedPhotos.push(await signPhoto(path));
         }
