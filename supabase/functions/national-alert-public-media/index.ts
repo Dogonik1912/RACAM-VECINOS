@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.5";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const DATABASE_URL = Deno.env.get("ALERT_GPS_DATABASE_URL") || Deno.env.get("SUPABASE_DB_URL") || "";
 const ORIGINS = new Set(["https://racam-argentina.vercel.app"]);
@@ -19,10 +20,26 @@ const reply = (status: number, body: unknown, origin: string | null) =>
 
 let sql: ReturnType<typeof postgres> | null = null;
 function db() {
-  if (!DATABASE_URL || !SERVICE || !SUPABASE_URL) throw new Error("not_configured");
+  if (!DATABASE_URL || !SERVICE || !SUPABASE_URL || !ANON) throw new Error("not_configured");
   if (!sql) sql = postgres(DATABASE_URL, { max: 1, idle_timeout: 10, connect_timeout: 5, ssl: "require", prepare: false });
   return sql;
 }
+
+async function getPublicIncident(id: string) {
+  const url = new URL(SUPABASE_URL + "/rest/v1/alert_gps_map_incidents");
+  url.searchParams.set("select", "id,received_at,category_code");
+  url.searchParams.set("id", "eq." + id);
+  url.searchParams.set("expires_at", "gt." + new Date().toISOString());
+  url.searchParams.set("limit", "1");
+  const response = await fetch(url, {
+    headers: { apikey: ANON, Authorization: "Bearer " + ANON, Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("public_incident_lookup_failed");
+  const rows = await response.json();
+  return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+}
+
 async function signPhoto(path: string) {
   const safePath = path.split("/").map(encodeURIComponent).join("/");
   const response = await fetch(SUPABASE_URL + "/storage/v1/object/sign/alert-gps-private/" + safePath, {
@@ -47,20 +64,19 @@ Deno.serve(async (req: Request) => {
     return reply(400, { error: "invalid_incident_id" }, origin);
   }
   try {
+    const publicIncident = await getPublicIncident(id);
+    if (!publicIncident) return reply(404, { error: "incident_not_public" }, origin);
     const photos = await db().begin(async (tx) => {
       await tx.unsafe("set local role service_role");
-      const visible = await tx.unsafe(
-        "select id from public.alert_gps_map_incidents where id=$1::uuid and expires_at > now() limit 1",
-        [id],
-      );
-      if (!visible.length) return null;
       const rows = await tx.unsafe(
         "select i.attachment_paths from racam_alert_bridge.incidents i " +
         "join racam_alert_bridge.communities c on c.id=i.community_id " +
-        "where i.incident_id=$1::uuid and c.community_slug='tafi-del-valle' and c.status='active' limit 1",
-        [id],
+        "where i.created_at=$1::timestamptz and i.category_code=$2 " +
+        "and c.community_slug='tafi-del-valle' and c.status='active' limit 2",
+        [publicIncident.received_at, publicIncident.category_code],
       );
-      const paths = rows.length && Array.isArray(rows[0].attachment_paths) ? rows[0].attachment_paths : [];
+      if (rows.length !== 1) return [];
+      const paths = Array.isArray(rows[0].attachment_paths) ? rows[0].attachment_paths : [];
       const signedPhotos = [];
       for (const path of paths.slice(0, 5)) {
         if (typeof path === "string" && path.length > 0 && !path.startsWith("/") && !path.includes("..")) {
@@ -69,9 +85,9 @@ Deno.serve(async (req: Request) => {
       }
       return signedPhotos;
     });
-    if (photos === null) return reply(404, { error: "incident_not_public" }, origin);
     return reply(200, { photos }, origin);
-  } catch {
+  } catch (error) {
+    console.error("national-alert-public-media failed", error instanceof Error ? error.message : "unknown_error");
     return reply(503, { error: "temporary_failure" }, origin);
   }
 });
