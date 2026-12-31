@@ -13,68 +13,61 @@
 <header><img src="/assets/racam-logo.jpg" alt="RACAM"><h1>ALERTA GPS</h1><p>MAPA NACIONAL DE INCIDENCIAS · RACAM ARGENTINA</p></header>
 <main>
 <section class="panel">
-<div class="topline"><h2 style="margin:0">Incidencias en el territorio nacional</h2><span class="status">MODO DEMOSTRACIÓN</span></div>
-<p class="notice"><strong>Importante:</strong> este mapa es una vista de demostración. Los puntos son ficticios, aproximados y no representan emergencias reales. La recepción y publicación de reportes reales todavía no está conectada al backend nacional.</p>
-<section class="panel" aria-labelledby="gpsTestTitle">
-<h2 id="gpsTestTitle">Prueba de ubicación del dispositivo</h2>
-<p class="muted">Comprobá que el GPS de tu teléfono funcione y que el navegador pueda obtener tu ubicación. Esta prueba es privada: no envía ni guarda un reporte.</p>
-<button type="button" id="gpsTestButton">📍 Probar GPS</button>
-<p id="gpsTestStatus" class="notice" role="status" aria-live="polite" hidden></p>
-</section>
+<div class="topline"><h2 style="margin:0">Incidencias recibidas</h2><span class="status">REPORTES DEL SISTEMA</span></div>
+<p class="muted">El mapa muestra reportes recibidos por RACAM. La ubicación se presenta de forma generalizada para proteger la privacidad.</p>
 <div class="filters" aria-label="Filtros del mapa">
 <button type="button" data-filter="all" aria-pressed="true">Todas</button>
 <button type="button" data-filter="medical" aria-pressed="false">Asistencia</button>
 <button type="button" data-filter="weather" aria-pressed="false">Clima</button>
-<button type="button" data-filter="infrastructure" aria-pressed="false">Infraestructura</button>
-<select id="province" aria-label="Filtrar por provincia"><option value="">Todas las provincias</option><option>Buenos Aires</option><option>Córdoba</option><option>Jujuy</option><option>Tucumán</option></select>
+<button type="button" data-filter="road" aria-pressed="false">Infraestructura vial</button>
 </div>
-<div id="map" role="application" aria-label="Mapa demostrativo de incidencias ficticias de Argentina"></div>
-<div class="legend"><span><i class="dot"></i>Asistencia</span><span><i class="dot blue"></i>Clima</span><span><i class="dot red"></i>Infraestructura</span></div>
-<p id="count" class="muted" aria-live="polite">Cargando mapa…</p>
+<div id="map" role="application" aria-label="Mapa nacional de reportes GPS recibidos"></div>
+<div class="legend"><span><i class="dot"></i>Asistencia</span><span><i class="dot blue"></i>Clima</span><span><i class="dot red"></i>Infraestructura vial</span></div>
+<p id="count" class="muted" aria-live="polite">Consultando reportes recibidos…</p>
 </section>
-<section class="panel"><h2>Privacidad y alcance</h2><p>El mapa público definitivo mostrará únicamente información sanitizada y ubicaciones generalizadas. No publicará nombres, DNI, correos, teléfonos, domicilios, coordenadas exactas ni fotografías originales.</p><p class="muted">No es un centro de despacho ni reemplaza los servicios oficiales de emergencia.</p><a class="back" href="/">← Volver al Directorio Nacional</a></section>
+<section class="panel"><h2>Privacidad y alcance</h2><p>El mapa público muestra únicamente la categoría, la comunidad y una ubicación generalizada. No publica nombres, DNI, correos, teléfonos, domicilios, descripciones privadas ni fotografías originales.</p><p class="muted">No es un centro de despacho ni reemplaza los servicios oficiales de emergencia.</p><a class="back" href="/">← Volver al Directorio Nacional</a></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const incidents=[
-{id:"DEMO-001",province:"Jujuy",city:"San Salvador de Jujuy (zona general)",type:"medical",label:"Asistencia comunitaria",lat:-24.19,lng:-65.30},
-{id:"DEMO-002",province:"Tucumán",city:"Área general de Tafí del Valle",type:"weather",label:"Evento meteorológico ficticio",lat:-26.85,lng:-65.71},
-{id:"DEMO-003",province:"Córdoba",city:"Córdoba (zona general)",type:"infrastructure",label:"Incidencia de infraestructura ficticia",lat:-31.42,lng:-64.19},
-{id:"DEMO-004",province:"Buenos Aires",city:"Área metropolitana (zona general)",type:"medical",label:"Asistencia comunitaria ficticia",lat:-34.62,lng:-58.45}
-];
-const colors={medical:"#d99a00",weather:"#267fa8",infrastructure:"#c84d4d"};
+const SUPABASE_URL="https://rmttldhnccirmvxgbmzw.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtdHRsZGhuY2Npcm12eGdibXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NTg5MzAsImV4cCI6MjExNDEzNDkzMH0.YL6wsU6p--g5vP2UJt8HV289Mk3nIDPMUu7WK6EFJbc";
+const MAP_API=SUPABASE_URL+"/rest/v1/alert_gps_map_incidents";
+const colors={medical:"#d99a00",weather:"#267fa8",road:"#c84d4d"};
+const labels={medical:"Asistencia médica",weather:"Incidencia climática",road:"Infraestructura vial",infrastructure:"Infraestructura",fire:"Incendio",security:"Seguridad",other:"Otra incidencia"};
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const map=L.map("map",{scrollWheelZoom:false}).setView([-38.2,-63.6],4);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-const layer=L.layerGroup().addTo(map);let selected="all";
-function render(){layer.clearLayers();const province=document.getElementById("province").value;const rows=incidents.filter(x=>(selected==="all"||x.type===selected)&&(!province||x.province===province));rows.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:9,color:"#fff",weight:2,fillColor:colors[x.type],fillOpacity:.9}).bindPopup('<strong>'+x.label+'</strong><br>'+x.city+' · '+x.province+'<br><small>'+x.id+' · DATO FICTICIO</small>').addTo(layer));document.getElementById("count").textContent=rows.length+" incidencias ficticias visibles · "+incidents.length+" en la demostración."}
+const layer=L.layerGroup().addTo(map);let selected="all",incidents=[];
+function categoryLabel(code){return labels[code]||String(code||"Reporte GPS").replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
+function render(){
+ layer.clearLayers();
+ const rows=incidents.filter(x=>selected==="all"||x.category_code===selected);
+ rows.forEach(x=>{
+  const title=categoryLabel(x.category_code);
+  const popup="<strong>"+esc(title)+"</strong><br>"+esc(x.community_name||"Comunidad RACAM")+
+   (x.postal_code?" · CP "+esc(x.postal_code):"")+
+   "<br><small>Recibido: "+esc(new Date(x.received_at).toLocaleString("es-AR"))+"</small>";
+  L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius:9,color:"#fff",weight:2,fillColor:colors[x.category_code]||"#267fa8",fillOpacity:.9}).bindPopup(popup).addTo(layer);
+ });
+ document.getElementById("count").textContent=rows.length+" reportes visibles · "+incidents.length+" recibidos vigentes.";
+}
+async function loadIncidents(){
+ const count=document.getElementById("count");count.textContent="Consultando reportes recibidos…";
+ try{
+  const url=MAP_API+"?select=id,community_name,postal_code,category_code,latitude,longitude,status,received_at,expires_at&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&order=received_at.desc&limit=500";
+  const response=await fetch(url,{headers:{apikey:SUPABASE_KEY,Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("No se pudo consultar el mapa de reportes.");
+  const data=await response.json();
+  if(!Array.isArray(data))throw new Error("La respuesta del mapa no es válida.");
+  incidents=data.filter(x=>Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&x.category_code);
+  render();
+  if(incidents.length){
+   const bounds=layer.getLayers().map(marker=>marker.getLatLng());
+   if(bounds.length)map.fitBounds(L.latLngBounds(bounds).pad(.25),{maxZoom:10});
+  }
+ }catch(error){count.textContent="No se pudieron cargar los reportes. Actualizá la página para reintentar.";console.error("RACAM ALERTA GPS:",error);}
+}
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
-document.getElementById("province").addEventListener("change",render);render();
-const gpsTestButton=document.getElementById("gpsTestButton");
-const gpsTestStatus=document.getElementById("gpsTestStatus");
-gpsTestButton.addEventListener("click",()=>{
- gpsTestStatus.hidden=false;
- gpsTestStatus.textContent="Solicitando permiso de ubicación al dispositivo…";
- gpsTestButton.disabled=true;
- if(!("geolocation" in navigator)){
-  gpsTestStatus.textContent="Este navegador no ofrece geolocalización. Abrí la app desde un navegador compatible y con conexión segura (HTTPS).";
-  gpsTestButton.disabled=false;
-  return;
- }
- navigator.geolocation.getCurrentPosition(position=>{
-  const latitude=position.coords.latitude;
-  const longitude=position.coords.longitude;
-  const accuracy=Math.round(position.coords.accuracy);
-  const capturedAt=new Date(position.timestamp).toLocaleString("es-AR");
-  gpsTestStatus.textContent="GPS funcionando. Precisión aproximada: "+accuracy+" metros. Ubicación obtenida: "+latitude.toFixed(5)+", "+longitude.toFixed(5)+". Capturada: "+capturedAt+". Estos datos quedan solo en esta pantalla; no se enviaron al servidor.";
-  gpsTestButton.disabled=false;
- },error=>{
-  const messages={
-   1:"Permiso de ubicación denegado. Habilitá la ubicación para este sitio desde los ajustes del navegador.",
-   2:"El dispositivo no pudo determinar la ubicación. Comprobá que el GPS esté activado y volvé a intentar.",
-   3:"La solicitud de ubicación tardó demasiado. Probá nuevamente en un lugar con mejor señal GPS."
-  };
-  gpsTestStatus.textContent=messages[error.code]||"No se pudo obtener la ubicación. Revisá los permisos del dispositivo y volvé a intentar.";
-  gpsTestButton.disabled=false;
- },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
-});
+loadIncidents();
+setInterval(loadIncidents,60000);
 </script></body></html>
