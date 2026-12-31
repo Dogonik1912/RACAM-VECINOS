@@ -12,7 +12,14 @@ const encoder = new TextEncoder();
 const b64 = (bytes) => Buffer.from(bytes).toString("base64url");
 const { publicKey, privateKey } = await webcrypto.subtle.generateKey(
   { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-const publicJwk = await webcrypto.subtle.exportKey("jwk", publicKey);
+const exportedPublicJwk = await webcrypto.subtle.exportKey("jwk", publicKey);
+// The national registry deliberately stores only the four public P-256 fields.
+const publicJwk = {
+  kty: exportedPublicJwk.kty,
+  crv: exportedPublicJwk.crv,
+  x: exportedPublicJwk.x,
+  y: exportedPublicJwk.y,
+};
 const privateJwk = await webcrypto.subtle.exportKey("jwk", privateKey);
 const keyRecord = {
   status: "active",
