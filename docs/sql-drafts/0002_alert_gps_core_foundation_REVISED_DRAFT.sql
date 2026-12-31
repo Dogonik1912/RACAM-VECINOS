@@ -8,8 +8,7 @@
 begin;
 
 create schema if not exists alert_gps_private;
-revoke all on schema alert_gps_private from public, anon, authenticated;
-grant usage on schema alert_gps_private to service_role;
+revoke all on schema alert_gps_private from public, anon, authenticated, service_role;
 
 
 -- Dedicated non-login function owner. Supabase's postgres role is not a
