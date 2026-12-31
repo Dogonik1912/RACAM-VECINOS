@@ -68,17 +68,6 @@ begin
   end;
   if not rejected then raise exception 'attachment outside grant allowlist was accepted'; end if;
 
-  rejected := false;
-  begin
-    perform alert_gps_private.accept_transfer_receipt_v1(
-      '60000000-0000-4000-8000-000000000005',v_grant_id,origin_id,dest_id,incident,2,
-      'ARTIFACTRECEIPTJTI001',decode(repeat('ee',32),'hex'),now(),'[]'::jsonb
-    );
-  exception when others then
-    if sqlerrm <> 'transfer_receipt_replay' then raise; end if;
-    rejected := true;
-  end;
-  if not rejected then raise exception 'receipt JTI replay was accepted'; end if;
 
   rejected := false;
   begin
@@ -98,6 +87,18 @@ begin
     decode(repeat('ee',32),'hex'),now(),
     jsonb_build_array(jsonb_build_object('attachment_id',attachment_id::text,'sha256',repeat('a',64)))
   ) then raise exception 'valid signed receipt metadata not accepted'; end if;
+
+  rejected := false;
+  begin
+    perform alert_gps_private.accept_transfer_receipt_v1(
+      '60000000-0000-4000-8000-000000000005',v_grant_id,origin_id,dest_id,incident,2,
+      'ARTIFACTRECEIPTJTI001',decode(repeat('ee',32),'hex'),now(),'[]'::jsonb
+    );
+  exception when others then
+    if sqlerrm <> 'transfer_receipt_replay' then raise; end if;
+    rejected := true;
+  end;
+  if not rejected then raise exception 'receipt JTI replay was accepted'; end if;
 
   select status into old_status from alert_gps_private.alert_incidents
   where issuer_community_id=origin_id and incident_id=incident;
