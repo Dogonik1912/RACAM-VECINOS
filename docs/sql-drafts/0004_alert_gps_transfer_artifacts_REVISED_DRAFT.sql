@@ -184,8 +184,11 @@ begin
      or p_receipt_jti is null or length(p_receipt_jti) not between 16 and 256
      or p_receipt_jti ~ '[^A-Za-z0-9_-]'
      or p_projection_sha256 is null or octet_length(p_projection_sha256) <> 32
-     or p_received_at is null or jsonb_typeof(p_attachment_receipts) <> 'array'
-     or jsonb_array_length(p_attachment_receipts) > 2 then
+     or p_received_at is null or p_attachment_receipts is null then
+    raise exception using errcode='22023', message='invalid_transfer_receipt';
+  end if;
+  if pg_catalog.jsonb_typeof(p_attachment_receipts) is distinct from 'array'
+     or pg_catalog.jsonb_array_length(p_attachment_receipts) > 2 then
     raise exception using errcode='22023', message='invalid_transfer_receipt';
   end if;
 
@@ -256,15 +259,19 @@ begin
     raise exception using errcode='P0001', message='duplicate_receipt_attachment';
   end if;
 
-  update alert_gps_private.alert_incidents i
-  set status='community_received', updated_at=pg_catalog.clock_timestamp()
+  select i.status into v_previous_status
+  from alert_gps_private.alert_incidents i
   where i.issuer_community_id=p_issuer_community_id and i.incident_id=p_incident_id
     and i.status in ('assigned','reassigned')
-  returning i.status into v_previous_status;
+  for update;
 
   if not found then
     raise exception using errcode='P0001', message='incident_not_awaiting_community_receipt';
   end if;
+
+  update alert_gps_private.alert_incidents i
+  set status='community_received', updated_at=pg_catalog.clock_timestamp()
+  where i.issuer_community_id=p_issuer_community_id and i.incident_id=p_incident_id;
 
   insert into alert_gps_private.alert_incident_events
     (issuer_community_id,incident_id,event_type,from_status,to_status,actor_type,reason_code)
