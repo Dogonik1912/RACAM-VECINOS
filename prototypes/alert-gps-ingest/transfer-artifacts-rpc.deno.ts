@@ -28,7 +28,7 @@ export type TransferArtifactsRpcClient = Readonly<{
 
 function hexBytea(value: string): string {
   if (!/^[a-f0-9]{64}$/.test(value)) throw new Error("invalid_artifact_hash");
-  return "\\\\x" + value;
+  return "\\x" + value;
 }
 
 /** Fail-closed PostgREST adapters. Never log RPC arguments or signed tokens. */
