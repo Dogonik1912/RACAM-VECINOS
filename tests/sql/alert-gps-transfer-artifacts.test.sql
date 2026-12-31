@@ -52,7 +52,7 @@ begin
     rejected := true;
   end;
   if not rejected then raise exception 'attachment ticket replay was accepted'; end if;
-  select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims
+  select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims g
   where g.grant_id=v_grant_id;
   if n <> 2 then raise exception 'replayed ticket left a partial request claim'; end if;
 
