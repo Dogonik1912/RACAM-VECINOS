@@ -51,7 +51,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run community attachment ticket and receipt ES256 tests
-        run: deno test --no-check prototypes/alert-gps-ingest/community-transfer-tokens.deno.test.ts
+        run: deno test --no-check prototypes/alert-gps-ingest/community-transfer-tokens.deno.test.ts prototypes/alert-gps-ingest/transfer-artifacts-rpc.deno.test.ts
+      - name: Verify transfer artifact RPC adapter types
+        run: deno check prototypes/alert-gps-ingest/transfer-artifacts-rpc.deno.ts
       - name: Run isolated SQL smoke tests
         env:
           PGHOST: localhost
