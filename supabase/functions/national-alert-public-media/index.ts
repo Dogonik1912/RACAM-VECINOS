@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const photos = await db().begin(async (tx) => {
       await tx.unsafe("set local role service_role");
       const rows = await tx.unsafe(
-        "select i.attachment_paths from racam_alert_bridge.incidents i " +
+        "select to_json(i.attachment_paths) as attachment_paths from racam_alert_bridge.incidents i " +
         "join racam_alert_bridge.communities c on c.id=i.community_id " +
         "where i.created_at=$1::timestamptz and i.category_code=$2 " +
         "and c.community_slug='tafi-del-valle' and c.status='active' limit 2",
