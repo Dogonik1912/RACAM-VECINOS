@@ -196,8 +196,15 @@ export async function verifyAlertRequest({ authorization, rawBody, keyRecord, no
 }
 
 export async function importReceiptSigningKey(privateJwk, cryptoImpl = globalThis.crypto) {
-  if (!exactKeys(privateJwk, ["kty", "crv", "x", "y", "d"]) ||
+  const allowed = ["kty", "crv", "x", "y", "d", "key_ops", "ext", "alg"];
+  if (!privateJwk || typeof privateJwk !== "object" || Array.isArray(privateJwk) ||
+      Object.keys(privateJwk).some((key) => !allowed.includes(key)) ||
+      !["kty", "crv", "x", "y", "d"].every((key) => key in privateJwk) ||
       privateJwk.kty !== "EC" || privateJwk.crv !== "P-256" ||
+      (privateJwk.key_ops !== undefined &&
+        (!Array.isArray(privateJwk.key_ops) || privateJwk.key_ops.length !== 1 || privateJwk.key_ops[0] !== "sign")) ||
+      (privateJwk.ext !== undefined && privateJwk.ext !== true) ||
+      (privateJwk.alg !== undefined && privateJwk.alg !== "ES256") ||
       decodeBase64url(privateJwk.x).length !== 32 ||
       decodeBase64url(privateJwk.y).length !== 32 ||
       decodeBase64url(privateJwk.d).length !== 32) fail("receipt_signing_not_configured");
