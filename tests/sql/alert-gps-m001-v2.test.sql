@@ -365,6 +365,22 @@ begin
   end if;
 end $acl$;
 
+-- Exercise the actual restricted principal under forced RLS.
+set role alert_gps_ingest;
+select count(*) from alert_gps_private.alert_community_registry;
+select count(*) from alert_gps_private.alert_community_keys;
+do $ingest_read$
+begin
+  begin
+    perform 1 from alert_gps_private.alert_incidents limit 1;
+    raise exception 'ingest role unexpectedly read operational incidents';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$ingest_read$;
+reset role;
+
 -- Exact receipt-to-claim composite binding: a deliberately mismatched receipt
 -- must fail even when issuer/JTI exist. Expected FK violation is tested by
 -- asserting that the constraint is present and validated.
