@@ -69,8 +69,10 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 <label style="display:block;margin:10px 0;color:#eaf6ff">Descripción de la incidencia
 <textarea id="gpsDescription" required minlength="5" maxlength="2000" rows="4" placeholder="Contá qué ocurrió y dónde…" style="display:block;width:100%;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #3b6082;background:#071a30;color:white;font:inherit"></textarea></label>
 <div style="margin:10px 0;color:#eaf6ff"><strong>Ubicación GPS</strong><div id="gpsLocationStatus" style="font-size:13px;color:#c6deed;margin:5px 0">Todavía no se obtuvo la ubicación.</div><button type="button" id="gpsGetLocation" class="primary">Obtener mi ubicación</button></div>
-<label style="display:block;margin:12px 0;color:#eaf6ff">Fotografías (hasta 3, máximo 2 MB cada una)
-<input id="gpsPhotos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple style="display:block;width:100%;margin-top:6px;color:white"></label>
+<label style="display:block;margin:12px 0;color:#eaf6ff">Sacar foto con la cámara del teléfono
+<input id="gpsCamera" type="file" accept="image/*" capture="environment" style="display:block;width:100%;margin-top:6px;color:white"></label>
+<label style="display:block;margin:12px 0;color:#eaf6ff">O elegir fotografías de la galería (hasta 3 en total, máximo 2 MB cada una)
+<input id="gpsPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:block;width:100%;margin-top:6px;color:white"></label>
 <p style="font-size:12px;color:#c6deed">Al enviar, se creará un reporte real en el sistema nacional y podrá ser revisado por administración. No incluyas información sensible de terceros.</p>
 <button type="button" id="gpsSubmit" class="primary" style="width:100%">Enviar reporte GPS</button>
 <button type="button" id="gpsClose" style="width:100%;margin-top:8px;background:#183b59;color:white;border:1px solid #4e7896;border-radius:9px;padding:11px">Cerrar</button>
@@ -88,7 +90,7 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 <section class="panel" id="existingRegistrationPanel" hidden><h2>Tu solicitud ya está registrada</h2><p class="hint" id="existingRegistrationMessage" role="status" aria-live="polite"></p><div class="actions"><button class="primary" id="existingRegistrationRetry" type="button" hidden>Reintentar verificación</button><button class="primary" id="existingRegistrationLogout" type="button">Volver al inicio</button></div></section>
 <section class="panel" id="adminArea" hidden><h2>Administración RACAM · Tafí del Valle</h2><p class="hint" id="adminWelcome">Tu cuenta tiene permisos administrativos activos en esta comunidad.</p><div class="actions"><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Abrir panel de administración</a><a class="primary" href="/?vista=publica" style="display:inline-block;text-decoration:none">👁️ Ver aplicación como vecino</a><button class="primary" id="adminLogout" type="button">Cerrar sesión</button></div><div class="status" id="adminCheckStatus" role="status" aria-live="polite"></div><div class="actions"><button class="primary" id="adminRetry" type="button">Volver a comprobar permisos</button></div></section>
 <section class="panel" id="memberArea" hidden>
-<h2>Mi espacio RACAM</h2><p class="hint" id="memberWelcome"></p><div class="actions" id="adminAccess" hidden><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Volver al panel de administración</a></div>
+<h2>Mi espacio RACAM</h2><button class="primary" type="button" id="memberGpsOpen">📍 ALERTA GPS · Reportar incidencia</button><p class="hint" id="memberWelcome"></p><div class="actions" id="adminAccess" hidden><a class="primary" href="/admin.html" style="display:inline-block;text-decoration:none">🛡️ Volver al panel de administración</a></div>
 <div class="actions"><button class="primary" id="memberShare" type="button">↗ Compartir RACAM</button><span class="notice">Compartí el acceso a RACAM VECINOS con tus contactos.</span></div>
 <div class="grid" style="margin-top:20px">
  <div class="panel" style="margin:0"><h3>Mi perfil</h3><p id="memberProfile" class="hint"></p></div>
@@ -389,6 +391,7 @@ $gps("landingGpsOpen").addEventListener("click",async()=>{
  }catch(e){gpsPanel.hidden=false;gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}
 });
 $gps("gpsClose").addEventListener("click",()=>{gpsPanel.hidden=true;});
+$gps("memberGpsOpen")?.addEventListener("click",()=>{document.body.classList.remove("app-open");gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});});
 $gps("gpsCategorySearch").addEventListener("input",e=>{
  const q=e.target.value.toLocaleLowerCase("es");
  for(const o of $gps("gpsCategory").options)o.hidden=!!q&&!o.textContent.toLocaleLowerCase("es").includes(q);
@@ -403,7 +406,7 @@ $gps("gpsSubmit").addEventListener("click",async()=>{
  try{
   if(!gpsCoords)throw new Error("Primero obtené tu ubicación GPS.");
   const description=$gps("gpsDescription").value.trim();if(description.length<5)throw new Error("Describí la incidencia (mínimo 5 caracteres).");
-  const files=[...($gps("gpsPhotos").files||[])];if(files.length>3)throw new Error("Podés adjuntar hasta 3 fotografías.");
+  const files=[...($gps("gpsCamera").files||[]),...($gps("gpsPhotos").files||[])];if(files.length>3)throw new Error("Podés adjuntar hasta 3 fotografías.");
   for(const f of files)if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>2*1024*1024)throw new Error("Cada foto debe ser JPEG, PNG o WebP y no superar 2 MB.");
   const {data,error}=await authClient.auth.getSession();if(error||!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");
   const form=new FormData();form.append("category_code",$gps("gpsCategory").value);form.append("description",description);form.append("latitude",String(gpsCoords.latitude));form.append("longitude",String(gpsCoords.longitude));
@@ -413,7 +416,7 @@ $gps("gpsSubmit").addEventListener("click",async()=>{
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.code==="approved_neighbor_required"?"Tu cuenta todavía no figura como vecino aprobado o administrador.":d.code==="temporary_failure"?"El receptor no pudo completar la recepción. No se confirmó el reporte; reintentá más tarde.":d.code||"No se pudo enviar el reporte.");
   gpsMessage("Reporte recibido correctamente. Identificador: "+d.incident_id+". Administración nacional podrá revisarlo.");
-  $gps("gpsDescription").value="";$gps("gpsPhotos").value="";gpsCoords=null;$gps("gpsLocationStatus").textContent="Ubicación utilizada en el reporte enviado.";
+  $gps("gpsDescription").value="";$gps("gpsPhotos").value="";$gps("gpsCamera").value="";gpsCoords=null;$gps("gpsLocationStatus").textContent="Ubicación utilizada en el reporte enviado.";
  }catch(e){gpsMessage(e.message||"No se pudo enviar el reporte.",true);}
  finally{b.disabled=false;}
 });
