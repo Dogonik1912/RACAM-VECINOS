@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     const actor = await admin(req);
     if (req.method === "GET") {
       const rows = await withAdminDb((tx) => tx.unsafe(
-        "select i.incident_id,i.created_at,i.description,i.reporter_id,i.attachment_paths," +
+        "select i.incident_id,i.created_at,i.description,i.category_code,i.reporter_id,i.attachment_paths," +
           "i.reviewed_at,i.reviewed_by,c.display_name,c.community_slug " +
           "from racam_alert_bridge.incidents i " +
           "join racam_alert_bridge.communities c on c.id=i.community_id " +
@@ -88,23 +88,11 @@ Deno.serve(async (req: Request) => {
       for (const row of rows) {
         const photos = [];
         for (const path of (row.attachment_paths || [])) photos.push(await signed(path));
-        let reporterEmail = "Cuenta registrada";
-        if (row.reporter_id) {
-          const userResponse = await fetch(URL + "/auth/v1/admin/users/" + encodeURIComponent(row.reporter_id), {
-            headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE },
-          });
-          if (userResponse.ok) {
-            const userData = await userResponse.json();
-            reporterEmail = userData.user?.email || reporterEmail;
-          }
-        }
         reports.push({
           id: row.incident_id,
           created_at: row.created_at,
-          category_code: "Reporte GPS",
+          category_code: row.category_code || "Sin categoría",
           description: row.description,
-          reporter_id: row.reporter_id,
-          reporter_email: reporterEmail,
           community: row.display_name,
           community_slug: row.community_slug,
           reviewed_at: row.reviewed_at,
