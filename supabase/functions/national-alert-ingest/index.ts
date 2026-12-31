@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.5";
 import {
   importReceiptSigningKey,
+  readAssertionKeyReference,
   signReceipt,
   validateReceiptSigningConfig,
   verifyAlertRequest,
@@ -117,18 +118,14 @@ Deno.serve(async (request: Request) => {
     const signer = await getReceiptSigner();
     const db = getDatabase();
 
-    const compact = authorization.slice(7);
-    const firstSegment = compact.split(".")[0];
-    let header: { kid?: string };
+    let keyReference: { issuer: string; keyId: string };
     try {
-      const encoded = firstSegment.replace(/-/g, "+").replace(/_/g, "/");
-      const bytes = Uint8Array.from(atob(encoded + "=".repeat((4 - encoded.length % 4) % 4)),
-        (char) => char.charCodeAt(0));
-      header = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      // Parse only the untrusted lookup fields before DB access. The signature
+      // and every claim are still verified below before the RPC can run.
+      keyReference = readAssertionKeyReference(authorization);
     } catch {
       return jsonReply(401, { code: "invalid_assertion" });
     }
-    if (typeof header.kid !== "string") return jsonReply(401, { code: "invalid_assertion" });
 
     // Issuer and key are resolved only from the private national registry.
     const keyRows = await db.unsafe(
@@ -136,15 +133,7 @@ Deno.serve(async (request: Request) => {
       "from alert_gps_private.alert_community_registry c " +
       "join alert_gps_private.alert_community_keys k on k.community_id = c.id " +
       "where c.community_slug = $1 and k.key_id = $2 limit 1",
-      [(() => {
-        try {
-          const encoded = compact.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-          const bytes = Uint8Array.from(atob(encoded + "=".repeat((4 - encoded.length % 4) % 4)),
-            (char) => char.charCodeAt(0));
-          const claims = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-          return typeof claims.iss === "string" ? claims.iss : "";
-        } catch { return ""; }
-      })(), header.kid],
+      [keyReference.issuer, keyReference.keyId],
     );
     const keyRow = keyRows[0];
     if (!keyRow || keyRow.status !== "active") return jsonReply(403, { code: "issuer_not_allowed" });
