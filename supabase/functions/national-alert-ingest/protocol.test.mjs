@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto, randomUUID } from "node:crypto";
 import {
   importReceiptSigningKey,
+  readAssertionKeyReference,
   signReceipt,
   verifyAlertRequest,
 } from "./protocol.mjs";
@@ -65,6 +66,26 @@ async function makeRequest(overrides = {}) {
     { name: "ECDSA", hash: "SHA-256" }, privateKey, input));
   return { authorization: "Bearer " + h + "." + p + "." + b64(signature), rawBody };
 }
+
+
+test("extracts only a canonical issuer and key reference before registry lookup", async () => {
+  const request = await makeRequest();
+  assert.deepEqual(readAssertionKeyReference(request.authorization), {
+    issuer: "fixture-community",
+    keyId: "fixture-key-1",
+  });
+  for (const malformed of [
+    request.authorization.replace("Bearer ", "Basic "),
+    "Bearer " + request.authorization.slice(7).split(".")[0] + ".!.signature",
+    "Bearer " + b64(encoder.encode(JSON.stringify({ alg: "none", kid: "fixture-key-1", typ: "JWT" }))) + ".e30.signature",
+    "Bearer " + b64(encoder.encode(JSON.stringify({ alg: "ES256", kid: "bad key", typ: "JWT" }))) + ".e30.signature",
+    "Bearer " + b64(encoder.encode(JSON.stringify({ alg: "ES256", kid: "fixture-key-1", typ: "JWT", jku: "https://attacker.invalid/key" }))) + ".e30.signature",
+  ]) {
+    assert.throws(() => readAssertionKeyReference(malformed), { code: "invalid_assertion" });
+  }
+  const whitespaceIssuer = await makeRequest({ claims: { iss: "fixture community" } });
+  assert.throws(() => readAssertionKeyReference(whitespaceIssuer.authorization), { code: "invalid_assertion" });
+});
 
 test("verifies ES256, issuer key window, and exact raw-body hash", async () => {
   const request = await makeRequest();
