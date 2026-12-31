@@ -149,7 +149,7 @@ jobs:
             grep -Ei 'error|failed|module|exception|deno' /tmp/racam-alert-gps-edge-smoke/edge-runtime.log | tail -n 25 || true
             exit 1
           fi
-          COUNTS="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 <<'SQL'
+          COUNTS="$(psql "$DB_URL" -qAt -v ON_ERROR_STOP=1 <<'SQL'
           grant alert_gps_rpc_owner to postgres with inherit false, set true;
           set role alert_gps_rpc_owner;
           select
@@ -166,6 +166,7 @@ jobs:
           SQL
           )"
           IFS='|' read -r COUNT CLAIMS <<< "$COUNTS"
+          echo "Synthetic durable verification: incident_rows=${COUNT:-empty}, jti_claim_rows=${CLAIMS:-empty}"
           test "$COUNT" = "1"
           test "$CLAIMS" = "1"
           REPLAY_STATUS="$(curl --silent --show-error --output /tmp/alert-gps-replay-response.json --write-out '%{http_code}' \
