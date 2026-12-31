@@ -290,7 +290,7 @@ begin
   end if;
 end $block$;
 -- Least-privilege assertions for every M001 table and the receive RPC.
-do $
+do $acl$
 declare
   t text;
 begin
