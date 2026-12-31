@@ -53,6 +53,10 @@ jobs:
         run: deno test prototypes/alert-gps-ingest/community-transfer-tokens.deno.test.ts
       - name: Verificar tipos de los validadores de transferencia
         run: deno check prototypes/alert-gps-ingest/community-jws.deno.ts prototypes/alert-gps-ingest/attachment-ticket.deno.ts prototypes/alert-gps-ingest/transfer-receipt.deno.ts
+      - name: Probar adaptadores RPC de tickets y recibos
+        run: deno test prototypes/alert-gps-ingest/transfer-artifacts-rpc.deno.test.ts
+      - name: Verificar tipos de adaptadores RPC de transferencia
+        run: deno check prototypes/alert-gps-ingest/transfer-artifacts-rpc.deno.ts
       - name: Generar vector firmado por Deno Web Crypto
         run: deno run --allow-write=/tmp/alert-gps-deno-fixture.json prototypes/alert-gps-ingest/interop-deno-fixture.ts
       - name: Verificar firma Deno con receptor Node.js
