@@ -40,7 +40,7 @@ El endpoint responde 503 si no puede consultar las claves o confirmar la transac
 
 La solicitud original llega al verificador con descripción, ubicación y referencias privadas de adjuntos para poder validar su estructura y hash. El prototipo nacional solo pasa a persistencia el identificador del incidente, emisor, JTI, categoría y hash. No persiste descripción, coordenadas exactas, datos del denunciante ni binarios/fotografías. No se escriben esos datos en logs.
 
-El esquema actual no implementa todavía almacenamiento ni transferencia de fotografías. El límite de dos adjuntos se valida, pero no se descargan ni se inspeccionan binarios. Tampoco está implementado el mapa público de incidencias, la proyección territorial, el despacho de servicios de emergencia ni un outbox de notificaciones.
+El esquema actual no implementa todavía almacenamiento ni transferencia efectiva de fotografías. Se validan tickets y se registra su consumo único, pero aún no se descargan ni inspeccionan binarios ni se verifican MIME real, dimensiones, EXIF o escaneo. Tampoco está implementado el mapa público de incidencias, la proyección territorial, el despacho de servicios de emergencia ni un outbox de notificaciones.
 
 ## Bloqueos antes de producción
 
