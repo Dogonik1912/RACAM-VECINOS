@@ -4,7 +4,18 @@
 </style></head><body><main>
 <header><img src="/assets/racam-logo.jpg" alt="Logotipo RACAM"><div><h1>Administración Nacional</h1><div class="muted">RACAM Argentina · Gestión de contenidos institucionales</div></div></header>
 <section class="panel" id="sessionLoading"><h2>Restaurando sesión</h2><p class="muted">Comprobando tu acceso administrativo. Si tu sesión sigue activa, vas a entrar sin volver a identificarte.</p></section><section class="panel hidden" id="sessionCheck"><h2>No pudimos verificar el acceso</h2><p class="muted" id="sessionCheckMessage">La sesión se conserva. Reintentá la comprobación sin crear otra cuenta ni volver a registrarte.</p><button id="retrySession" type="button">Reintentar verificación</button></section><section class="panel hidden" id="authPanel"><h2>Acceso de administración</h2><p class="muted">Ingresá el correo de una cuenta administradora ya designada. Recibirás un enlace seguro; no necesitás crear una cuenta ni recordar una contraseña.</p><form id="loginForm"><div><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" required></div><button id="login" type="submit">Enviar enlace seguro</button></form><div id="authMessage" class="notice hidden" role="status"></div></section>
-<section class="panel hidden" id="workspace"><div class="grid"><div><h2>Panel de contenidos</h2><div class="muted" id="identity"></div></div><div><button class="secondary" id="refresh">Actualizar</button><button class="secondary" id="logout">Cerrar sesión</button></div></div><div id="message" class="notice hidden" role="status"></div>
+<section class="panel hidden" id="workspace"><section class="panel" id="gpsReportsPanel"><style>
+#gpsReportsPanel{border:2px solid #b52b35;background:#fff8f8}
+#gpsReportsPanel.has-unread{animation:gpsPulse 1s infinite}
+@keyframes gpsPulse{0%,100%{box-shadow:0 0 0 0 #d7192080;border-color:#b51f2b}50%{box-shadow:0 0 0 9px #d719201f;border-color:#f00018}}
+.gps-report{border:1px solid #e0b6b9;border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.gps-report.unread{border-left:6px solid #c51e2c}
+.gps-report img{width:min(100%,320px);max-height:280px;object-fit:contain;border-radius:8px;margin:8px 8px 0 0}
+.gps-report summary{cursor:pointer;font-weight:850;color:#8e1721}
+</style>
+<div class="grid"><div><h2 style="color:#a51f2a;margin:0">🚨 REPORTES GPS</h2><div class="muted" id="gpsUnread">Comprobando reportes recibidos…</div></div><div><button class="secondary" id="gpsRefresh" type="button">Actualizar reportes</button></div></div>
+<div id="gpsReports" aria-live="polite"><p class="muted">Cargando…</p></div></section>
+<div class="grid"><div><h2>Panel de contenidos</h2><div class="muted" id="identity"></div></div><div><button class="secondary" id="refresh">Actualizar</button><button class="secondary" id="logout">Cerrar sesión</button></div></div><div id="message" class="notice hidden" role="status"></div>
 <section class="panel" id="nationalAdmins"><h2>Administradores y subadministradores</h2><p class="muted">Designá subadministradores nacionales por correo electrónico. Si todavía no tienen cuenta, recibirán una invitación.</p><div class="grid"><div><label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" placeholder="correo@ejemplo.com"></div><div><label for="adminRole">Permiso</label><select id="adminRole"><option value="national_supervisor">Subadministrador nacional</option></select></div></div><button id="addAdmin">Designar subadministrador</button><div id="adminsList"></div></section>
 <div class="notice">La identidad institucional está protegida: este panel no permite modificar el nombre RACAM, el logotipo ni la bandera institucional.</div>
 <div class="grid">
@@ -26,6 +37,24 @@ function message(id,text,error=false){$(id).textContent=text;$(id).classList.rem
 function clearMessage(id){$(id).classList.add("hidden");}
 async function api(method="GET",body=null){const {data,error}=await authClient.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("La sesión no está activa. Iniciá sesión para continuar.");const r=await fetch(API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,...(body instanceof FormData?{}:{"Content-Type":"application/json"})},body:body?(body instanceof FormData?body:JSON.stringify(body)):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo completar la operación.");return d;}
 function safe(value){return String(value??"");}
+const GPS_ADMIN_API=SUPABASE_URL+"/functions/v1/national-alert-admin";
+let gpsReports=[];
+async function gpsRequest(method="GET",body=null){
+ const {data}=await authClient.auth.getSession();if(!data.session)throw new Error("La sesión expiró.");
+ const r=await fetch(GPS_ADMIN_API,{method,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudieron cargar los reportes GPS.");return d;
+}
+function escGps(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderGpsReports(){
+ const host=$("gpsReports"),unread=gpsReports.filter(x=>!x.reviewed_at).length;
+ $("gpsUnread").textContent=unread?unread+" reporte(s) nuevo(s) sin revisar":"Sin reportes nuevos pendientes de revisión.";
+ $("gpsReportsPanel").classList.toggle("has-unread",unread>0);
+ host.innerHTML=gpsReports.length?gpsReports.map(r=>'<article class="gps-report '+(!r.reviewed_at?'unread':'')+'"><details data-gps-detail="'+escGps(r.id)+'"><summary>'+(!r.reviewed_at?'🔴 NUEVO · ':'')+escGps(r.community)+' · '+escGps(r.category_code)+' · '+escGps(new Date(r.created_at).toLocaleString("es-AR"))+'</summary><p style="white-space:pre-wrap">'+escGps(r.description)+'</p><div class="muted">ID: '+escGps(r.id)+' · Cuenta reportante: '+escGps(r.reporter_id)+'</div><div>'+((r.photos||[]).map(u=>'<a href="'+escGps(u)+'" target="_blank" rel="noopener"><img src="'+escGps(u)+'" alt="Fotografía adjunta al reporte"></a>').join(''))||'<span class="muted">Sin fotografías adjuntas.</span>')+'</div>'+(!r.reviewed_at?'<button type="button" class="danger" data-gps-review="'+escGps(r.id)+'">Marcar como revisado</button>':'<span class="muted">Revisado</span>')+'</details></article>').join(""):'<p class="muted">Todavía no se recibieron reportes GPS.</p>';
+}
+async function loadGpsReports(){try{const d=await gpsRequest();gpsReports=d.reports||[];renderGpsReports();}catch(e){$("gpsUnread").textContent=e.message;$("gpsReports").innerHTML='<p class="notice error">'+escGps(e.message)+'</p>';}}
+$("gpsRefresh").addEventListener("click",loadGpsReports);
+$("gpsReports").addEventListener("click",async e=>{const b=e.target.closest("[data-gps-review]");if(!b)return;b.disabled=true;try{await gpsRequest("POST",{action:"review",id:b.dataset.gpsReview});await loadGpsReports();}catch(err){alert(err.message)}finally{b.disabled=false;}});
+
 function renderAdmins(admins){$("adminsList").innerHTML=admins.length?admins.map(a=>'<div class="entry"><strong>'+safe(a.email)+'</strong><span class="muted small">'+(a.role==="national_admin"?"Administrador nacional":"Subadministrador nacional")+'</span>'+(a.role==="national_supervisor"?'<button class="danger" data-revoke-admin="'+safe(a.id)+'">Revocar acceso</button>':"")+'</div>').join(""):'<p class="muted">Todavía no hay subadministradores designados.</p>';}
 $("addAdmin").onclick=async()=>{const email=$("adminEmail").value.trim().toLowerCase();if(!email){message("message","Ingresá un correo válido.",true);return}const b=$("addAdmin");b.disabled=true;try{await api("POST",{action:"admin.assign",email});$("adminEmail").value="";await load();message("message","Subadministrador nacional designado. Si era una cuenta nueva, se envió una invitación.");}catch(e){message("message",e.message,true)}finally{b.disabled=false}};
 $("adminsList").addEventListener("click",async e=>{const b=e.target.closest("[data-revoke-admin]");if(!b)return;if(!confirm("¿Revocar el acceso de este subadministrador?"))return;b.disabled=true;try{await api("POST",{action:"admin.revoke",id:b.dataset.revokeAdmin});await load();message("message","Acceso revocado.");}catch(err){message("message",err.message,true)}finally{b.disabled=false}});
@@ -39,7 +68,7 @@ function render(){
  $("fields").replaceChildren();state.fields.forEach(f=>{const el=document.createElement("div");el.className="entry";el.textContent=f.label+" ("+f.field_key+")";const b=document.createElement("button");b.className="danger";b.textContent="Eliminar";b.onclick=()=>run(async()=>{await api("POST",{action:"field.delete",id:f.id});await load();});el.append(b);$("fields").append(el);});
  $("media").replaceChildren();state.media.forEach(m=>{const el=document.createElement("div");el.className="entry";const label=document.createElement("span");label.textContent=m.alt_text||m.storage_path;el.append(label);if(m.is_cover){const cover=document.createElement("strong");cover.textContent=" · PORTADA";el.append(cover);}else{const b=document.createElement("button");b.textContent="Usar como portada";b.onclick=()=>run(async()=>{await api("POST",{action:"media.set_cover",id:m.id});await load();});el.append(b);}$("media").append(el);});
 }
-async function load(){const d=await api();state=d;$("authPanel").classList.add("hidden");$("workspace").classList.remove("hidden");render();renderAdmins(d.admins||[]);}
+async function load(){const d=await api();state=d;$("authPanel").classList.add("hidden");$("workspace").classList.remove("hidden");render();renderAdmins(d.admins||[]);await loadGpsReports();}
 async function run(fn){try{clearMessage("message");await fn();message("message","Cambios guardados.");}catch(e){message("message",e.message,true);}}
 let restoredToken="",restorePromise=null;
 async function restoreSession(session){
@@ -84,5 +113,6 @@ $("saveCard").onclick=()=>run(async()=>{await api("POST",{action:"card.save",tit
 $("saveField").onclick=()=>run(async()=>{const parent=$("fieldParent").value.split(":");if(parent.length!==2)throw new Error("Elegí una publicación o tarjeta.");await api("POST",{action:"field.save",content_item_id:parent[0]==="item"?parent[1]:null,content_card_id:parent[0]==="card"?parent[1]:null,field_key:$("fieldKey").value,label:$("fieldLabel").value,field_type:$("fieldType").value,value:$("fieldValue").value});$("fieldKey").value=$("fieldLabel").value=$("fieldValue").value="";await load();});
 $("uploadImage").onclick=()=>run(async()=>{const file=$("imageFile").files[0];if(!file)throw new Error("Seleccioná una imagen.");const form=new FormData();form.append("action","media.upload");form.append("file",file);form.append("alt_text",$("imageAlt").value);await api("POST",form);$("imageFile").value=$("imageAlt").value="";await load();});
 authClient.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>restoreSession(session));});
+setInterval(()=>{if(!$("workspace").classList.contains("hidden"))loadGpsReports();},20000);
 authClient.auth.getSession().then(({data,error})=>{if(error)throw error;return restoreSession(data.session);}).catch(error=>{ $("sessionLoading").classList.add("hidden");$("authPanel").classList.remove("hidden");message("authMessage",error.message||"No se pudo recuperar la sesión.",true);});
 </script></body></html>
