@@ -75,6 +75,7 @@ Deno.serve(async (req: Request) => {
         "and c.community_slug='tafi-del-valle' and c.status='active' limit 2",
         [publicIncident.received_at, publicIncident.category_code],
       );
+      console.info("public-media attachment lookup", { row_count: rows.length, first_value_type: rows.length ? typeof rows[0].attachment_path : "none" });
       if (rows.length === 0) return [];
       const signedPhotos = [];
       for (const row of rows.slice(0, 5)) {
@@ -83,6 +84,7 @@ Deno.serve(async (req: Request) => {
           signedPhotos.push(await signPhoto(path));
         }
       }
+      console.info("public-media signing result", { candidate_count: rows.length, signed_count: signedPhotos.length });
       return signedPhotos;
     });
     return reply(200, { photos }, origin);
