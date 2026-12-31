@@ -15,6 +15,12 @@
 <section class="panel">
 <div class="topline"><h2 style="margin:0">Incidencias en el territorio nacional</h2><span class="status">MODO DEMOSTRACIÓN</span></div>
 <p class="notice"><strong>Importante:</strong> este mapa es una vista de demostración. Los puntos son ficticios, aproximados y no representan emergencias reales. La recepción y publicación de reportes reales todavía no está conectada al backend nacional.</p>
+<section class="panel" aria-labelledby="gpsTestTitle">
+<h2 id="gpsTestTitle">Prueba de ubicación del dispositivo</h2>
+<p class="muted">Comprobá que el GPS de tu teléfono funcione y que el navegador pueda obtener tu ubicación. Esta prueba es privada: no envía ni guarda un reporte.</p>
+<button type="button" id="gpsTestButton">📍 Probar GPS</button>
+<p id="gpsTestStatus" class="notice" role="status" aria-live="polite" hidden></p>
+</section>
 <div class="filters" aria-label="Filtros del mapa">
 <button type="button" data-filter="all" aria-pressed="true">Todas</button>
 <button type="button" data-filter="medical" aria-pressed="false">Asistencia</button>
@@ -43,4 +49,32 @@ const layer=L.layerGroup().addTo(map);let selected="all";
 function render(){layer.clearLayers();const province=document.getElementById("province").value;const rows=incidents.filter(x=>(selected==="all"||x.type===selected)&&(!province||x.province===province));rows.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:9,color:"#fff",weight:2,fillColor:colors[x.type],fillOpacity:.9}).bindPopup('<strong>'+x.label+'</strong><br>'+x.city+' · '+x.province+'<br><small>'+x.id+' · DATO FICTICIO</small>').addTo(layer));document.getElementById("count").textContent=rows.length+" incidencias ficticias visibles · "+incidents.length+" en la demostración."}
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
 document.getElementById("province").addEventListener("change",render);render();
+const gpsTestButton=document.getElementById("gpsTestButton");
+const gpsTestStatus=document.getElementById("gpsTestStatus");
+gpsTestButton.addEventListener("click",()=>{
+ gpsTestStatus.hidden=false;
+ gpsTestStatus.textContent="Solicitando permiso de ubicación al dispositivo…";
+ gpsTestButton.disabled=true;
+ if(!("geolocation" in navigator)){
+  gpsTestStatus.textContent="Este navegador no ofrece geolocalización. Abrí la app desde un navegador compatible y con conexión segura (HTTPS).";
+  gpsTestButton.disabled=false;
+  return;
+ }
+ navigator.geolocation.getCurrentPosition(position=>{
+  const latitude=position.coords.latitude;
+  const longitude=position.coords.longitude;
+  const accuracy=Math.round(position.coords.accuracy);
+  const capturedAt=new Date(position.timestamp).toLocaleString("es-AR");
+  gpsTestStatus.textContent="GPS funcionando. Precisión aproximada: "+accuracy+" metros. Ubicación obtenida: "+latitude.toFixed(5)+", "+longitude.toFixed(5)+". Capturada: "+capturedAt+". Estos datos quedan solo en esta pantalla; no se enviaron al servidor.";
+  gpsTestButton.disabled=false;
+ },error=>{
+  const messages={
+   1:"Permiso de ubicación denegado. Habilitá la ubicación para este sitio desde los ajustes del navegador.",
+   2:"El dispositivo no pudo determinar la ubicación. Comprobá que el GPS esté activado y volvé a intentar.",
+   3:"La solicitud de ubicación tardó demasiado. Probá nuevamente en un lugar con mejor señal GPS."
+  };
+  gpsTestStatus.textContent=messages[error.code]||"No se pudo obtener la ubicación. Revisá los permisos del dispositivo y volvé a intentar.";
+  gpsTestButton.disabled=false;
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
 </script></body></html>
