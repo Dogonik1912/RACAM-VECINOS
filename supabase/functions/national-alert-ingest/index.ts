@@ -192,9 +192,10 @@ Deno.serve(async (request: Request) => {
       keyId: signer.keyId,
       signingKey: signer.key,
     });
-    return jsonReply(result.code === "accepted" ? 202 : 200, {
-      receipt,
-      assertion: receiptJws,
+    // The JWS is returned in a response header so its payload hash binds
+    // the exact JSON response body bytes, without a circular self-reference.
+    return jsonReply(result.code === "accepted" ? 202 : 200, receipt, {
+      "x-racam-receipt-jws": receiptJws,
     });
   } catch (error) {
     const mapped = mapProtocolError(error);
