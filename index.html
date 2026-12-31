@@ -390,7 +390,7 @@ $gps("landingGpsOpen").addEventListener("click",async()=>{
  }catch(e){gpsPanel.hidden=false;gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}
 });
 $gps("gpsClose").addEventListener("click",()=>{gpsPanel.hidden=true;});
-$gps("memberGpsOpen")?.addEventListener("click",()=>{document.body.classList.remove("app-open");gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});});
+$gps("memberGpsOpen")?.addEventListener("click",async()=>{try{const {data,error}=await authClient.auth.getSession();if(error||!data.session){gpsMessage("Tu sesión no está activa. Volvé a ingresar para reportar.",true);document.getElementById("landingEnter").click();return;}$gps("gpsReporter").value=data.session.user.email||"Cuenta registrada";document.body.classList.remove("app-open");gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}});
 $gps("gpsCategorySearch").addEventListener("input",e=>{
  const q=e.target.value.toLocaleLowerCase("es");
  for(const o of $gps("gpsCategory").options)o.hidden=!!q&&!o.textContent.toLocaleLowerCase("es").includes(q);
