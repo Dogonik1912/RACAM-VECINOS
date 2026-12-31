@@ -68,6 +68,31 @@ begin
   end;
   if not rejected then raise exception 'attachment outside grant allowlist was accepted'; end if;
 
+  rejected := false;
+  begin
+    perform alert_gps_private.accept_transfer_receipt_v1(
+      '60000000-0000-4000-8000-000000000005',v_grant_id,origin_id,dest_id,incident,2,
+      'ARTIFACTRECEIPTJTI001',decode(repeat('ee',32),'hex'),now(),'[]'::jsonb
+    );
+  exception when others then
+    if sqlerrm <> 'transfer_receipt_replay' then raise; end if;
+    rejected := true;
+  end;
+  if not rejected then raise exception 'receipt JTI replay was accepted'; end if;
+
+  rejected := false;
+  begin
+    perform alert_gps_private.accept_transfer_receipt_v1(
+      '60000000-0000-4000-8000-000000000006',v_grant_id,origin_id,dest_id,incident,2,
+      'ARTIFACTRECEIPTJTI002',decode(repeat('ee',32),'hex'),now(),
+      jsonb_build_array(jsonb_build_object('attachment_id','60000000-0000-4000-8000-000000000099','sha256',repeat('a',64)))
+    );
+  exception when others then
+    if sqlerrm <> 'receipt_attachment_not_authorized' then raise; end if;
+    rejected := true;
+  end;
+  if not rejected then raise exception 'receipt accepted an attachment outside grant allowlist'; end if;
+
   if not alert_gps_private.accept_transfer_receipt_v1(
     v_receipt_id,v_grant_id,origin_id,dest_id,incident,2,'ARTIFACTRECEIPTJTI001',
     decode(repeat('ee',32),'hex'),now(),
@@ -87,30 +112,6 @@ begin
   where ra.receipt_id=v_receipt_id;
   if n <> 1 then raise exception 'receipt attachment hash was not persisted'; end if;
 
-  rejected := false;
-  begin
-    perform alert_gps_private.accept_transfer_receipt_v1(
-      '60000000-0000-4000-8000-000000000005',v_grant_id,origin_id,dest_id,incident,2,
-      'ARTIFACTRECEIPTJTI001',decode(repeat('ee',32),'hex'),now(),'[]'::jsonb
-    );
-  exception when others then
-    if sqlerrm <> 'transfer_receipt_replay' then raise; end if;
-    rejected := true;
-  end;
-  if not rejected then raise exception 'receipt JTI replay was accepted'; end if;
-
-  rejected := false;
-  begin
-    perform alert_gps_private.accept_transfer_receipt_v1(
-      '60000000-0000-4000-8000-000000000006',v_grant_id,origin_id,dest_id,incident,2,
-      'ARTIFACTRECEIPTJTI002',decode(repeat('ee',32),'hex'),now(),
-      jsonb_build_array(jsonb_build_object('attachment_id','60000000-0000-4000-8000-000000000099','sha256',repeat('aa',64)))
-    );
-  exception when others then
-    if sqlerrm <> 'receipt_attachment_not_authorized' then raise; end if;
-    rejected := true;
-  end;
-  if not rejected then raise exception 'receipt accepted an attachment outside grant allowlist'; end if;
 
   select count(*) into n from alert_gps_private.alert_transfer_receipts r where r.grant_id=v_grant_id;
   if n <> 1 then raise exception 'failed receipt left durable partial receipt'; end if;
