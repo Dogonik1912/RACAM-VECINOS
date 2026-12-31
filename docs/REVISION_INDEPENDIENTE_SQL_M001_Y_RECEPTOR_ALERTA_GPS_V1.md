@@ -108,3 +108,28 @@ Al revisar el estado actual de `main` el 30 de diciembre de 2026, se confirmó q
 Estas pruebas cubren los casos criptográficos locales indicados en REV-05 para el verificador Node.js. **No** prueban la importación de claves en el runtime Deno de Supabase, la propagación/invalidez de caché de una Edge Function, el almacenamiento real del registro de claves ni la integración con la RPC. Tampoco sustituyen la prueba de aceptación de privilegios del rol real de migración Supabase.
 
 Por tanto, REV-05 queda cubierto a nivel de pruebas unitarias locales para el verificador actual; la integración productiva y la aceptación Supabase siguen bloqueadas. El siguiente trabajo técnico útil requiere un entorno Supabase desechable/aislado y una implementación Edge Function revisable, sin desplegarla en producción.
+
+
+## Addendum — receptor Edge nacional implementado en fuente (30-12-2026)
+
+Esta actualización complementa y sustituye únicamente la parte de REV-03 que describía el antiguo adaptador HTTP de laboratorio como el único receptor disponible. Desde entonces se incorporó en `main` la función fuente `supabase/functions/national-alert-ingest/`:
+
+- `index.ts`: endpoint POST JSON, límite de cuerpo, consulta de emisor/clave en el registro privado, verificación criptográfica antes de invocar la RPC y emisión de recibo firmado.
+- `protocol.mjs`: verificación ES256, claims exactos, vigencia/revocación de clave, hash SHA-256 de los bytes originales y firma ES256 del recibo.
+- `protocol.test.mjs`: pruebas locales del protocolo y firma de recibo.
+- `supabase/config.toml`: `verify_jwt = false` solo para este endpoint máquina-a-máquina; la autenticación obligatoria es el JWS ES256 validado por la función.
+
+El workflow de calidad del commit `5a287da7b44161ffbc237ee5009216fe4f897ab8` terminó SUCCESS (run `52876030672`): pruebas del receptor local, pruebas del protocolo Edge, controles de arquitectura/aislamiento y navegador/accesibilidad. Esto confirma fuente y pruebas Node.js, **no** compatibilidad de ejecución Deno/Supabase ni conectividad real con PostgreSQL/Supavisor.
+
+### Estado actualizado de REV-03
+
+La implementación Edge ya no es solo el adaptador de laboratorio que devuelve 503: la fuente intenta completar el flujo durable mediante `receive_alert_v1`. Sin embargo, permanece cerrada de forma segura mientras falte `ALERT_GPS_DATABASE_URL`, `ALERT_GPS_RECEIPT_KID` y `ALERT_GPS_RECEIPT_PRIVATE_JWK`; no se han configurado secretos ni desplegado la función. No debe considerarse receptor operativo ni aceptar tráfico real todavía.
+
+### Bloqueos que permanecen
+
+1. Ejecutar `deno check`/validación equivalente del entrypoint con el runtime objetivo y una prueba de integración controlada en un entorno aislado.
+2. Completar la aceptación del SQL M001 bajo el rol real de migración de Supabase; la suite PostgreSQL efímera no la sustituye.
+3. Revisar la conectividad TLS y el pooler con el rol dedicado `alert_gps_ingest`, sin usar `service_role` ni `SUPABASE_DB_URL`.
+4. Configurar claves y secretos, aplicar SQL y desplegar solo después de autorización explícita; no hacerlo en producción ni en Tafí por defecto.
+
+No se realizaron cambios en Supabase, Vercel ni Tafí. No se crearon credenciales, secretos ni recursos pagos.
