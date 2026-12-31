@@ -70,8 +70,9 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 <label style="display:block;margin:10px 0;color:#eaf6ff">Descripción de la incidencia
 <textarea id="gpsDescription" required minlength="5" maxlength="2000" rows="4" placeholder="Contá qué ocurrió y dónde…" style="display:block;width:100%;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #3b6082;background:#071a30;color:white;font:inherit"></textarea></label>
 <div style="margin:10px 0;color:#eaf6ff"><strong>Ubicación GPS</strong><div id="gpsLocationStatus" style="font-size:13px;color:#c6deed;margin:5px 0">Todavía no se obtuvo la ubicación.</div><button type="button" id="gpsGetLocation" class="primary">Obtener mi ubicación</button></div>
-<label style="display:block;margin:12px 0;color:#eaf6ff">Sacar foto con la cámara del teléfono
-<input id="gpsCamera" type="file" accept="image/*" capture="environment" style="display:block;width:100%;margin-top:6px;color:white"></label>
+<div style="display:block;margin:12px 0;color:#eaf6ff"><strong style="display:block;margin-bottom:7px">Fotografía con la cámara</strong>
+<input id="gpsCamera" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none" tabindex="-1" aria-label="Cámara del teléfono">
+<button type="button" id="gpsOpenCamera" class="primary" style="display:block;width:100%">📷 ABRIR CÁMARA / SACAR FOTO</button></div>
 <label style="display:block;margin:12px 0;color:#eaf6ff">O elegir fotografías de la galería (hasta 3 en total, máximo 2 MB cada una)
 <input id="gpsPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:block;width:100%;margin-top:6px;color:white"></label>
 <p style="font-size:12px;color:#c6deed">Al enviar, se creará un reporte real en el sistema nacional y podrá ser revisado por administración. No incluyas información sensible de terceros.</p>
@@ -401,6 +402,7 @@ $gps("gpsGetLocation").addEventListener("click",()=>{
  gpsMessage("Solicitando permiso de ubicación…");
  navigator.geolocation.getCurrentPosition(p=>{gpsCoords={latitude:p.coords.latitude,longitude:p.coords.longitude};$gps("gpsLocationStatus").textContent="Ubicación obtenida · precisión aproximada "+Math.round(p.coords.accuracy)+" m.";gpsMessage("Ubicación lista. Todavía no se envió ningún reporte.");},e=>gpsMessage(e.code===1?"Permiso de ubicación denegado. Habilitalo en el navegador.":"No se pudo obtener la ubicación. Revisá el GPS y reintentá.",true),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 });
+$gps("gpsOpenCamera").addEventListener("click",()=>{$gps("gpsCamera").click();});
 $gps("gpsSubmit").addEventListener("click",async()=>{
  const b=$gps("gpsSubmit");b.disabled=true;
  try{
