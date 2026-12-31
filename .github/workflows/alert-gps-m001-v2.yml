@@ -45,6 +45,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run local ES256 verifier tests
         run: node --test prototypes/alert-gps-ingest/receiver.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run community attachment ticket and receipt ES256 tests
+        run: deno test --no-check prototypes/alert-gps-ingest/community-transfer-tokens.deno.test.ts
       - name: Run isolated SQL smoke tests
         env:
           PGHOST: localhost
