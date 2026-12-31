@@ -5,9 +5,9 @@ declare
   origin_id uuid;
   dest_id uuid;
   incident uuid := '60000000-0000-4000-8000-000000000001';
-  grant_id uuid := '60000000-0000-4000-8000-000000000002';
+  v_grant_id uuid := '60000000-0000-4000-8000-000000000002';
   attachment_id uuid := '60000000-0000-4000-8000-000000000003';
-  receipt_id uuid := '60000000-0000-4000-8000-000000000004';
+  v_receipt_id uuid := '60000000-0000-4000-8000-000000000004';
   rejected boolean;
   n integer;
   old_status text;
@@ -28,23 +28,23 @@ begin
   insert into alert_gps_private.alert_transfer_grants
     (grant_id,issuer_community_id,destination_community_id,incident_id,
      assignment_version,grant_jti,expires_at)
-  values (grant_id,origin_id,dest_id,incident,2,'ARTIFACTGRANTJTI0001',now()+interval '90 seconds');
+  values (v_grant_id,origin_id,dest_id,incident,2,'ARTIFACTGRANTJTI0001',now()+interval '90 seconds');
   insert into alert_gps_private.alert_transfer_grant_attachments(grant_id,attachment_id)
-  values (grant_id,attachment_id);
+  values (v_grant_id,attachment_id);
 
   if not alert_gps_private.claim_attachment_transfer_v1(
-    grant_id,origin_id,dest_id,incident,2,attachment_id,
+    v_grant_id,origin_id,dest_id,incident,2,attachment_id,
     'ARTIFACTTICKETJTI0001','ARTIFACTREQUESTJTI001'
   ) then raise exception 'valid attachment transfer claim not accepted'; end if;
 
   select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims g
-  where g.grant_id=grant_id;
+  where g.grant_id=v_grant_id;
   if n <> 2 then raise exception 'expected two durable attachment JTI claims, got %',n; end if;
 
   rejected := false;
   begin
     perform alert_gps_private.claim_attachment_transfer_v1(
-      grant_id,origin_id,dest_id,incident,2,attachment_id,
+      v_grant_id,origin_id,dest_id,incident,2,attachment_id,
       'ARTIFACTTICKETJTI0001','ARTIFACTREQUESTJTI002'
     );
   exception when others then
@@ -69,7 +69,7 @@ begin
   if not rejected then raise exception 'attachment outside grant allowlist was accepted'; end if;
 
   if not alert_gps_private.accept_transfer_receipt_v1(
-    receipt_id,grant_id,origin_id,dest_id,incident,2,'ARTIFACTRECEIPTJTI001',
+    v_receipt_id,v_grant_id,origin_id,dest_id,incident,2,'ARTIFACTRECEIPTJTI001',
     decode(repeat('ee',32),'hex'),now(),
     jsonb_build_array(jsonb_build_object('attachment_id',attachment_id::text,'sha256',repeat('aa',64)))
   ) then raise exception 'valid signed receipt metadata not accepted'; end if;
@@ -84,7 +84,7 @@ begin
   if old_status <> 'assigned' then raise exception 'audit event did not preserve prior status'; end if;
 
   select count(*) into n from alert_gps_private.alert_transfer_receipt_attachments ra
-  where ra.receipt_id=receipt_id;
+  where ra.receipt_id=v_receipt_id;
   if n <> 1 then raise exception 'receipt attachment hash was not persisted'; end if;
 
   rejected := false;
@@ -112,7 +112,7 @@ begin
   end;
   if not rejected then raise exception 'receipt accepted an attachment outside grant allowlist'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_receipts r where r.grant_id=grant_id;
+  select count(*) into n from alert_gps_private.alert_transfer_receipts r where r.grant_id=v_grant_id;
   if n <> 1 then raise exception 'failed receipt left durable partial receipt'; end if;
 end $$;
 
