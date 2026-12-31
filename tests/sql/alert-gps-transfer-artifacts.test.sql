@@ -53,13 +53,13 @@ begin
   end;
   if not rejected then raise exception 'attachment ticket replay was accepted'; end if;
   select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims
-  where g.grant_id=grant_id;
+  where g.grant_id=v_grant_id;
   if n <> 2 then raise exception 'replayed ticket left a partial request claim'; end if;
 
   rejected := false;
   begin
     perform alert_gps_private.claim_attachment_transfer_v1(
-      grant_id,origin_id,dest_id,incident,2,'60000000-0000-4000-8000-000000000099',
+      v_grant_id,origin_id,dest_id,incident,2,'60000000-0000-4000-8000-000000000099',
       'ARTIFACTTICKETJTI0002','ARTIFACTREQUESTJTI003'
     );
   exception when others then
