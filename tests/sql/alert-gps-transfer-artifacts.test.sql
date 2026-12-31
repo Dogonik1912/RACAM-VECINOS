@@ -71,7 +71,7 @@ begin
   if not alert_gps_private.accept_transfer_receipt_v1(
     v_receipt_id,v_grant_id,origin_id,dest_id,incident,2,'ARTIFACTRECEIPTJTI001',
     decode(repeat('ee',32),'hex'),now(),
-    jsonb_build_array(jsonb_build_object('attachment_id',attachment_id::text,'sha256',repeat('aa',64)))
+    jsonb_build_array(jsonb_build_object('attachment_id',attachment_id::text,'sha256',repeat('a',64)))
   ) then raise exception 'valid signed receipt metadata not accepted'; end if;
 
   select status into old_status from alert_gps_private.alert_incidents
