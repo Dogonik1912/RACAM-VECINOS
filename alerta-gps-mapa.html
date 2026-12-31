@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#78c9ee">
+<title>ALERTA GPS · Mapa 100 km | RACAM VECINOS</title>
+<link rel="icon" href="/assets/racam-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--sky:#78c9ee;--blue:#176f9e;--ink:#17324b;--line:#b8def0;--yellow:#ffd84d}
+*{box-sizing:border-box}body{margin:0;padding-left:76px;background:#f2faff;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.ribbon{position:fixed;z-index:1000;inset:0 auto 0 0;width:76px;background:#fff;border-right:3px solid #e6b83f}.ribbon img{width:100%;height:100%;object-fit:fill}
+header{background:#fff;text-align:center;padding:16px;border-bottom:4px solid var(--yellow)}header img{width:190px;height:82px;object-fit:contain}
+h1{margin:5px 0;color:#07365a;font-size:clamp(25px,5vw,40px);font-weight:950;letter-spacing:.04em}header p{margin:0;color:#315d78;font-weight:700}
+main{width:min(1120px,calc(100% - 28px));margin:22px auto 48px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px #1d638015}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.status{display:inline-flex;padding:6px 11px;border-radius:30px;background:#fff4cf;border:1px solid #e5c75a;font-weight:800;font-size:13px}
+#map{height:min(68vh,650px);min-height:360px;border:1px solid var(--line);border-radius:13px;z-index:1}
+.muted{color:#5b7487;font-size:14px}.back{display:inline-block;color:#176f9e;text-decoration:none;font-weight:800;padding:10px 14px;border:1px solid #a9cfe2;border-radius:10px}
+#count{margin:12px 0 0}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:14px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+.notice{border-left:5px solid #e0ad19;background:#fff9e5;padding:12px 14px;border-radius:8px}.leaflet-popup-content{font:14px/1.45 system-ui,sans-serif}
+@media(max-width:620px){body{padding-left:42px}.ribbon{width:42px;border-right-width:2px}#map{min-height:340px;height:60vh}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<aside class="ribbon" aria-label="Bandera argentina institucional"><img src="/assets/bandera-argentina.svg?v=20261230-vertical" alt="Bandera argentina vertical con Sol de Mayo"></aside>
+<header><img src="/assets/racam-logo.jpg" alt="RACAM"><h1>ALERTA GPS</h1><p>MAPA DE INCIDENCIAS · TAFÍ DEL VALLE Y ALREDEDORES</p></header>
+<main>
+<section class="panel">
+<div class="topline"><h2 style="margin:0">Reportes en un radio de 100 km</h2><span class="status">RADIO 100 KM</span></div>
+<p class="muted">Centro de referencia: Tafí del Valle, Tucumán. Se incluyen reportes de localidades vecinas dentro del radio, sin limitarse al CP 4137.</p>
+<div id="map" role="application" aria-label="Mapa de reportes GPS en un radio de 100 kilómetros de Tafí del Valle"></div>
+<div class="legend"><span><i class="dot" style="background:#d99a00"></i>Asistencia</span><span><i class="dot" style="background:#267fa8"></i>Clima</span><span><i class="dot" style="background:#c84d4d"></i>Vial / infraestructura</span><span><i class="dot" style="background:#6b55a5"></i>Otros</span></div>
+<p id="count" class="muted" aria-live="polite">Consultando reportes…</p>
+<button id="refresh" type="button" style="font:inherit;font-weight:750;border:1px solid #a9cfe2;background:#fff;border-radius:9px;padding:9px 13px;color:#17324b">Actualizar reportes</button>
+</section>
+<section class="panel">
+<div class="notice"><strong>Privacidad:</strong> las ubicaciones del mapa están generalizadas para proteger a quienes reportan. Por eso, la distancia indicada es orientativa y un punto puede aparecer ligeramente desplazado.</div>
+<p class="muted">El mapa muestra únicamente categoría, comunidad y fecha del reporte. No publica nombres, DNI, correos, teléfonos, domicilios ni fotografías privadas. No reemplaza a los servicios oficiales de emergencia.</p>
+<a class="back" href="/">← Volver a RACAM VECINOS</a>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+"use strict";
+const SUPABASE_URL="https://rmttldhnccirmvxgbmzw.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtdHRsZGhuY2Npcm12eGdibXp3Iiwicm9sZSI6IkFub24iLCJpYXQiOjE3OTg1NTg5MzAsImV4cCI6MjExNDEzNDkzMH0.YL6wsU6p--g5vP2UJt8HV289Mk3nIDPMUu7WK6EFJbc";
+const API=SUPABASE_URL+"/rest/v1/alert_gps_map_incidents";
+const CENTER={lat:-26.805258,lon:-65.766223};
+const RADIUS_METERS=100000;
+const COLORS={medical:"#d99a00",weather:"#267fa8",road:"#c84d4d",infrastructure:"#c84d4d",fire:"#c84d4d",security:"#6b55a5",animal:"#6b55a5",other:"#6b55a5"};
+const LABELS={medical:"Asistencia médica",weather:"Incidencia climática",road:"Tránsito o camino",infrastructure:"Infraestructura o servicios",fire:"Incendio o humo",security:"Situación de seguridad",animal:"Animal en riesgo",other:"Otra incidencia"};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function distanceMeters(a,b){const rad=v=>v*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));}
+const map=L.map("map",{scrollWheelZoom:false}).setView([CENTER.lat,CENTER.lon],8);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+L.circle([CENTER.lat,CENTER.lon],{radius:RADIUS_METERS,color:"#176f9e",weight:2,fillColor:"#78c9ee",fillOpacity:.08}).addTo(map).bindPopup("Radio de búsqueda: 100 km desde Tafí del Valle");
+L.marker([CENTER.lat,CENTER.lon]).addTo(map).bindPopup("<strong>Centro de referencia</strong><br>Tafí del Valle, Tucumán");
+const layer=L.layerGroup().addTo(map);
+function categoryLabel(code){return LABELS[code]||"Otra incidencia";}
+function render(rows){
+ layer.clearLayers();
+ rows.forEach(x=>{
+  const code=x.category_code;
+  const marker=L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius:8,color:"#fff",weight:2,fillColor:COLORS[code]||"#6b55a5",fillOpacity:.92});
+  marker.bindPopup("<strong>"+esc(categoryLabel(code))+"</strong><br>"+esc(x.community_name||"Comunidad RACAM")+(x.postal_code?" · CP "+esc(x.postal_code):"")+"<br><small>Recibido: "+esc(new Date(x.received_at).toLocaleString("es-AR"))+"</small>");
+  marker.addTo(layer);
+ });
+ document.getElementById("count").textContent=rows.length+" reportes dentro del radio de 100 km.";
+}
+async function loadReports(){
+ const count=document.getElementById("count");count.textContent="Consultando reportes vigentes…";
+ try{
+  const url=API+"?select=id,community_name,postal_code,category_code,latitude,longitude,status,received_at,expires_at&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&order=received_at.desc&limit=500";
+  const response=await fetch(url,{headers:{apikey:SUPABASE_KEY,Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("No se pudo consultar el sistema de reportes.");
+  const data=await response.json();if(!Array.isArray(data))throw new Error("Respuesta de reportes inválida.");
+  const rows=data.filter(x=>{
+   const lat=Number(x.latitude),lon=Number(x.longitude);
+   return Number.isFinite(lat)&&Number.isFinite(lon)&&x.category_code&&distanceMeters(CENTER,{lat,lon})<=RADIUS_METERS;
+  });
+  render(rows);
+ }catch(error){count.textContent="No se pudieron cargar los reportes. Revisá la conexión y volvé a intentar.";console.error("RACAM mapa ALERTA GPS:",error);}
+}
+document.getElementById("refresh").addEventListener("click",loadReports);
+loadReports();setInterval(loadReports,60000);
+</script>
+</body>
+</html>
