@@ -71,11 +71,12 @@ Deno.serve(async (req: Request) => {
       const rows = await tx.unsafe(
         "select unnest(i.attachment_paths)::text as attachment_path from racam_alert_bridge.incidents i " +
         "join racam_alert_bridge.communities c on c.id=i.community_id " +
-        "where i.created_at=$1::timestamptz and i.category_code=$2 " +
-        "and c.community_slug='tafi-del-valle' and c.status='active' limit 2",
+        "where i.created_at between ($1::timestamptz - interval '2 seconds') and ($1::timestamptz + interval '2 seconds') " +
+        "and i.category_code=$2 and c.community_slug='tafi-del-valle' and c.status='active' " +
+        "order by abs(extract(epoch from (i.created_at - $1::timestamptz))) asc limit 1",
         [publicIncident.received_at, publicIncident.category_code],
       );
-      console.info("public-media attachment lookup", { row_count: rows.length, first_value_type: rows.length ? typeof rows[0].attachment_path : "none" });
+      console.info("public-media attachment lookup", { received_at: publicIncident.received_at, category: publicIncident.category_code, row_count: rows.length, first_value_type: rows.length ? typeof rows[0].attachment_path : "none" });
       if (rows.length === 0) return [];
       const signedPhotos = [];
       for (const row of rows.slice(0, 5)) {
