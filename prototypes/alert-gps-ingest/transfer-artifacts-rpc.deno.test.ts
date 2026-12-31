@@ -39,7 +39,7 @@ Deno.test("receipt adapter encodes hashes as bytea and sends metadata only", asy
     attachmentReceipts: [{ attachmentId: uuid(3), sha256: hash }],
   });
   assert(ok, "valid receipt RPC must succeed");
-  assert(seen?.p_projection_sha256 === "\\\\x" + hash, "projection digest must use PostgreSQL bytea hex");
+  assert(seen?.p_projection_sha256 === "\\x" + hash, "projection digest must use PostgreSQL bytea hex");
   const rows = seen?.p_attachment_receipts as Array<Record<string, unknown>>;
   assert(rows.length === 1 && rows[0].attachment_id === uuid(3) && rows[0].sha256 === hash,
     "only attachment integrity metadata may be sent");
