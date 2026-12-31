@@ -54,7 +54,28 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 </style></head>
 <body>
 <aside class="argentina-ribbon" aria-label="Bandera argentina institucional vertical"><img src="/assets/bandera-argentina.svg?v=20261230-vertical" alt="Bandera institucional argentina con tres franjas verticales y Sol de Mayo" fetchpriority="high"></aside>
-<section id="landing" aria-label="Portada RACAM"><div class="landing-frame"><img class="landing-art" alt="Portada oficial RACAM Vecinos Tafí del Valle" src="/assets/racam-cover-original.png?v=20261223"><div class="institutional-crest" aria-label="Escudo institucional RACAM fijo"><img src="/assets/racam-logo.png?v=20261229" alt="Escudo institucional RACAM"></div><button class="hit auth-gated" id="landingEnter" aria-label="Ingresar al sistema" style="left:5%;top:72.5%;width:30%;height:16%"></button><button class="hit" id="landingInstall" type="button" aria-label="Descargar app" style="left:36.5%;top:72.5%;width:28%;height:16%"></button><button class="hit auth-gated" id="landingRegister" aria-label="Completar formulario" hidden style="left:65.5%;top:72.5%;width:30%;height:16%"></button><a class="hit" aria-label="Enviar consulta por correo" href="mailto:racamvecinos@racam.ar" style="left:34%;top:87.8%;width:39%;height:3.2%"></a></div><a href="https://racam-argentina.vercel.app/" style="display:block;margin:2px auto 0;padding:10px 18px;border:1px solid rgba(119,213,238,.55);border-radius:999px;background:rgba(12,37,59,.92);color:#cceaf5;text-decoration:none;font-size:13px;font-weight:800;text-align:center">DIRECTORIO NACIONAL RACAM</a><a class="admin-entry" href="/admin.html">ACCESO ADMINISTRADOR · TAFÍ DEL VALLE</a><details class="legal-footer" role="group"><summary>TÉRMINOS, CONDICIONES Y SERVICIOS</summary><div class="legal-footer-content"><p>Información sobre el uso de RACAM VECINOS, sus servicios y el tratamiento de datos personales.</p><nav aria-label="Documentación legal"><a href="/legal.html#terminos">Términos y condiciones de uso</a><a href="/legal.html#servicios">Servicios y alcance</a><a href="/legal.html#privacidad">Política de privacidad</a><a href="/legal.html#datos">Protección de datos y derechos</a><a href="/legal.html#seguridad">Seguridad y conservación</a><a href="/legal.html#denuncias">Aviso sobre denuncias no disponibles</a><a href="/legal.html#pendientes">Datos del responsable pendientes</a></nav><p>Documentación preliminar. Los datos del responsable deben completarse antes de su aprobación definitiva.</p></div></details></section>
+<section id="landing" aria-label="Portada RACAM"><div class="landing-frame"><img class="landing-art" alt="Portada oficial RACAM Vecinos Tafí del Valle" src="/assets/racam-cover-original.png?v=20261223"><div class="institutional-crest" aria-label="Escudo institucional RACAM fijo"><img src="/assets/racam-logo.png?v=20261229" alt="Escudo institucional RACAM"></div><button class="hit auth-gated" id="landingEnter" aria-label="Ingresar al sistema" style="left:5%;top:72.5%;width:30%;height:16%"></button><button class="hit" id="landingInstall" type="button" aria-label="Descargar app" style="left:36.5%;top:72.5%;width:28%;height:16%"></button><button class="hit auth-gated" id="landingRegister" aria-label="Completar formulario" hidden style="left:65.5%;top:72.5%;width:30%;height:16%"></button><a class="hit" aria-label="Enviar consulta por correo" href="mailto:racamvecinos@racam.ar" style="left:34%;top:87.8%;width:39%;height:3.2%"></a></div><a href="https://racam-argentina.vercel.app/" style="display:block;margin:2px auto 0;padding:10px 18px;border:1px solid rgba(119,213,238,.55);border-radius:999px;background:rgba(12,37,59,.92);color:#cceaf5;text-decoration:none;font-size:13px;font-weight:800;text-align:center">DIRECTORIO NACIONAL RACAM</a><a class="admin-entry" href="/admin.html">ACCESO ADMINISTRADOR · TAFÍ DEL VALLE</a><details class="legal-footer" role="group"><summary>TÉRMINOS, CONDICIONES Y SERVICIOS</summary><div class="legal-footer-content"><p>Información sobre el uso de RACAM VECINOS, sus servicios y el tratamiento de datos personales.</p><nav aria-label="Documentación legal"><a href="/legal.html#terminos">Términos y condiciones de uso</a><a href="/legal.html#servicios">Servicios y alcance</a><a href="/legal.html#privacidad">Política de privacidad</a><a href="/legal.html#datos">Protección de datos y derechos</a><a href="/legal.html#seguridad">Seguridad y conservación</a><a href="/legal.html#denuncias">Aviso sobre denuncias no disponibles</a><a href="/legal.html#pendientes">Datos del responsable pendientes</a></nav><p>Documentación preliminar. Los datos del responsable deben completarse antes de su aprobación definitiva.</p></div></details><button type="button" id="landingGpsOpen" style="display:block;width:min(100%,760px);margin:12px auto 18px;padding:18px 16px;border:2px solid #69c9e8;border-radius:16px;background:linear-gradient(100deg,#07508a,#087ca4);color:white;font-size:clamp(18px,4vw,22px);font-weight:900;letter-spacing:.04em;box-shadow:0 0 18px #1689bb66">📍 ALERTA GPS · REPORTAR INCIDENCIA</button>
+<section id="landingGpsForm" class="legal-footer" hidden style="padding:16px;text-align:left">
+<h2 style="margin:0 0 10px;color:#fff">Enviar reporte GPS · Tafí del Valle 4137</h2>
+<p style="color:#c6deed;font-size:13px">Solo usuarios registrados y aprobados pueden enviar reportes. La ubicación se solicita con tu permiso. Las fotografías quedan privadas para administración.</p>
+<label style="display:block;margin:10px 0;color:#eaf6ff">Quién reporta
+<input id="gpsReporter" readonly style="display:block;width:100%;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #3b6082;background:#071a30;color:white">
+</label>
+<label style="display:block;margin:10px 0;color:#eaf6ff">Ítem de incidencia
+<input id="gpsCategorySearch" type="search" placeholder="Buscar categoría…" style="display:block;width:100%;margin:6px 0;padding:11px;border-radius:9px;border:1px solid #3b6082;background:#071a30;color:white">
+<select id="gpsCategory" required style="display:block;width:100%;padding:11px;border-radius:9px;background:#071a30;color:white">
+<option value="medical">Asistencia médica o persona lesionada</option><option value="fire">Incendio o humo</option><option value="security">Situación de seguridad</option><option value="weather">Evento meteorológico</option><option value="road">Tránsito o camino</option><option value="infrastructure">Infraestructura o servicios</option><option value="animal">Animal en riesgo</option><option value="other">Otra incidencia</option>
+</select></label>
+<label style="display:block;margin:10px 0;color:#eaf6ff">Descripción de la incidencia
+<textarea id="gpsDescription" required minlength="5" maxlength="2000" rows="4" placeholder="Contá qué ocurrió y dónde…" style="display:block;width:100%;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #3b6082;background:#071a30;color:white;font:inherit"></textarea></label>
+<div style="margin:10px 0;color:#eaf6ff"><strong>Ubicación GPS</strong><div id="gpsLocationStatus" style="font-size:13px;color:#c6deed;margin:5px 0">Todavía no se obtuvo la ubicación.</div><button type="button" id="gpsGetLocation" class="primary">Obtener mi ubicación</button></div>
+<label style="display:block;margin:12px 0;color:#eaf6ff">Fotografías (hasta 3, máximo 2 MB cada una)
+<input id="gpsPhotos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple style="display:block;width:100%;margin-top:6px;color:white"></label>
+<p style="font-size:12px;color:#c6deed">Al enviar, se creará un reporte real en el sistema nacional y podrá ser revisado por administración. No incluyas información sensible de terceros.</p>
+<button type="button" id="gpsSubmit" class="primary" style="width:100%">Enviar reporte GPS</button>
+<button type="button" id="gpsClose" style="width:100%;margin-top:8px;background:#183b59;color:white;border:1px solid #4e7896;border-radius:9px;padding:11px">Cerrar</button>
+<div id="gpsFormStatus" role="status" aria-live="polite" style="display:none;margin-top:12px;padding:12px;border-radius:9px;background:#102e4b;color:#e7f6ff"></div>
+</section></section>
 <header><img class="official-logo" src="/assets/racam-logo.jpg" alt="Logo oficial de RACAM"><div class="brand"><h1>RACAM VECINOS</h1></div><div class="tag">ARGENTINA REPORTA</div></header>
 <main>
 <section class="panel" id="accessPanel">
@@ -353,5 +374,48 @@ authClient.auth.onAuthStateChange((event,session)=>{
   }
  }catch(_error){showSessionRecoveryError();}
 })();
+})();
+</script>
+<script>
+(()=>{
+const $gps=id=>document.getElementById(id);
+const gpsPanel=$gps("landingGpsForm"),gpsStatus=$gps("gpsFormStatus");
+let gpsCoords=null;
+function gpsMessage(text,error=false){gpsStatus.style.display="block";gpsStatus.textContent=text;gpsStatus.style.background=error?"#54232b":"#102e4b";}
+$gps("landingGpsOpen").addEventListener("click",async()=>{
+ try{const {data}=await authClient.auth.getSession();if(!data.session){document.getElementById("landingEnter").click();gpsMessage("Ingresá con tu cuenta aprobada para enviar un reporte.");return;}
+ $gps("gpsReporter").value=data.session.user.email||"Cuenta registrada";
+ gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});
+ }catch(e){gpsPanel.hidden=false;gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}
+});
+$gps("gpsClose").addEventListener("click",()=>{gpsPanel.hidden=true;});
+$gps("gpsCategorySearch").addEventListener("input",e=>{
+ const q=e.target.value.toLocaleLowerCase("es");
+ for(const o of $gps("gpsCategory").options)o.hidden=!!q&&!o.textContent.toLocaleLowerCase("es").includes(q);
+});
+$gps("gpsGetLocation").addEventListener("click",()=>{
+ if(!navigator.geolocation){gpsMessage("Este dispositivo no ofrece geolocalización.",true);return;}
+ gpsMessage("Solicitando permiso de ubicación…");
+ navigator.geolocation.getCurrentPosition(p=>{gpsCoords={latitude:p.coords.latitude,longitude:p.coords.longitude};$gps("gpsLocationStatus").textContent="Ubicación obtenida · precisión aproximada "+Math.round(p.coords.accuracy)+" m.";gpsMessage("Ubicación lista. Todavía no se envió ningún reporte.");},e=>gpsMessage(e.code===1?"Permiso de ubicación denegado. Habilitalo en el navegador.":"No se pudo obtener la ubicación. Revisá el GPS y reintentá.",true),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
+$gps("gpsSubmit").addEventListener("click",async()=>{
+ const b=$gps("gpsSubmit");b.disabled=true;
+ try{
+  if(!gpsCoords)throw new Error("Primero obtené tu ubicación GPS.");
+  const description=$gps("gpsDescription").value.trim();if(description.length<5)throw new Error("Describí la incidencia (mínimo 5 caracteres).");
+  const files=[...($gps("gpsPhotos").files||[])];if(files.length>3)throw new Error("Podés adjuntar hasta 3 fotografías.");
+  for(const f of files)if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>2*1024*1024)throw new Error("Cada foto debe ser JPEG, PNG o WebP y no superar 2 MB.");
+  const {data,error}=await authClient.auth.getSession();if(error||!data.session)throw new Error("Tu sesión expiró. Volvé a ingresar.");
+  const form=new FormData();form.append("category_code",$gps("gpsCategory").value);form.append("description",description);form.append("latitude",String(gpsCoords.latitude));form.append("longitude",String(gpsCoords.longitude));
+  files.forEach((f,i)=>form.append("photo"+i,f,f.name));
+  gpsMessage("Enviando el reporte de forma segura…");
+  const r=await fetch("https://xmkztxreosmcaffrikfd.supabase.co/functions/v1/tafi-alert-gps-send",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token},body:form});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.code==="approved_neighbor_required"?"Tu cuenta todavía no figura como vecino aprobado o administrador.":d.code==="temporary_failure"?"El receptor no pudo completar la recepción. No se confirmó el reporte; reintentá más tarde.":d.code||"No se pudo enviar el reporte.");
+  gpsMessage("Reporte recibido correctamente. Identificador: "+d.incident_id+". Administración nacional podrá revisarlo.");
+  $gps("gpsDescription").value="";$gps("gpsPhotos").value="";gpsCoords=null;$gps("gpsLocationStatus").textContent="Ubicación utilizada en el reporte enviado.";
+ }catch(e){gpsMessage(e.message||"No se pudo enviar el reporte.",true);}
+ finally{b.disabled=false;}
+});
 })();
 </script></body></html>
