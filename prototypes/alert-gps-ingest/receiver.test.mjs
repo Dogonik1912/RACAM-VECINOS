@@ -461,6 +461,10 @@ test("rejects malformed coordinates, timestamps, reporter identity and attachmen
   const invalidPayloads = [
     makePayload({ location: { latitude: 91, longitude: 0, accuracy_meters: null, captured_at: null, method: "gps" } }),
     makePayload({ created_at: "not-a-date" }),
+    makePayload({ created_at: "2026-02-30T12:00:00Z" }),
+    makePayload({ created_at: "2026-13-01T12:00:00Z" }),
+    makePayload({ created_at: "2026-01-01T24:00:00Z" }),
+    makePayload({ created_at: "2026-01-01T12:60:00Z" }),
     makePayload({ reporter_admin: { verified_email: "not-an-email" } }),
     makePayload({ attachments: [{ attachment_id: randomUUID(), private_transfer_reference: "short", media_type: "image/jpeg", byte_size: 100 }] }),
     makePayload({ location: { latitude: 0, longitude: 0, accuracy_meters: -1, captured_at: null, method: "gps" } }),
