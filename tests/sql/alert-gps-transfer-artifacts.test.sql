@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- PostgreSQL 17 disposable CI database only. Synthetic IDs and hashes.
 do $$
 declare
@@ -37,8 +37,8 @@ begin
     'ARTIFACTTICKETJTI0001','ARTIFACTREQUESTJTI001'
   ) then raise exception 'valid attachment transfer claim not accepted'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims
-  where grant_id=grant_id;
+  select count(*) into n from alert_gps_private.alert_transfer_artifact_jti_claims g
+  where g.grant_id=grant_id;
   if n <> 2 then raise exception 'expected two durable attachment JTI claims, got %',n; end if;
 
   rejected := false;
@@ -83,8 +83,8 @@ begin
     and event_type='community_transfer_received';
   if old_status <> 'assigned' then raise exception 'audit event did not preserve prior status'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_receipt_attachments
-  where receipt_id=receipt_id;
+  select count(*) into n from alert_gps_private.alert_transfer_receipt_attachments ra
+  where ra.receipt_id=receipt_id;
   if n <> 1 then raise exception 'receipt attachment hash was not persisted'; end if;
 
   rejected := false;
@@ -112,7 +112,7 @@ begin
   end;
   if not rejected then raise exception 'receipt accepted an attachment outside grant allowlist'; end if;
 
-  select count(*) into n from alert_gps_private.alert_transfer_receipts where grant_id=grant_id;
+  select count(*) into n from alert_gps_private.alert_transfer_receipts r where r.grant_id=grant_id;
   if n <> 1 then raise exception 'failed receipt left durable partial receipt'; end if;
 end $$;
 
