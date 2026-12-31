@@ -13,34 +13,69 @@
 <header><img src="/assets/racam-logo.jpg" alt="RACAM"><h1>ALERTA GPS</h1><p>MAPA NACIONAL DE INCIDENCIAS · RACAM ARGENTINA</p></header>
 <main>
 <section class="panel">
-<div class="topline"><h2 style="margin:0">Incidencias en el territorio nacional</h2><span class="status">MODO DEMOSTRACIÓN</span></div>
-<p class="notice"><strong>Importante:</strong> este mapa es una vista de demostración. Los puntos son ficticios, aproximados y no representan emergencias reales. La recepción y publicación de reportes reales todavía no está conectada al backend nacional.</p>
+<div class="topline"><h2 style="margin:0">Incidencias en el territorio nacional</h2><span class="status" id="connection-status">CONECTANDO AL MAPA NACIONAL…</span></div>
+<p class="notice"><strong>Privacidad:</strong> el mapa muestra solo categoría, comunidad, código postal y ubicación generalizada. Las coordenadas se redondean antes de publicarse; nunca se muestran datos del denunciante, domicilios exactos, descripciones privadas ni archivos adjuntos.</p>
 <div class="filters" aria-label="Filtros del mapa">
 <button type="button" data-filter="all" aria-pressed="true">Todas</button>
 <button type="button" data-filter="medical" aria-pressed="false">Asistencia</button>
 <button type="button" data-filter="weather" aria-pressed="false">Clima</button>
 <button type="button" data-filter="infrastructure" aria-pressed="false">Infraestructura</button>
-<select id="province" aria-label="Filtrar por provincia"><option value="">Todas las provincias</option><option>Buenos Aires</option><option>Córdoba</option><option>Jujuy</option><option>Tucumán</option></select>
+
 </div>
-<div id="map" role="application" aria-label="Mapa demostrativo de incidencias ficticias de Argentina"></div>
+<div id="map" role="application" aria-label="Mapa nacional de incidencias reales con ubicaciones generalizadas"></div>
 <div class="legend"><span><i class="dot"></i>Asistencia</span><span><i class="dot blue"></i>Clima</span><span><i class="dot red"></i>Infraestructura</span></div>
 <p id="count" class="muted" aria-live="polite">Cargando mapa…</p>
 </section>
-<section class="panel"><h2>Privacidad y alcance</h2><p>El mapa público definitivo mostrará únicamente información sanitizada y ubicaciones generalizadas. No publicará nombres, DNI, correos, teléfonos, domicilios, coordenadas exactas ni fotografías originales.</p><p class="muted">No es un centro de despacho ni reemplaza los servicios oficiales de emergencia.</p><a class="back" href="/">← Volver al Directorio Nacional</a></section>
+<section class="panel"><h2>Privacidad y alcance</h2><p>El mapa publica únicamente incidencias recibidas y aceptadas por el sistema. Las ubicaciones se generalizan a una precisión aproximada de un kilómetro. No publica nombres, DNI, correos, teléfonos, descripciones privadas, domicilios exactos ni fotografías originales. Las incidencias dejan de mostrarse públicamente después de 30 días.</p><p class="muted">No es un centro de despacho ni reemplaza los servicios oficiales de emergencia.</p><a class="back" href="/">← Volver al Directorio Nacional</a></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const incidents=[
-{id:"DEMO-001",province:"Jujuy",city:"San Salvador de Jujuy (zona general)",type:"medical",label:"Asistencia comunitaria",lat:-24.19,lng:-65.30},
-{id:"DEMO-002",province:"Tucumán",city:"Área general de Tafí del Valle",type:"weather",label:"Evento meteorológico ficticio",lat:-26.85,lng:-65.71},
-{id:"DEMO-003",province:"Córdoba",city:"Córdoba (zona general)",type:"infrastructure",label:"Incidencia de infraestructura ficticia",lat:-31.42,lng:-64.19},
-{id:"DEMO-004",province:"Buenos Aires",city:"Área metropolitana (zona general)",type:"medical",label:"Asistencia comunitaria ficticia",lat:-34.62,lng:-58.45}
-];
+const SUPABASE_URL="https://rmttldhnccirmvxgbmzw.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtdHRsZGhuY2Npcm12eGdibXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NTg5MzAsImV4cCI6MjExNDEzNDkzMH0.YL6wsU6p--g5vP2UJt8HV289Mk3nI";
 const colors={medical:"#d99a00",weather:"#267fa8",infrastructure:"#c84d4d"};
+const categoryLabels={medical:"Asistencia",weather:"Clima",infrastructure:"Infraestructura"};
 const map=L.map("map",{scrollWheelZoom:false}).setView([-38.2,-63.6],4);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-const layer=L.layerGroup().addTo(map);let selected="all";
-function render(){layer.clearLayers();const province=document.getElementById("province").value;const rows=incidents.filter(x=>(selected==="all"||x.type===selected)&&(!province||x.province===province));rows.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:9,color:"#fff",weight:2,fillColor:colors[x.type],fillOpacity:.9}).bindPopup('<strong>'+x.label+'</strong><br>'+x.city+' · '+x.province+'<br><small>'+x.id+' · DATO FICTICIO</small>').addTo(layer));document.getElementById("count").textContent=rows.length+" incidencias ficticias visibles · "+incidents.length+" en la demostración."}
-document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
-document.getElementById("province").addEventListener("change",render);render();
+const layer=L.layerGroup().addTo(map);
+let incidents=[],selected="all";
+function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+ layer.clearLayers();
+ const rows=incidents.filter(x=>selected==="all"||x.category_code===selected);
+ rows.forEach(x=>{
+  const label=categoryLabels[x.category_code]||"Incidencia comunitaria";
+  const place=[x.community_name,x.postal_code?"CP "+x.postal_code:""].filter(Boolean).map(safe).join(" · ");
+  const when=x.received_at?new Date(x.received_at).toLocaleString("es-AR"):"";
+  const popup="<strong>"+safe(label)+"</strong><br>"+(place||"Comunidad RACAM")+"<br><small>"+safe(x.status)+" · "+safe(when)+" · ubicación aproximada</small>";
+  L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius:9,color:"#fff",weight:2,fillColor:colors[x.category_code]||"#176f9e",fillOpacity:.9}).bindPopup(popup).addTo(layer);
+ });
+ document.getElementById("count").textContent=rows.length
+  ? rows.length+" incidencias reales visibles · "+incidents.length+" publicadas en el mapa nacional."
+  : "No hay incidencias reales publicadas para este filtro.";
+}
+async function loadIncidents(){
+ const status=document.getElementById("connection-status");
+ status.textContent="CONECTANDO…";
+ try{
+  const url=SUPABASE_URL+"/rest/v1/alert_gps_map_incidents?select=id,community_name,postal_code,category_code,latitude,longitude,status,received_at&order=received_at.desc&limit=500";
+  const response=await fetch(url,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
+  if(!response.ok) throw new Error("map_data_unavailable");
+  const data=await response.json();
+  incidents=Array.isArray(data)?data:[];
+  status.textContent="CONECTADO · DATOS REALES";
+  status.style.background="#e6f6ec";status.style.borderColor="#8ac7a0";
+  render();
+ }catch{
+  incidents=[];
+  status.textContent="SIN CONEXIÓN";
+  document.getElementById("count").textContent="No se pudieron cargar las incidencias. Reintentá más tarde.";
+  render();
+ }
+}
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
+ selected=b.dataset.filter;
+ document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+ render();
+}));
+loadIncidents();
 </script></body></html>
