@@ -34,6 +34,20 @@ La RPC es `SECURITY DEFINER`, con `search_path` fijo, objetos cualificados, ejec
 
 PostgreSQL requiere que el nuevo propietario tenga `CREATE` sobre el esquema y que el ejecutor pueda hacer `SET ROLE` al nuevo propietario al transferir la propiedad de tablas/funciones. El borrador V2.4 distingue el rol creado en la transacción del rol preexistente. PostgreSQL concede automáticamente al creador no-superusuario una membresía ADMIN del rol recién creado con `SET FALSE` e `INHERIT FALSE`; el preflight permite únicamente esa membresía exacta. Para un rol preexistente exige cero membresías y rechaza objetos ajenos. El rol se crea como `NOLOGIN NOINHERIT BYPASSRLS`; los atributos privilegiados restantes quedan en valores predeterminados restrictivos y se comprueban sin `ALTER ROLE`, que exigiría superusuario para cambiar ciertos atributos. El creador se limita explícitamente al rol Supabase `postgres`. PostgreSQL conserva una membresía ADMIN automática del bootstrap superuser (ADMIN=true, SET=false, INHERIT=false), que el creador no puede revocar ni modificar; la prueba confirma que la membresía temporal adicional con SET=true sí desaparece y que la membresía residual no permite asumir el rol. CI simula esta secuencia, pero no sustituye la aceptación en un proyecto Supabase aislado.
 
+## Conexión de Edge Function con mínimo privilegio
+
+Se adopta un principal PostgreSQL dedicado, separado del propietario SECURITY DEFINER:
+
+- `alert_gps_rpc_owner`: NOLOGIN, BYPASSRLS; propietario exclusivo de las seis tablas y de `receive_alert_v1`.
+- `alert_gps_ingest`: LOGIN, NOINHERIT, sin SUPERUSER, CREATEDB, CREATEROLE ni BYPASSRLS. Tiene USAGE del esquema privado, SELECT únicamente sobre el registro de comunidades y claves públicas (con políticas RLS específicas) y EXECUTE únicamente sobre `receive_alert_v1`. No tiene DML ni acceso directo a tablas operativas.
+- `anon`, `authenticated` y `service_role`: sin USAGE del esquema privado, grants de tablas ni EXECUTE de la RPC.
+
+La Edge Function debe conectarse mediante un cliente PostgreSQL usando un DSN propio guardado exclusivamente como secreto `ALERT_GPS_DATABASE_URL`. No debe usar `SUPABASE_DB_URL` como identidad de ejecución porque corresponde a una conexión privilegiada amplia. El borrador no contiene contraseña: después de una autorización de instalación, se generará una contraseña aleatoria fuera del repositorio, se asignará al rol por un canal administrativo seguro y se guardará el DSN completo como secreto de la Edge Function. No incluir credenciales en SQL versionado, GitHub, clientes ni logs.
+
+La conexión directa desde Edge Functions dispone de TLS automático según la documentación actual de Supabase; la conectividad efectiva del rol dedicado, el pool/driver elegido y el secreto deben probarse antes de habilitar el endpoint. El rol SECURITY DEFINER y el rol de conexión no se fusionan.
+
+**Verificación CI (commit `b5595ae`):** PostgreSQL 17.12 efímero aprobó la suite SQL y la concurrencia ejecutada como `alert_gps_ingest`: un resultado `accepted`, uno `duplicate`, un incidente, un evento, dos claims y dos recibos. Los controles de navegador, directorio, identidad y aislamiento también finalizaron SUCCESS. Esto valida el borrador en CI, no en el proyecto Supabase remoto.
+
 ## JWK
 El esquema admite únicamente JWK pública EC/P-256 con `kty`, `crv`, `x`, `y`; rechaza propiedades adicionales, lo que excluye `d` y demás material privado. El parser criptográfico de la Edge Function debe importar la clave y validar el punto de curva. El registro no confía en JWK enviada por el emisor.
 
