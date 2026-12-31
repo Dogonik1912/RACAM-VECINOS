@@ -120,6 +120,7 @@ begin
 end
 $ingest_role_setup$;
 
+grant usage on schema alert_gps_private to alert_gps_rpc_owner;
 grant usage on schema alert_gps_private to alert_gps_ingest;
 
 
