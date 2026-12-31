@@ -337,7 +337,7 @@ begin
     'alert_gps_private.receive_alert_v1(text,uuid,text,bytea,text)','EXECUTE') then
     raise exception 'client role can execute receive RPC';
   end if;
-end $;
+end $acl$;
 
 -- Exact receipt-to-claim composite binding: a deliberately mismatched receipt
 -- must fail even when issuer/JTI exist. Expected FK violation is tested by
