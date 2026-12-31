@@ -46,6 +46,22 @@ function parseSegment(segment) {
   return parseJsonBytes(decodeBase64url(segment), "invalid_assertion");
 }
 
+export function readAssertionKeyReference(authorization) {
+  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ") ||
+      authorization.length > 8192 || authorization.includes(",")) fail("invalid_assertion");
+  const segments = authorization.slice(7).split(".");
+  if (segments.length !== 3 || segments.some((part) => !part)) fail("invalid_assertion");
+  const header = parseSegment(segments[0]);
+  if (!exactKeys(header, ["alg", "kid", "typ"]) || header.alg !== "ES256" ||
+      header.typ !== "JWT" || typeof header.kid !== "string" ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(header.kid)) fail("invalid_assertion");
+  const claims = parseSegment(segments[1]);
+  if (!claims || typeof claims !== "object" || Array.isArray(claims) ||
+      typeof claims.iss !== "string" || !claims.iss || claims.iss.length > 128 ||
+      /\\s/.test(claims.iss)) fail("invalid_assertion");
+  return Object.freeze({ issuer: claims.iss, keyId: header.kid });
+}
+
 function isUuid(value) {
   return typeof value === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
