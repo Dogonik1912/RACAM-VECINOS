@@ -52,6 +52,13 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 #landing .landing-frame:after{content:"";position:absolute;z-index:5;left:65%;top:71.5%;width:31%;height:17%;background:#07345b;border-radius:10px;pointer-events:none}
 #landing .hit#landingRegister.registered{background:rgba(5,55,48,.9);border:1px solid #70e2c3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:clamp(6px,1.45vw,10px);font-weight:900;line-height:1.05;padding:2px}
 @media(max-width:520px){#landing{gap:8px;padding:0 9px 14px}}
+
+/* ALERTA GPS: panel único, fuera de la portada y adaptable a móviles. */
+#landingGpsForm.gps-modal{position:fixed!important;z-index:2001;top:max(12px,env(safe-area-inset-top));right:12px;bottom:max(12px,env(safe-area-inset-bottom));left:54px;width:auto;max-width:760px;max-height:none;margin:auto;padding:clamp(14px,3vw,22px)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border:1px solid #69c9e8;border-radius:16px;background:#071b36;box-shadow:0 18px 60px #000d;text-align:left;}
+#landingGpsForm[hidden]{display:none!important}
+body.gps-modal-open{overflow:hidden;}
+@media(min-width:621px){#landingGpsForm.gps-modal{left:88px;right:24px;}}
+@media(max-width:420px){#landingGpsForm.gps-modal{left:48px;right:8px;top:8px;bottom:8px;border-radius:12px;}}
 </style></head>
 <body>
 <aside class="argentina-ribbon" aria-label="Bandera argentina institucional vertical"><img src="/assets/bandera-argentina.svg?v=20261230-vertical" alt="Bandera institucional argentina con tres franjas verticales y Sol de Mayo" fetchpriority="high"></aside>
@@ -385,16 +392,22 @@ authClient.auth.onAuthStateChange((event,session)=>{
 (()=>{
 const $gps=id=>document.getElementById(id);
 const gpsPanel=$gps("landingGpsForm"),gpsStatus=$gps("gpsFormStatus");
+// El formulario vive directamente en body para evitar clipping y superposición con la portada.
+document.body.appendChild(gpsPanel);
+gpsPanel.classList.add("gps-modal");
 let gpsCoords=null;
+function openGpsModal(){gpsPanel.hidden=false;document.body.classList.add("gps-modal-open");}
+function closeGpsModal(){gpsPanel.hidden=true;document.body.classList.remove("gps-modal-open");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!gpsPanel.hidden)closeGpsModal();});
 function gpsMessage(text,error=false){gpsStatus.style.display="block";gpsStatus.textContent=text;gpsStatus.style.background=error?"#54232b":"#102e4b";}
 $gps("landingGpsOpen").addEventListener("click",async()=>{
  try{const {data}=await authClient.auth.getSession();if(!data.session){document.getElementById("landingEnter").click();gpsMessage("Ingresá con tu cuenta aprobada para enviar un reporte.");return;}
  $gps("gpsReporter").value=data.session.user.email||"Cuenta registrada";
- gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});
+ openGpsModal();
  }catch(e){gpsPanel.hidden=false;gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}
 });
-$gps("gpsClose").addEventListener("click",()=>{gpsPanel.hidden=true;});
-$gps("memberGpsOpen")?.addEventListener("click",async()=>{try{const {data,error}=await authClient.auth.getSession();if(error||!data.session){gpsMessage("Tu sesión no está activa. Volvé a ingresar para reportar.",true);document.getElementById("landingEnter").click();return;}$gps("gpsReporter").value=data.session.user.email||"Cuenta registrada";document.body.classList.remove("app-open");gpsPanel.hidden=false;gpsPanel.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}});
+$gps("gpsClose").addEventListener("click",closeGpsModal);
+$gps("memberGpsOpen")?.addEventListener("click",async()=>{try{const {data,error}=await authClient.auth.getSession();if(error||!data.session){gpsMessage("Tu sesión no está activa. Volvé a ingresar para reportar.",true);document.getElementById("landingEnter").click();return;}$gps("gpsReporter").value=data.session.user.email||"Cuenta registrada";openGpsModal();}catch(e){gpsMessage("No se pudo comprobar la sesión. Iniciá sesión nuevamente.",true);}});
 $gps("gpsCategorySearch").addEventListener("input",e=>{
  const q=e.target.value.toLocaleLowerCase("es");
  for(const o of $gps("gpsCategory").options)o.hidden=!!q&&!o.textContent.toLocaleLowerCase("es").includes(q);
