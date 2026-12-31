@@ -65,7 +65,8 @@ async function signed(path: string) {
   });
   if (!response.ok) throw new Error("sign_url");
   const data = await response.json();
-  return URL + (data.signedURL?.startsWith("/") ? data.signedURL : "/" + data.signedURL);
+  const signedPath = data.signedURL?.startsWith("/") ? data.signedURL : "/" + data.signedURL;
+  return URL + "/storage/v1" + signedPath;
 }
 
 Deno.serve(async (req: Request) => {
