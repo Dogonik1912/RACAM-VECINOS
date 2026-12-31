@@ -25,8 +25,35 @@
 <section class="panel"><h2>Campo dinámico</h2><label for="fieldParent">Vincular a</label><select id="fieldParent"><option value="">Elegí publicación o tarjeta</option></select><label for="fieldKey">Clave</label><input id="fieldKey" placeholder="ej. telefono"><label for="fieldLabel">Etiqueta</label><input id="fieldLabel"><label for="fieldType">Tipo</label><select id="fieldType"><option>short_text</option><option>long_text</option><option>url</option><option>email</option><option>phone</option><option>date</option><option>number</option><option>boolean</option><option>single_choice</option><option>multi_choice</option></select><label for="fieldValue">Valor</label><input id="fieldValue"><button id="saveField">Guardar campo</button><div id="fields"></div></section>
 <section class="panel"><h2>Biblioteca de imágenes</h2><label for="imageFile">Imagen en formato JPEG, PNG o WebP (máximo 10 MB)</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><label for="imageAlt">Texto alternativo</label><input id="imageAlt"><button id="uploadImage">Subir imagen</button><div id="media"></div></section>
 </div><h2>Publicaciones</h2><div id="items"></div></section>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js"></script>
-<script>
+</main><script>
+(function loadSupabaseLibrary(){
+ const sources=[
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js",
+  "https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js"
+ ];
+ let index=0;
+ function attempt(){
+  if(window.supabase?.createClient){startAdmin();return;}
+  if(index>=sources.length){
+   document.getElementById("sessionLoading").classList.add("hidden");
+   document.getElementById("authPanel").classList.remove("hidden");
+   const box=document.getElementById("authMessage");
+   box.textContent="No se pudo cargar el servicio de autenticación. Revisá la conexión e intentá recargar el panel.";
+   box.classList.remove("hidden");box.classList.add("error");
+   return;
+  }
+  const script=document.createElement("script");
+  const source=sources[index++];
+  let settled=false;
+  const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();attempt();},8000);
+  script.src=source;
+  script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(window.supabase?.createClient)startAdmin();else attempt();};
+  script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();attempt();};
+  document.head.appendChild(script);
+ }
+ attempt();
+})();
+function startAdmin(){
 const SUPABASE_URL="https://rmttldhnccirmvxgbmzw.supabase.co";
 const SUPABASE_KEY="sb_publishable_4kRwDSt7Xuku8aH9U36TBQ_Tk1FtVRT";
 const authClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
@@ -121,4 +148,5 @@ $("uploadImage").onclick=()=>run(async()=>{const file=$("imageFile").files[0];if
 authClient.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>restoreSession(session));});
 setInterval(()=>{if(!$("workspace").classList.contains("hidden"))loadGpsReports();},20000);
 getSessionWithTimeout().then(({data,error})=>{if(error)throw error;return restoreSession(data.session);}).catch(error=>{ $("sessionLoading").classList.add("hidden");$("authPanel").classList.remove("hidden");message("authMessage",error.message||"No se pudo recuperar la sesión.",true);});
+}
 </script></body></html>
