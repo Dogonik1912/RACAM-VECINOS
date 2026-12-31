@@ -90,7 +90,7 @@ begin
   rejected := false;
   begin
     perform alert_gps_private.accept_transfer_receipt_v1(
-      '60000000-0000-4000-8000-000000000005',grant_id,origin_id,dest_id,incident,2,
+      '60000000-0000-4000-8000-000000000005',v_grant_id,origin_id,dest_id,incident,2,
       'ARTIFACTRECEIPTJTI001',decode(repeat('ee',32),'hex'),now(),'[]'::jsonb
     );
   exception when others then
@@ -102,7 +102,7 @@ begin
   rejected := false;
   begin
     perform alert_gps_private.accept_transfer_receipt_v1(
-      '60000000-0000-4000-8000-000000000006',grant_id,origin_id,dest_id,incident,2,
+      '60000000-0000-4000-8000-000000000006',v_grant_id,origin_id,dest_id,incident,2,
       'ARTIFACTRECEIPTJTI002',decode(repeat('ee',32),'hex'),now(),
       jsonb_build_array(jsonb_build_object('attachment_id','60000000-0000-4000-8000-000000000099','sha256',repeat('aa',64)))
     );
