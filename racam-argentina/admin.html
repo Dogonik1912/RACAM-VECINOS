@@ -53,6 +53,7 @@ function renderGpsReports(){
 }
 async function loadGpsReports(){try{const d=await gpsRequest();gpsReports=d.reports||[];renderGpsReports();}catch(e){$("gpsUnread").textContent=e.message;$("gpsReports").innerHTML='<p class="notice error">'+escGps(e.message)+'</p>';}}
 $("gpsRefresh").addEventListener("click",loadGpsReports);
+$("gpsReports").addEventListener("toggle",async e=>{const d=e.target.closest("details[data-gps-detail]");if(!d||!d.open)return;const r=gpsReports.find(x=>x.id===d.dataset.gpsDetail);if(!r||r.reviewed_at)return;try{await gpsRequest("POST",{action:"review",id:r.id});await loadGpsReports();}catch(err){$("gpsUnread").textContent=err.message;}},true);
 $("gpsReports").addEventListener("click",async e=>{const b=e.target.closest("[data-gps-review]");if(!b)return;b.disabled=true;try{await gpsRequest("POST",{action:"review",id:b.dataset.gpsReview});await loadGpsReports();}catch(err){alert(err.message)}finally{b.disabled=false;}});
 
 function renderAdmins(admins){$("adminsList").innerHTML=admins.length?admins.map(a=>'<div class="entry"><strong>'+safe(a.email)+'</strong><span class="muted small">'+(a.role==="national_admin"?"Administrador nacional":"Subadministrador nacional")+'</span>'+(a.role==="national_supervisor"?'<button class="danger" data-revoke-admin="'+safe(a.id)+'">Revocar acceso</button>':"")+'</div>').join(""):'<p class="muted">Todavía no hay subadministradores designados.</p>';}
