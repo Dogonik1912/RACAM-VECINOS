@@ -1,0 +1,5 @@
+# Supabase CLI configuration for the national project.
+# This endpoint is machine-to-machine and authenticates every request with
+# the registered community ES256 JWS; Supabase user JWT verification is off.
+[functions.national-alert-ingest]
+verify_jwt = false
