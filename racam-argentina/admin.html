@@ -81,7 +81,21 @@ function renderGpsReports(){
  const host=$("gpsReports"),unread=gpsReports.filter(x=>!x.reviewed_at).length;
  $("gpsUnread").textContent=unread?unread+" reporte(s) nuevo(s) sin revisar":"Sin reportes nuevos pendientes de revisión.";
  $("gpsReportsPanel").classList.toggle("has-unread",unread>0);
- host.innerHTML=gpsReports.length?gpsReports.map(r=>'<article class="gps-report '+(!r.reviewed_at?'unread':'')+'"><details data-gps-detail="'+escGps(r.id)+'"><summary>'+(!r.reviewed_at?'🔴 NUEVO · ':'')+escGps(r.community)+' · '+escGps(categoryLabelGps(r.category_code))+' · '+escGps(new Date(r.created_at).toLocaleString("es-AR"))+'</summary><p style="white-space:pre-wrap">'+escGps(r.description)+'</p><div class="muted">ID: '+escGps(r.id)+' +'</div><div>'+((r.photos||[]).map(u=>'<a href="'+escGps(u)+'" target="_blank" rel="noopener"><img src="'+escGps(u)+'" alt="Fotografía adjunta al reporte"></a>').join('')||'<span class="muted">Sin fotografías adjuntas.</span>')+'</div>'+(!r.reviewed_at?'<button type="button" class="danger" data-gps-review="'+escGps(r.id)+'">Marcar como revisado</button>':'<span class="muted">Revisado</span>')+'</details></article>').join(""):'<p class="muted">Todavía no se recibieron reportes GPS.</p>';
+ host.replaceChildren();
+ if(!gpsReports.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Todavía no se recibieron reportes GPS.";host.append(empty);return;}
+ gpsReports.forEach(r=>{
+  const article=document.createElement("article");article.className="gps-report"+(r.reviewed_at?"":" unread");
+  const details=document.createElement("details");details.dataset.gpsDetail=r.id;
+  const summary=document.createElement("summary");summary.textContent=(r.reviewed_at?"":"🔴 NUEVO · ")+safe(r.community)+" · "+categoryLabelGps(r.category_code)+" · "+new Date(r.created_at).toLocaleString("es-AR");
+  const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=safe(r.description);
+  const meta=document.createElement("div");meta.className="muted";meta.textContent="ID: "+safe(r.id);
+  const photos=document.createElement("div");
+  if(Array.isArray(r.photos)&&r.photos.length){r.photos.forEach(url=>{const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";const img=document.createElement("img");img.src=url;img.alt="Fotografía adjunta al reporte";link.append(img);photos.append(link);});}
+  else{const emptyPhoto=document.createElement("span");emptyPhoto.className="muted";emptyPhoto.textContent="Sin fotografías adjuntas.";photos.append(emptyPhoto);}
+  details.append(summary,description,meta,photos);
+  if(!r.reviewed_at){const button=document.createElement("button");button.type="button";button.className="danger";button.dataset.gpsReview=r.id;button.textContent="Marcar como revisado";details.append(button);}else{const reviewed=document.createElement("span");reviewed.className="muted";reviewed.textContent="Revisado";details.append(reviewed);}
+  article.append(details);host.append(article);
+ });
 }
 async function loadGpsReports(){try{const d=await gpsRequest();gpsReports=d.reports||[];renderGpsReports();}catch(e){$("gpsUnread").textContent=e.message;$("gpsReports").innerHTML='<p class="notice error">'+escGps(e.message)+'</p>';}}
 $("gpsRefresh").addEventListener("click",loadGpsReports);
