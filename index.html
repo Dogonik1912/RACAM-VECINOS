@@ -48,8 +48,7 @@ h2{margin:0 0 6px;font-size:23px}.grid{display:grid;grid-template-columns:repeat
 #landing .hit{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #landing .hit#landingEnter{z-index:8}
 #landing .hit#landingInstall,#landing .hit#landingRegister{z-index:9}
-/* La portada original tiene el botón naranja de registro incrustado en la imagen. Se tapa y el registro queda como opción secundaria desde la pantalla de acceso. */
-#landing .landing-frame:after{content:"";position:absolute;z-index:5;left:65%;top:71.5%;width:31%;height:17%;background:#07345b;border-radius:10px;pointer-events:none}
+/* Se eliminó la capa azul superpuesta de la portada. */
 #landing .hit#landingRegister.registered{background:rgba(5,55,48,.9);border:1px solid #70e2c3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:clamp(6px,1.45vw,10px);font-weight:900;line-height:1.05;padding:2px}
 @media(max-width:520px){#landing{gap:8px;padding:0 9px 14px}}
 
