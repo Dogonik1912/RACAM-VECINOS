@@ -81,7 +81,48 @@ begin
   end if;
 end
 $role_setup$;
-grant usage on schema alert_gps_private to alert_gps_rpc_owner;
+-- Dedicated direct-Postgres principal for the national Edge Function.
+-- LOGIN is required for a database connection; no password is embedded here.
+-- Provision its password out-of-band, then store a custom connection string
+-- only as the Edge Function secret ALERT_GPS_DATABASE_URL. Never use the
+-- broad SUPABASE_DB_URL or service_role as this connection identity.
+do $ingest_role_setup$
+declare
+  v_created boolean := false;
+begin
+  if current_user <> 'postgres' then
+    raise exception 'M001 must run as the Supabase postgres migration role';
+  end if;
+
+  if not exists (select 1 from pg_roles where rolname = 'alert_gps_ingest') then
+    create role alert_gps_ingest
+      login noinherit nosuperuser nocreatedb nocreaterole
+      noreplication nobypassrls;
+    v_created := true;
+  end if;
+
+  if exists (
+    select 1 from pg_roles
+    where rolname = 'alert_gps_ingest'
+      and (rolsuper or not rolcanlogin or rolcreatedb or rolcreaterole
+        or rolreplication or rolbypassrls or rolinherit)
+  ) then
+    raise exception 'ingest connection role attributes are not least-privilege';
+  end if;
+
+  if exists (
+    select 1 from pg_auth_members m
+    join pg_roles r on r.oid = m.roleid
+    where r.rolname = 'alert_gps_ingest'
+      and (m.set_option or m.inherit_option)
+  ) then
+    raise exception 'ingest connection role has an assumable or inheritable membership';
+  end if;
+end
+$ingest_role_setup$;
+
+grant usage on schema alert_gps_private to alert_gps_ingest;
+
 
 create table alert_gps_private.alert_community_registry (
   id uuid primary key default gen_random_uuid(),
@@ -281,8 +322,10 @@ begin
 end;
 $function$;
 
--- Defense in depth. No direct client access. The backend receives read-only
--- access to the public-key registry; all writes go through the atomic RPC.
+-- Defense in depth. The dedicated Edge connection role can read only
+-- the issuer/key registry and invoke the atomic RPC. It cannot access
+-- operational tables directly; anon/authenticated and service_role receive
+-- no grants. The private schema is not exposed through the Data API.
 alter table alert_gps_private.alert_community_registry enable row level security;
 alter table alert_gps_private.alert_community_keys enable row level security;
 alter table alert_gps_private.alert_incidents enable row level security;
@@ -297,17 +340,24 @@ alter table alert_gps_private.alert_jti_claims force row level security;
 alter table alert_gps_private.alert_event_receipts force row level security;
 alter table alert_gps_private.alert_incident_events force row level security;
 
+create policy alert_gps_ingest_registry_read
+  on alert_gps_private.alert_community_registry
+  for select to alert_gps_ingest using (true);
+create policy alert_gps_ingest_keys_read
+  on alert_gps_private.alert_community_keys
+  for select to alert_gps_ingest using (true);
+
 revoke all on all tables in schema alert_gps_private
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated, service_role, alert_gps_ingest;
 grant select on
   alert_gps_private.alert_community_registry,
   alert_gps_private.alert_community_keys
-to service_role;
+to alert_gps_ingest;
 
 revoke all on function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
-  from public, anon, authenticated;
+  from public, anon, authenticated, service_role, alert_gps_ingest;
 grant execute on function alert_gps_private.receive_alert_v1(text, uuid, text, bytea, text)
-  to service_role;
+  to alert_gps_ingest;
 
 
 -- PostgreSQL requires the new owner to have CREATE on the containing schema
