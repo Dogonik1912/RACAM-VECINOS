@@ -54,11 +54,31 @@ jobs:
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/alert-gps-runtime.deno.ts" supabase/functions/_shared/alert-gps-runtime.deno.ts
           cp "$GITHUB_WORKSPACE/prototypes/alert-gps-ingest/supabase-edge-smoke/index.ts" supabase/functions/alert-gps-ingest/index.ts
           printf '\n[functions.alert-gps-ingest]\nverify_jwt = false\n' >> supabase/config.toml
-          node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); const fs=require("fs"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/supabase/functions/.env", "ALERT_GPS_TEST_JWK="+JSON.stringify(JSON.stringify(f.jwk))+"\n"); const b=Buffer.from(f.rawBody.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-f.rawBody.length%4)%4),"base64"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/request.json",b); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/authorization.txt",f.authorization);'
+          node -e 'const f=require("/tmp/alert-gps-node-fixture.json"); const fs=require("fs"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/supabase/functions/alert-gps-ingest/.env", "ALERT_GPS_TEST_JWK="+JSON.stringify(JSON.stringify(f.jwk))+"\n"); const b=Buffer.from(f.rawBody.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-f.rawBody.length%4)%4),"base64"); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/request.json",b); fs.writeFileSync("/tmp/racam-alert-gps-edge-smoke/authorization.txt",f.authorization);'
 
       - name: Iniciar stack Supabase local sin vincular proyectos
         working-directory: /tmp/racam-alert-gps-edge-smoke
         run: supabase start
+
+      - name: Servir explícitamente la función ALERTA GPS en el runtime local
+        working-directory: /tmp/racam-alert-gps-edge-smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup supabase functions serve --no-verify-jwt > /tmp/racam-alert-gps-edge-smoke/edge-runtime.log 2>&1 &
+          echo $! > /tmp/racam-alert-gps-edge-smoke/edge-runtime.pid
+          URL='http://127.0.0.1:54321/functions/v1/alert-gps-ingest'
+          for attempt in $(seq 1 45); do
+            STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 --request GET "$URL" || true)"
+            if [[ "$STATUS" == "405" ]]; then
+              echo "Local Edge Runtime is serving alert-gps-ingest."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Local Edge Runtime did not load alert-gps-ingest; safe diagnostics:"
+          grep -Ei 'error|failed|module|listening|serving|deno' /tmp/racam-alert-gps-edge-smoke/edge-runtime.log | tail -n 30 || true
+          exit 1
 
       - name: Aplicar SQL borrador solo en PostgreSQL local y sembrar emisor sintético
         working-directory: /tmp/racam-alert-gps-edge-smoke
@@ -111,15 +131,22 @@ jobs:
           fi
           AUTHORIZATION="$(cat authorization.txt)"
           URL='http://127.0.0.1:54321/functions/v1/alert-gps-ingest'
-          CURL_EXIT=0
-          STATUS="$(curl --silent --show-error --max-time 30 --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
+          set +e
+          STATUS="$(curl --silent --max-time 30 --output /tmp/alert-gps-edge-response.json --write-out '%{http_code}' \
             --request POST "$URL" --header "apikey: $ANON_KEY" \
             --header "Authorization: $AUTHORIZATION" --header 'Content-Type: application/json' \
-            --data-binary @request.json)" || CURL_EXIT=$?
+            --data-binary @request.json 2>/tmp/alert-gps-curl-error.txt)"
+          CURL_EXIT=$?
+          set -e
           RESPONSE="$(cat /tmp/alert-gps-edge-response.json 2>/dev/null || true)"
           if [[ "$CURL_EXIT" != "0" || "$STATUS" != "202" || "$RESPONSE" != '{"code":"accepted"}' ]]; then
             SAFE_CODE="$(printf '%s' "$RESPONSE" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')"
-            echo "Durable receive failed: curl_exit=$CURL_EXIT HTTP=${STATUS:-not_received} response_code=${SAFE_CODE:-unavailable}"
+            RESPONSE_BYTES="$(wc -c < /tmp/alert-gps-edge-response.json 2>/dev/null || echo 0)"
+            echo "Durable receive failed: curl_exit=$CURL_EXIT HTTP=${STATUS:-not_received} response_code=${SAFE_CODE:-unavailable} response_bytes=$RESPONSE_BYTES"
+            if [[ -s /tmp/alert-gps-curl-error.txt ]]; then
+              sed -E 's/(token|key|authorization|password)[=: ]+[^ ]+/\1=[REDACTED]/Ig' /tmp/alert-gps-curl-error.txt
+            fi
+            grep -Ei 'error|failed|module|exception|deno' /tmp/racam-alert-gps-edge-smoke/edge-runtime.log | tail -n 25 || true
             exit 1
           fi
           COUNTS="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 <<'SQL'
