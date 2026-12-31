@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const photos = await db().begin(async (tx) => {
       await tx.unsafe("set local role service_role");
       const rows = await tx.unsafe(
-        "select unnest(i.attachment_paths)::text as attachment_path from racam_alert_bridge.incidents i " +
+        "select i.description, unnest(i.attachment_paths)::text as attachment_path from racam_alert_bridge.incidents i " +
         "join racam_alert_bridge.communities c on c.id=i.community_id " +
         "where i.created_at between ($1::timestamptz - interval '2 seconds') and ($1::timestamptz + interval '2 seconds') " +
         "and i.category_code=$2 and c.community_slug='tafi-del-valle' and c.status='active' " +
@@ -77,7 +77,12 @@ Deno.serve(async (req: Request) => {
         [publicIncident.received_at, publicIncident.category_code],
       );
       console.info("public-media attachment lookup", { received_at: publicIncident.received_at, category: publicIncident.category_code, row_count: rows.length, first_value_type: rows.length ? typeof rows[0].attachment_path : "none" });
-      if (rows.length === 0) return [];
+      if (rows.length === 0) return { description: "", photos: [] };
+      const rawDescription = typeof rows[0].description === "string" ? rows[0].description : "";
+      const description = rawDescription
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[dato personal oculto]")
+        .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, "[dato personal oculto]")
+        .slice(0, 1200);
       const signedPhotos = [];
       for (const row of rows.slice(0, 5)) {
         const path = row.attachment_path;
@@ -86,9 +91,9 @@ Deno.serve(async (req: Request) => {
         }
       }
       console.info("public-media signing result", { candidate_count: rows.length, signed_count: signedPhotos.length });
-      return signedPhotos;
+      return { description, photos: signedPhotos };
     });
-    return reply(200, { photos }, origin);
+    return reply(200, photos, origin);
   } catch (error) {
     console.error("national-alert-public-media failed", error instanceof Error ? error.message : "unknown_error");
     return reply(503, { error: "temporary_failure" }, origin);
