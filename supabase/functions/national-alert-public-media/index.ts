@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.5";
 
-const URL = Deno.env.get("SUPABASE_URL") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const DATABASE_URL = Deno.env.get("ALERT_GPS_DATABASE_URL") || Deno.env.get("SUPABASE_DB_URL") || "";
 const ORIGINS = new Set(["https://racam-argentina.vercel.app"]);
@@ -19,13 +19,13 @@ const reply = (status: number, body: unknown, origin: string | null) =>
 
 let sql: ReturnType<typeof postgres> | null = null;
 function db() {
-  if (!DATABASE_URL || !SERVICE || !URL) throw new Error("not_configured");
+  if (!DATABASE_URL || !SERVICE || !SUPABASE_URL) throw new Error("not_configured");
   if (!sql) sql = postgres(DATABASE_URL, { max: 1, idle_timeout: 10, connect_timeout: 5, ssl: "require", prepare: false });
   return sql;
 }
 async function signPhoto(path: string) {
   const safePath = path.split("/").map(encodeURIComponent).join("/");
-  const response = await fetch(URL + "/storage/v1/object/sign/alert-gps-private/" + safePath, {
+  const response = await fetch(SUPABASE_URL + "/storage/v1/object/sign/alert-gps-private/" + safePath, {
     method: "POST",
     headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE, "Content-Type": "application/json" },
     body: JSON.stringify({ expiresIn: 3600 }),
@@ -34,7 +34,7 @@ async function signPhoto(path: string) {
   const data = await response.json();
   if (typeof data.signedURL !== "string" || !data.signedURL) throw new Error("photo_sign_invalid");
   const signedPath = data.signedURL.startsWith("/") ? data.signedURL : "/" + data.signedURL;
-  return URL + "/storage/v1" + signedPath;
+  return SUPABASE_URL + "/storage/v1" + signedPath;
 }
 
 Deno.serve(async (req: Request) => {
