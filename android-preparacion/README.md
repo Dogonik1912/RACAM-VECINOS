@@ -45,7 +45,7 @@ Los comandos anteriores crean y sincronizan el proyecto Android de esa app; toda
 
 ## Versiones y configuración
 
-Los tres paquetes Capacitor (core, Android y CLI) están declarados en la misma línea mayor 8.x. La configuración usa un `webDir` local (`www`) y no define `server.url`, para evitar que la app instalada cargue accidentalmente la web de producción en lugar de sus archivos empaquetados.
+Los tres paquetes Capacitor (core, Android y CLI) están declarados en la misma línea mayor 9.x. La configuración usa un `webDir` local (`www`) y no define `server.url`, para evitar que la app instalada cargue accidentalmente la web de producción en lugar de sus archivos empaquetados.
 
 ## Reglas de seguridad y publicación
 
