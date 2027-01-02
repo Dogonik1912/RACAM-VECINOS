@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const COMMUNITY_ID = "5a9366ba-104c-408b-b8fb-267682599a92";
-const ORIGINS = new Set([
+const ORIGINS = new Set(["https://localhost",
   "https://racam-vecinos.vercel.app",
   "https://racam-vecinos-elgallegodogonik5-4647.vercel.app"
 ]);
