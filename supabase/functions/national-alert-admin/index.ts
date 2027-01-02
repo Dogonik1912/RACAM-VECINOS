@@ -73,7 +73,10 @@ async function signed(path: string) {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
+  if (req.method === "OPTIONS") {
+    if (!allowed(origin)) return new Response(null, { status: 403, headers: cors(origin) });
+    return new Response("ok", { headers: cors(origin) });
+  }
   if (!allowed(origin)) return reply(403, { error: "origin_not_allowed" }, origin);
   try {
     const actor = await admin(req);
