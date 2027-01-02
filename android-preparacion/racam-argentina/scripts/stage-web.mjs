@@ -35,7 +35,7 @@ const htmlFiles = files.filter(file => file.endsWith('.html'));
 const missing = new Set();
 for (const htmlFile of htmlFiles) {
   const html = await readFile(path.join(outputRoot, htmlFile), 'utf8');
-  const refs = [...html.matchAll(/(?:src|href|action)\s*=\s*["']([^"']+)["']/gi)].map(match => match[1]);
+  const refs = [...html.matchAll(/(?:^|\\s)(?:src|href|action)\\s*=\\s*["']([^"']+)["']/gi)].map(match => match[1]);
   for (const raw of refs) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) continue;
     const clean = raw.split(/[?#]/, 1)[0] || '/';
