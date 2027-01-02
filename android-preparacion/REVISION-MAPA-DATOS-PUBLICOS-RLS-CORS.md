@@ -111,3 +111,38 @@ Se consultaron ambos proyectos existentes en modo de lectura. No se leyeron fila
 ### Estado de cambios
 
 Esta ampliación es una auditoría de metadatos y definiciones desplegadas. No se cambiaron Edge Functions, SQL, políticas, buckets, claves, Auth, datos, Storage ni despliegues. No se crearon ramas Supabase ni recursos nuevos. La preparación Android sigue aislada en GitHub.
+
+
+## Verificación adicional de Storage, permisos y consumo del mapa — 2027-01-02
+
+Se completó una consulta de metadatos en el proyecto nacional; no se listaron objetos ni se descargaron archivos.
+
+### Resultado de políticas y permisos
+
+- La consulta de `pg_policies` para `storage.objects` devolvió **cero políticas RLS**.
+- `storage.objects` tiene RLS activado (`relrowsecurity=true`) y no forzado (`relforcerowsecurity=false`).
+- Los roles `anon`, `authenticated` y `service_role` tienen grants SQL de SELECT/INSERT/UPDATE/DELETE sobre `storage.objects`. Estos grants por sí solos no permiten saltar RLS.
+- Al no existir políticas RLS en `storage.objects`, los roles ordinarios `anon` y `authenticated` no tienen una regla que autorice el acceso a objetos por SQL/Storage API; el bucket `alert-gps-private` además está marcado `public=false`. La ruta administrativa usa enlaces firmados generados del lado servidor después de autenticación.
+- En los esquemas privados, `anon` y `authenticated` no tienen USAGE. `service_role` tiene USAGE en `racam_alert_bridge`, pero no en `alert_gps_private`; las tablas inspeccionadas tienen RLS habilitado y forzado. La recepción y lectura privada usa funciones/roles de backend, no acceso directo de los clientes.
+- La ausencia de políticas en Storage es un resultado actual de catálogo, no una recomendación para añadir políticas amplias. No crear políticas genéricas ni hacer público el bucket.
+
+### Confirmación del flujo público del mapa
+
+Se recuperó `racam-argentina/alerta-gps.html` desde `main` (solo lectura):
+
+- Al abrir cada marcador, el navegador llama a `/functions/v1/national-alert-public-media?id=...` con la clave pública, sin bearer token de sesión.
+- Si la respuesta incluye `description`, el cliente la muestra; si incluye `photos`, crea enlaces e imágenes desde las URLs recibidas.
+- Por lo tanto, el endpoint público de versión 8 sí es el camino directo de exposición confirmado, no una ruta administrativa que requiera iniciar sesión.
+- La sección de privacidad del mapa actualmente promete que al abrir un punto se muestran fotografías, lo que contradice el objetivo de mantener los adjuntos privados.
+
+### Corrección propuesta, todavía no aplicada
+
+1. En `national-alert-public-media`, dejar de consultar `racam_alert_bridge.incidents`, dejar de correlacionar por timestamp/categoría y dejar de firmar URLs. El endpoint público no debe devolver descripción ni fotos. Como protección inmediata compatible con clientes antiguos, responder un estado de retirada (por ejemplo 410) sin datos del expediente; alternativa preferible es eliminar la llamada del cliente y retirar la función tras verificar que ningún otro cliente depende de ella.
+2. En `racam-argentina/alerta-gps.html`, quitar el evento `popupopen` que llama a `loadIncidentPhotos`, la función de carga de descripción/fotos y el mensaje que anuncia fotografías públicas. El popup queda limitado a categoría, comunidad, CP y fecha que ya provienen de la tabla minimizada. Ajustar el texto de privacidad para aclarar que el mapa público no muestra descripción libre ni adjuntos.
+3. Mantener el acceso a fotos y descripción completa únicamente en `national-alert-admin`, que exige bearer token validado contra Auth y rol nacional activo. Revisar que el control de rol no acepte cuentas revocadas ni roles de otras comunidades.
+4. Antes de publicar una futura versión, definir procesamiento seguro de imágenes: decodificar y re-encodificar JPEG/PNG/WebP, eliminar EXIF y metadatos, limitar dimensiones y validar el formato real por contenido; no confiar solo en `File.type` ni en el MIME declarado. Los originales deben seguir privados y el panel administrativo debe entregar imágenes saneadas o servirlas con controles de acceso adecuados.
+5. Probar mapa sin sesión, sesión vecinal, rol administrativo válido, rol revocado y usuario de otra comunidad; verificar que solo el panel autorizado obtiene expedientes y fotos. No enviar reportes de prueba a producción.
+
+### Límites de esta verificación
+
+No se modificaron HTML, Edge Functions, SQL, políticas RLS, Storage, Auth, claves, datos ni configuración de producción. No se desplegó nada ni se ejecutaron operaciones facturables. La propuesta se documenta dentro de `android-preparacion/` en la rama aislada; no se cambia `main` ni las webs publicadas.
