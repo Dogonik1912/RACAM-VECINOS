@@ -256,3 +256,38 @@ El endpoint `national-alert-admin` v5 exige bearer token válido y rol activo en
 ## 8. Estado de producción y separación de cambios
 
 La inspección confirma que los despliegues activos siguen en versión emisor v4, receptor v5, admin v5 y public-media v8. Ninguno fue modificado por esta tarea. Los únicos cambios nuevos son documentación bajo `android-preparacion/` en la rama `preparacion-android`. No se alteró `main`, los proyectos Supabase, el Storage, la base, Auth, las Edge Functions, Vercel ni el PR Android.
+
+
+## 9. Revisión SQL del registro y consistencia Storage/PostgreSQL — 2027-01-02
+
+Se inspeccionaron las definiciones de `racam_alert_bridge.receive_v1` y `lookup_key`, además de las columnas/relaciones de las tablas del esquema. No se consultaron filas de incidentes ni datos de residentes.
+
+### Confirmaciones
+
+- Hay dos sobrecargas de `receive_v1`. La función activa del bridge llama a la variante de 12 argumentos, que incluye reporter UUID, descripción y rutas de adjuntos. Esa variante inserta el expediente privado y el punto minimizado del mapa dentro de la misma transacción PostgreSQL.
+- La función SQL valida emisor/clave activa, JTI, hash de 32 bytes, coordenadas, CP 4137, reporter UUID, descripción y patrón de las rutas de adjuntos. No comprueba que los objetos existan en Storage ni inspecciona sus bytes.
+- La clave de idempotencia del expediente es (community_id, incident_id); el replay se controla por (community_id, jti).
+- El bridge sube objetos antes de llamar a SQL. Si SQL devuelve `replay_detected`, `idempotency_conflict` o `duplicate`, o si la operación falla después de la subida, los objetos pueden quedar huérfanos. La ruta incluye un incident UUID aleatorio, por lo que no se sobrescribe un archivo anterior.
+- La función SQL no hace una transacción distribuida con Storage. Un rollback de PostgreSQL no borra objetos ya subidos.
+
+### Corrección requerida para el flujo de adjuntos
+
+No borrar objetos a ciegas cuando hay un timeout ambiguo: PostgreSQL podría haber confirmado el expediente aunque la respuesta se haya perdido. La implementación debe distinguir resultados concluyentes de resultados inciertos.
+
+1. Generar y validar todos los adjuntos saneados en memoria temporal, antes de subir cualquiera.
+2. Subirlos a rutas de staging únicas, privadas y no predecibles, bajo un prefijo separado del árbol definitivo.
+3. Ejecutar la operación SQL idempotente con estado explícito de recepción (por ejemplo, `pending_media`), hash del payload y referencia a las rutas staging. La transición a `accepted` debe ocurrir solo cuando todos los adjuntos estén confirmados.
+4. Finalizar el movimiento/copia a rutas definitivas y verificar cada objeto; luego marcar el expediente como `media_ready`. Si el proveedor no ofrece rename atómico, tratarlo como copy + verify + delete.
+5. En respuestas SQL concluyentes de rechazo/replay/conflicto, borrar los staging creados por esa petición y verificar el borrado. En timeout o desconexión, no borrar de inmediato: consultar por la clave idempotente desde un proceso confiable y reconciliar.
+6. Incorporar una tarea de limpieza idempotente para staging vencido y objetos sin referencia, con ventana de gracia, registro de auditoría y límites estrictos al prefijo de la comunidad. No eliminar objetos definitivos referenciados por expedientes aceptados.
+7. El mapa público solo debe recibir/presentar el punto minimizado una vez que el expediente haya alcanzado el estado aceptado definido por el flujo nuevo.
+
+Este protocolo requiere un cambio coordinado de esquema, Edge Function y Storage. No es un parche seguro de una sola línea ni debe aplicarse directamente sobre producción sin migración revisada, pruebas de recuperación y rollback.
+
+### Alcance del panel administrativo
+
+El código desplegado de `national-alert-admin` consulta únicamente `community_slug='tafi-del-valle'`. La base ya modela comunidades y claves por comunidad, pero el endpoint no implementa selección nacional ni autorización por ámbito. No basta con quitar el filtro SQL: debe existir una matriz de permisos que determine qué rol puede leer/revisar qué comunidad, y toda consulta y acción debe aplicar ese ámbito en servidor. El panel debe devolver únicamente adjuntos saneados y nunca usar IDs o slugs enviados por el navegador como autorización.
+
+### Estado
+
+Esta sección documenta el diseño de reparación a partir de definiciones reales. No se ejecutaron migraciones, no se cambiaron funciones, no se subieron ni borraron objetos, y no se leyeron reportes.
