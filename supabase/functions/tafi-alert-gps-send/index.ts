@@ -7,6 +7,37 @@ const ORIGINS=new Set(["https://localhost","https://racam-vecinos.vercel.app","h
 const allowed=(o:string|null)=>!!o&&(ORIGINS.has(o)||/^https:\/\/racam-vecinos-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(o));
 const cors=(o:string|null)=>({"access-control-allow-origin":o===null?"*":allowed(o)?o:"null","access-control-allow-headers":"authorization, content-type, apikey","access-control-allow-methods":"POST, OPTIONS","vary":"Origin"});
 const reply=(status:number,body:unknown,o:string|null)=>new Response(JSON.stringify(body),{status,headers:{...cors(o),"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"}});
+function sanitizeWebpMetadata(input:Uint8Array):Uint8Array{
+  const ascii=(start:number)=>String.fromCharCode(...input.subarray(start,start+4));
+  if(input.length<20||ascii(0)!=="RIFF"||ascii(8)!=="WEBP")throw new Error("invalid_webp");
+  const chunks:{type:string;data:Uint8Array}[]=[];
+  let offset=12,hasImage=false;
+  while(offset+8<=input.length){
+    const type=ascii(offset),size=new DataView(input.buffer,input.byteOffset+offset+4,4).getUint32(0,true);
+    const start=offset+8,end=start+size;
+    if(end>input.length)throw new Error("invalid_webp");
+    const data=input.slice(start,end);
+    if(type==="VP8 "||type==="VP8L"||type==="VP8X")hasImage=true;
+    if(type==="VP8X"){
+      if(data.length<10)throw new Error("invalid_webp");
+      data[0]&=~0x0c; // clear EXIF and XMP metadata-present flags
+    }
+    if(type!=="EXIF"&&type!=="XMP ")chunks.push({type,data});
+    offset=end+(size&1);
+  }
+  if(offset!==input.length||!hasImage)throw new Error("invalid_webp");
+  const length=12+chunks.reduce((n,c)=>n+8+c.data.length+(c.data.length&1),0);
+  const output=new Uint8Array(length),view=new DataView(output.buffer);
+  output.set([82,73,70,70],0);view.setUint32(4,length-8,true);output.set([87,69,66,80],8);
+  let at=12;
+  for(const chunk of chunks){
+    for(let i=0;i<4;i++)output[at+i]=chunk.type.charCodeAt(i);
+    view.setUint32(at+4,chunk.data.length,true);output.set(chunk.data,at+8);
+    at+=8+chunk.data.length;
+    if(chunk.data.length&1)output[at++]=0;
+  }
+  return output;
+}
 function b64u(b:Uint8Array){let x="";for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(x).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");}
 function decodeB64(s:string){const b=atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0));}
 Deno.serve(async(req:Request)=>{
@@ -37,10 +68,13 @@ Deno.serve(async(req:Request)=>{
   const attachments:any[]=[];
   const photoBytes:Uint8Array[]=[];
   for(const file of photos){
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2*1024*1024)return reply(400,{code:"invalid_attachment"},origin);
-    const bytes=new Uint8Array(await file.arrayBuffer());
+    // The browser re-encodes photos to WebP; strip any EXIF/XMP chunks again
+    // server-side because client-side sanitation alone is not a trust boundary.
+    if(file.type!=="image/webp"||file.size>2*1024*1024)return reply(400,{code:"invalid_attachment"},origin);
+    const original=new Uint8Array(await file.arrayBuffer());
+    const bytes=sanitizeWebpMetadata(original);
     const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-    attachments.push({sha256:b64u(digest),content_type:file.type,size:bytes.length});
+    attachments.push({sha256:b64u(digest),content_type:"image/webp",size:bytes.length});
     photoBytes.push(bytes);
   }
   let jwk:any;try{jwk=JSON.parse(PRIVATE_RAW);}catch{return reply(503,{code:"sender_not_configured"},origin);}
