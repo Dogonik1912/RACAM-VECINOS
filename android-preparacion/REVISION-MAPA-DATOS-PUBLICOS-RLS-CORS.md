@@ -53,3 +53,27 @@ Para completar la corrección real hacen falta las definiciones desplegadas de:
 - políticas del bucket `alert-gps-private`.
 
 No se modificaron HTML web, Edge Functions, SQL, tablas, RLS, Storage, claves, datos, Vercel ni Supabase. No se ejecutaron despliegues, instalaciones ni operaciones con costo. Este informe permanece aislado en `android-preparacion/`.
+
+
+## Verificación incremental del repositorio — 2027-01-02
+
+Se inspeccionó el árbol Git completo de `main` y se contrastó con el código fuente de las funciones nacionales:
+
+- `supabase/migrations/` contiene cinco migraciones versionadas: registro inicial, avisos, gestiones, rate limit atómico y unicidad de identificadores. Ninguna define `racam_national_directory_payload`, `alert_gps_map_incidents`, el esquema `racam_alert_bridge` ni políticas del bucket `alert-gps-private`.
+- `supabase/functions/` contiene `national-directory`, `national-alert-admin`, `national-alert-ingest` y `national-alert-public-media`; no contiene una carpeta/función `tafi-alert-gps-send`. El HTML de Tafí sí llama a ese endpoint, por lo que su implementación no está recuperable en el árbol Git inspeccionado.
+- Los archivos `docs/sql-drafts/0001...` y `0002...` son borradores de diseño, no migraciones aplicadas. El segundo crea un esquema privado de recepción nacional distinto; no define la RPC del directorio ni la vista pública de mapa y no demuestra el estado desplegado.
+- La función `national-directory` admite un patrón de previews en el preflight OPTIONS, pero el GET exige pertenencia exacta a `ALLOWED_ORIGINS`. Es una inconsistencia reproducible en el código: ciertos previews pasan OPTIONS y luego reciben 403 en GET.
+- `national-alert-public-media` recupera la descripción original y rutas de adjuntos, firma URLs de objetos del bucket privado y devuelve hasta cinco fotos sin autenticación de usuario. La sanitización de texto por patrones no garantiza anonimización; además, las imágenes pueden revelar información por sí mismas.
+- La página pública del mapa solicita esas fotos/descripción al abrir un punto. Por tanto, el flujo no se limita a los metadatos minimizados que el texto de privacidad de la página promete.
+
+## Correcciones preparadas y límites de aplicación
+
+1. **Directorio:** no se creó una RPC sustituta ni se modificó la llamada. Sin la definición SQL real y su resultado de producción no es seguro inferir tipos, tablas, permisos o contrato de respuesta. La corrección debe ser una proyección allowlist versionada y probada contra el esquema real; primero recuperar la definición desde el proyecto Supabase o su respaldo autorizado.
+2. **Mapa:** la corrección de código prioritaria es retirar del endpoint público la lectura de `description` y `attachment_paths`, y responder únicamente con metadatos públicos moderados. El panel `national-alert-admin` conserva su ruta autenticada para expedientes y fotos. No se aplicó esta modificación al endpoint fuente ni al despliegue: el repositorio de trabajo de Android mantiene los cambios aislados y no se autorizó una modificación productiva.
+3. **RLS/Storage/CORS:** no se agregaron políticas genéricas ni wildcard. La inconsistencia de previews queda identificada; antes de ampliar CORS hay que definir los orígenes exactos de las dos WebViews y confirmar el esquema real de Capacitor. Las políticas de la vista y del bucket deben recuperarse desde Supabase, ya que no están en Git.
+
+## Próxima operación técnica segura
+
+Recuperar en modo solo lectura, sin consultar filas de residentes ni descargar adjuntos, el DDL de la RPC, la vista, sus grants/policies, el catálogo de políticas Storage y el inventario de Edge Functions desplegadas. Comparar esos objetos con Git antes de redactar migraciones. La función comunitaria de recepción GPS también debe localizarse en el proyecto Supabase comunitario; no se debe reconstruir a partir de su llamada HTML.
+
+**No aplicado:** no se modificaron Edge Functions, HTML público, SQL desplegado, tablas, RLS, Storage, Auth, claves, registros ni configuración de Vercel/Supabase. No se ejecutaron despliegues, compilaciones ni operaciones facturables.
