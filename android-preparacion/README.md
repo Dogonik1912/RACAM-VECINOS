@@ -57,6 +57,10 @@ Los tres paquetes Capacitor (core, Android y CLI) están declarados en la misma 
 - No publicar ni desplegar automáticamente desde esta rama.
 - No realizar operaciones pagas. La inscripción de Google Play queda fuera de esta preparación.
 
+## Permisos y validación
+
+Consultar [PERMISOS-Y-PRUEBAS.md](./PERMISOS-Y-PRUEBAS.md) para la matriz de permisos mínimos y pruebas obligatorias por aplicación. No se agregan permisos de ubicación o cámara a RACAM ARGENTINA; RACAM 4137 solicita ubicación solo durante un reporte y usa el selector de imágenes.
+
 ## Estado
 
 Se agregaron configuraciones, manifiestos de dependencias y scripts de staging. Aún no se instalaron dependencias, no se generaron los directorios `www/`, no se generó código Android, APK ni AAB y no se ejecutaron builds.
