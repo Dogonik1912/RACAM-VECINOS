@@ -17,7 +17,9 @@ const ALLOWED_ORIGINS = new Set([
   "https://racam-argentina.vercel.app",
   "https://racam-argentina-elgallegodogonik5-4647.vercel.app",
   "https://racam-argentina-git-main-elgallegodogonik5-4647.vercel.app",
-  "https://racam-argentina-9mbtcg2o2-elgallegodogonik5-4647.vercel.app"
+  "https://racam-argentina-9mbtcg2o2-elgallegodogonik5-4647.vercel.app",
+  // Capacitor Android default origin (exact origin; no wildcard).
+  "https://localhost"
 ]);
 
 function allowedOrigin(origin: string | null) {
@@ -58,7 +60,7 @@ Deno.serve(async (request: Request) => {
     return reply({ error: "Método no permitido." }, 405, origin);
   }
 
-  if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+  if (!allowedOrigin(origin)) {
     return reply({ error: "Origen no autorizado." }, 403, origin);
   }
 
