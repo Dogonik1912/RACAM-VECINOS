@@ -58,4 +58,23 @@ if (missing.size) {
   throw new Error('La verificación de rutas locales falló; no se considera listo el paquete web.');
 }
 
+const manifestPath = path.join(outputRoot, 'manifest.webmanifest');
+const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+for (const icon of manifest.icons ?? []) {
+  if (!icon.src || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(icon.src)) continue;
+  const clean = icon.src.split(/[?#]/, 1)[0] || '/';
+  const relative = clean.replace(/^\\/+/, '') || 'index.html';
+  const target = path.resolve(outputRoot, relative);
+  if (!target.startsWith(outputRoot + path.sep) && target !== path.join(outputRoot, 'index.html')) {
+    missing.add(`manifest.webmanifest: referencia fuera del paquete ${icon.src}`);
+    continue;
+  }
+  const exists = await stat(target).then(() => true).catch(() => false);
+  if (!exists) missing.add(`manifest.webmanifest: falta ${icon.src}`);
+}
+if (missing.size) {
+  console.error([...missing].join('\\n'));
+  throw new Error('La verificación de recursos locales falló; no se considera listo el paquete web.');
+}
+
 console.log(`Paquete web preparado: RACAM 4137 · ${files.length} archivos · rutas locales verificadas.`);
