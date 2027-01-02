@@ -23,6 +23,10 @@ npm run cap:sync
 
 Primero revisar que el staging finalice sin errores. Los comandos Capacitor no se han ejecutado aún.
 
+## Permisos mínimos
+
+RACAM ARGENTINA no necesita ubicación ni cámara para sus funciones inventariadas. No agregar permisos de ubicación, cámara, micrófono, fotos ni almacenamiento amplio. Mantener únicamente los permisos imprescindibles para conectividad y funcionamiento de Capacitor; verificar el manifiesto fusionado al compilar.
+
 ## Capacidades a verificar
 
 - Carga del Directorio Nacional desde el recurso web empaquetado.
