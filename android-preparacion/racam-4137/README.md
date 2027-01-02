@@ -1,11 +1,27 @@
 # RACAM 4137 — preparación Android
 
-- Fuente web de referencia: aplicación comunitaria situada en la raíz del repositorio.
-- Nombre visible deseado: **RACAM 4137**.
-- Identificador Android propuesto (pendiente de confirmación): `ar.racam.vecinos.cp4137`.
-- Directorio web aislado previsto: `www/`.
-- Configuración Capacitor prevista: exclusiva de esta aplicación.
-- Salida Android prevista: proyecto nativo independiente en `android/`.
+- Fuente web: aplicación comunitaria situada en la raíz del repositorio.
+- Nombre visible: **RACAM 4137**.
+- Identificador Android provisional: `ar.racam.vecinos.cp4137` (pendiente de confirmación).
+- Directorio web aislado: `www/`.
+- Configuración Capacitor: `capacitor.config.json`.
+- Script reproducible: `npm run stage`.
+- Proyecto nativo previsto: `android/`, todavía no generado.
+
+## Recursos empaquetados
+
+El script copia la portada de Tafí, administración, mapa GPS, guía, información legal, manifiesto y recursos institucionales. No copia el portal nacional ni sus páginas administrativas.
+
+## Comandos
+
+```sh
+npm install
+npm run stage
+npm run android:add
+npm run cap:sync
+```
+
+Primero revisar que el staging finalice sin errores. Los comandos Capacitor no se han ejecutado aún.
 
 ## Capacidades y pruebas obligatorias
 
