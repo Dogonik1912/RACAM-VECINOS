@@ -23,6 +23,10 @@ npm run cap:sync
 
 Primero revisar que el staging finalice sin errores. Los comandos Capacitor no se han ejecutado aún.
 
+## Permisos mínimos
+
+Solicitar ubicación aproximada y precisa en primer plano únicamente cuando el usuario inicia un reporte ALERTA GPS. No pedir ubicación en segundo plano. Probar captura con cámara y selector del sistema; no agregar acceso amplio a fotos/archivos. El permiso CAMERA solo se justificará si el proyecto nativo final accede directamente al hardware, no por el mero atributo HTML `capture`.
+
 ## Capacidades y pruebas obligatorias
 
 - Inicio, restauración y cierre de sesión; reportes solo para usuarios registrados y aprobados.
