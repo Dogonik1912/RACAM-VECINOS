@@ -77,3 +77,37 @@ Se inspeccionó el árbol Git completo de `main` y se contrastó con el código 
 Recuperar en modo solo lectura, sin consultar filas de residentes ni descargar adjuntos, el DDL de la RPC, la vista, sus grants/policies, el catálogo de políticas Storage y el inventario de Edge Functions desplegadas. Comparar esos objetos con Git antes de redactar migraciones. La función comunitaria de recepción GPS también debe localizarse en el proyecto Supabase comunitario; no se debe reconstruir a partir de su llamada HTML.
 
 **No aplicado:** no se modificaron Edge Functions, HTML público, SQL desplegado, tablas, RLS, Storage, Auth, claves, registros ni configuración de Vercel/Supabase. No se ejecutaron despliegues, compilaciones ni operaciones facturables.
+
+
+## Verificación directa de Supabase — 2027-01-02 (solo metadatos y definiciones)
+
+Se consultaron ambos proyectos existentes en modo de lectura. No se leyeron filas de incidentes, residentes, identidades ni objetos Storage.
+
+### Proyecto RACAM ARGENTINA — `rmttldhnccirmvxgbmzw`
+
+- Estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Se recuperó la definición real de `public.racam_national_directory_payload()`. La función construye explícitamente tres listas: localidades (id, localidad, departamento, provincia); comunidades activas (id, localidad, nombre, slug, estado, descripción pública, portada, configuración de marca y campos públicos); códigos postales activos (id, localidad, código, tipo, etiqueta y estado). No hace `SELECT *` ni incluye tablas de identidades, usuarios, correo o registros de vecinos.
+- Los privilegios comprobados indican EXECUTE denegado a `anon` y `authenticated`, concedido a `service_role`. El Edge Function usa service role en servidor y serializa el payload. La RPC es `SECURITY DEFINER` con `search_path` vacío. Por su proyección explícita, la definición recuperada no expone directamente datos de residentes.
+- La lista de funciones desplegadas confirma que `national-directory` está activa en versión 5. El código desplegado permite OPTIONS para una expresión amplia de previews RACAM, pero el GET requiere que el Origin esté en el conjunto exacto `ALLOWED_ORIGINS`. Es una discrepancia concreta a corregir; no debe resolverse con `*`.
+- El mapa público real es la tabla `public.alert_gps_map_incidents`, no una vista SQL. Su esquema solo contiene id, comunidad, CP, categoría, latitud/longitud, estado, fecha de recepción y expiración. La política SELECT para `anon` y `authenticated` limita filas a `expires_at > now()`. La RPC de recepción redondea latitud y longitud a dos decimales al insertar. No se hallaron descripción, reporter_id ni adjuntos en esa tabla pública.
+- El bucket `alert-gps-private` existe y está configurado como privado (`public=false)); acepta JPEG/PNG/WebP y límite de 10 MiB. Esto confirma que los originales están en un bucket privado, pero no neutraliza la fuga mediante URLs firmadas que emite el endpoint público.
+- `national-alert-public-media` está activa en versión 8, `verify_jwt=false`. El GET no exige sesión ni bearer token; valida el ID contra el mapa público y luego consulta el expediente privado por coincidencia aproximada de timestamp + categoría + comunidad. Devuelve descripción (con solo dos sustituciones regex) y hasta cinco URLs firmadas con vigencia de una hora. Esta es la exposición confirmada y prioritaria: un registro público puede desbloquear una descripción original y fotos privadas. La sanitización por regex no es anonimización fiable y las fotos pueden revelar rostros, patentes, domicilios u otros datos.
+- `national-alert-admin` está activa en versión 5 y sí valida bearer token contra Auth y rol nacional activo antes de devolver descripción y fotos del expediente. Esa ruta autenticada es el lugar correcto para la vista administrativa.
+- La función nacional `national-alert-bridge` está activa en versión 5. La función comunitaria `tafi-alert-gps-send` también está activa en el proyecto comunitario (ver abajo). Se corrige así la conclusión anterior: el código de estas funciones no está versionado en el árbol Git consultado, pero sí existe y fue recuperado directamente del entorno desplegado.
+
+### Proyecto RACAM VECINOS — `xmkztxreosmcaffrikfd`
+
+- Estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- `tafi-alert-gps-send` está activa en versión 4, `verify_jwt=false`, y valida el bearer token consultando Auth, además de comprobar membresía aprobada mediante `access`. El emisor prepara una aserción ES256 para la comunidad `tafi-del-valle` y envía el reporte al endpoint nacional `national-alert-bridge`. La URL del puente coincide con una Edge Function activa en el proyecto nacional.
+- El flujo de envío admite hasta tres imágenes JPEG/PNG/WebP de 2 MiB cada una. El receptor nacional comprueba hash/tamaño/MIME declarado y guarda los originales en `alert-gps-private`. No se ha verificado decodificación/re-codificación ni eliminación de EXIF; el MIME declarado no prueba el contenido binario real.
+- El código desplegado de `tafi-alert-gps-send` permite requests sin Origin (con CORS `*` en ese caso), pero exige bearer token y valida la sesión. Esto no equivale a acceso anónimo; aun así, el origen no debe usarse como control de autorización.
+
+### Correcciones exactas que quedan preparadas (sin aplicar)
+
+1. **Directorio:** mantener la RPC actual; su allowlist de campos es adecuada para el propósito público. Corregir la condición GET para usar la misma función `allowedOrigin()` que OPTIONS, y añadir pruebas para origen de producción, preview autorizado, origen ajeno, Origin ausente y clave pública inválida. No ampliar la lista a cualquier dominio ni cambiar grants de la RPC.
+2. **Mapa:** retirar o desactivar la respuesta pública de descripción y fotos en `national-alert-public-media`. El mapa público debe usar solo la fila minimizada de `alert_gps_map_incidents`; descripción y fotos se entregan exclusivamente desde `national-alert-admin` después de validar Auth y rol. Evitar correlación temporal/categoría para localizar expedientes privados. No devolver URLs firmadas a usuarios anónimos.
+3. **RLS/Storage/CORS:** conservar bucket privado y política pública del mapa limitada por expiración. Recuperar y auditar todas las políticas de `storage.objects` aplicables al bucket, porque la consulta de metadatos no encontró una policy con nombre que contenga “alert” y no se debe inferir que el bucket carece de otras políticas generales. Ajustar CORS con orígenes exactos de las apps y previews aprobados; nunca usar CORS como autenticación ni añadir wildcard general. Antes de Android, comprobar el Origin real del WebView y probar sesión, GPS, directorio y panel admin.
+
+### Estado de cambios
+
+Esta ampliación es una auditoría de metadatos y definiciones desplegadas. No se cambiaron Edge Functions, SQL, políticas, buckets, claves, Auth, datos, Storage ni despliegues. No se crearon ramas Supabase ni recursos nuevos. La preparación Android sigue aislada en GitHub.
