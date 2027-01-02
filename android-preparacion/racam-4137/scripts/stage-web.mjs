@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,12 +38,10 @@ for (const relativePath of files) {
 const htmlFiles = files.filter(file => file.endsWith('.html'));
 const missing = new Set();
 for (const htmlFile of htmlFiles) {
-  const html = await (await import('node:fs/promises')).readFile(path.join(outputRoot, htmlFile), 'utf8');
+  const html = await readFile(path.join(outputRoot, htmlFile), 'utf8');
   const refs = [...html.matchAll(/(?:src|href|action)\s*=\s*["']([^"']+)["']/gi)].map(match => match[1]);
   for (const raw of refs) {
-    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(raw)) {
-      if (!raw.startsWith('/')) continue;
-    }
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) continue;
     const clean = raw.split(/[?#]/, 1)[0] || '/';
     const relative = clean.replace(/^\/+/, '') || 'index.html';
     const target = path.resolve(outputRoot, relative);
