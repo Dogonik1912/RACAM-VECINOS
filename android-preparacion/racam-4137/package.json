@@ -6,7 +6,7 @@
   "scripts": {
     "stage": "node scripts/stage-web.mjs",
     "cap:sync": "npm run stage && cap sync android",
-    "android:add": "cap add android"
+    "android:add": "npm run stage && cap add android"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
