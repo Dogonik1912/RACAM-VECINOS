@@ -4,24 +4,48 @@ Esta carpeta prepara la conversión de las dos aplicaciones web existentes. No r
 
 ## Aplicaciones independientes
 
-- `racam-argentina/`: fuente web nacional en `../../racam-argentina/`.
-- `racam-4137/`: fuente web de Tafí del Valle en la raíz del repositorio (`../../`).
+- `racam-argentina/`: aplicación Android nacional.
+- `racam-4137/`: aplicación Android comunitaria Tafí del Valle.
 
-Cada aplicación tendrá su propio proyecto Capacitor, su propio `applicationId`, su propio directorio `www`, su propio proyecto Android generado y sus propios artefactos AAB/APK. No compartirán almacenamiento local, identificador de aplicación ni configuración nativa.
+Cada aplicación tiene su propio `package.json`, configuración Capacitor, identificador de aplicación, directorio web `www/` y proyecto Android nativo independiente. Nunca comparten el directorio web ni el almacenamiento local de la app.
 
 ## Identidad
 
 - Nombre visible nacional: **RACAM ARGENTINA**.
 - Nombre visible comunitario: **RACAM 4137**.
 - Se conserva el mismo arte institucional RACAM aprobado. No redibujar ni sustituir el logo.
-- Los nombres cortos de los manifiestos web deben diferenciarse antes de una futura publicación, sin desplegar esos cambios sobre las webs actuales.
+- Los manifiestos web originales no se modifican en esta preparación.
 
-## Identificadores propuestos, todavía no reservados
+## Identificadores propuestos, todavía no confirmados
 
 - Nacional: `ar.racam.argentina`.
 - Tafí: `ar.racam.vecinos.cp4137`.
 
-Son propuestas técnicas de trabajo, no identificadores definitivos ni garantía de disponibilidad. Deben confirmarse antes de generar/publicar el primer paquete.
+Son valores técnicos provisionales configurados en los proyectos de preparación. Deben confirmarse antes de publicar; no hay apps registradas en Google Play.
+
+## Empaquetado reproducible
+
+Desde cada carpeta de aplicación:
+
+```sh
+npm install
+npm run stage
+```
+
+El script `stage` copia una lista permitida de páginas y recursos desde la fuente web correspondiente hacia su propio `www/`, y comprueba que las referencias locales HTML encontradas existan dentro de ese paquete. Si falta un archivo o una ruta, falla en lugar de generar un paquete incompleto.
+
+Una vez revisado el staging y con Android SDK/JDK configurados:
+
+```sh
+npm run android:add
+npm run cap:sync
+```
+
+Los comandos anteriores crean y sincronizan el proyecto Android de esa app; todavía no se ejecutaron desde esta rama.
+
+## Versiones y configuración
+
+Los tres paquetes Capacitor (core, Android y CLI) están declarados en la misma línea mayor 8.x. La configuración usa un `webDir` local (`www`) y no define `server.url`, para evitar que la app instalada cargue accidentalmente la web de producción en lugar de sus archivos empaquetados.
 
 ## Reglas de seguridad y publicación
 
@@ -35,4 +59,4 @@ Son propuestas técnicas de trabajo, no identificadores definitivos ni garantía
 
 ## Estado
 
-Esta rama contiene únicamente documentación de preparación. Todavía no se instalaron dependencias, no se generó código Android, APK ni AAB y no se ejecutaron builds.
+Se agregaron configuraciones, manifiestos de dependencias y scripts de staging. Aún no se instalaron dependencias, no se generaron los directorios `www/`, no se generó código Android, APK ni AAB y no se ejecutaron builds.
