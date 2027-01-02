@@ -197,3 +197,62 @@ El código actual de `national-alert-admin` verifica sesión y un rol nacional a
 ## Estado de aplicación
 
 Este documento es una propuesta de parche, no código ejecutable ni cambio de producción. No se modificaron `index.html`, `racam-argentina/alerta-gps.html`, Edge Functions, SQL, Storage, RLS, Auth, Vercel ni Supabase. No se generaron despliegues, APK/AAB ni costos. El PR Android #4 permanece limitado a `android-preparacion/`.
+
+
+## 7. Inspección del emisor comunitario y del receptor real — 2027-01-02
+
+Se recuperó el código desplegado directamente desde Supabase, en modo lectura:
+- `tafi-alert-gps-send`, versión 4, activa, proyecto RACAM VECINOS.
+- `national-alert-bridge`, versión 5, activa, proyecto RACAM ARGENTINA.
+- `national-alert-admin`, versión 5, activa, proyecto RACAM ARGENTINA.
+También se volvió a leer el fragmento actual de `index.html` desde `main`.
+
+### Emisor comunitario — hallazgos
+
+1. Comprueba que exista una sesión Supabase Auth y que `access` confirme membresía aprobada de tipo `neighbor` o `admin`. La clave privada de firma ES256 permanece en variable de entorno del servidor; no se expone al navegador.
+2. Recibe hasta tres archivos y valida MIME declarado JPEG/PNG/WebP y tamaño máximo de 2 MiB.
+3. Lee los bytes originales, calcula SHA-256 y construye el payload firmado con esos mismos bytes.
+4. No decodifica, inspecciona ni re-encodifica las imágenes. Por tanto, hoy no elimina EXIF ni verifica el formato real por contenido.
+5. Envía al receptor los mismos bytes que recibió. El hash demuestra integridad entre emisor y receptor, no que la imagen sea segura ni que esté libre de metadatos.
+6. El frontend de `main/index.html` también transmite los archivos originales sin saneamiento. La función `sanitizeGpsImage` documentada en esta propuesta aún no está aplicada.
+
+### Receptor nacional — hallazgos
+
+1. Verifica JWT ES256, issuer, audience, propósito, vigencia, ID de clave, estado/revocación de la clave comunitaria y hash del payload.
+2. Comprueba que cada adjunto coincida con el MIME declarado, tamaño y SHA-256 del payload, y limita cantidad a tres y tamaño a 2 MiB.
+3. Después de validar la integridad, guarda los bytes recibidos directamente en el bucket privado `alert-gps-private`; no hay decodificación real, validación de magic bytes, límite de dimensiones/píxeles ni re-encodificación.
+4. No se encontró eliminación de EXIF, GPS, IPTC o XMP en el receptor.
+5. La validación actual impide alteraciones en tránsito, pero no protege contra una imagen malformada ni metadatos sensibles.
+
+### Consecuencia y decisión técnica
+
+El saneamiento en navegador es útil como primera barrera, pero no puede ser la única: un cliente modificado puede omitirlo y construir una aserción válida si controla una cuenta legítima y el emisor acepta bytes sin inspección. La frontera de confianza debe estar en el receptor nacional.
+
+No se debe elegir una librería ni escribir un parche de producción a ciegas. El runtime Edge de Deno necesita una biblioteca de decodificación/reescritura compatible, con soporte comprobado para JPEG, PNG y WebP, límites de memoria y sin descargas ni cargos imprevistos. Antes de adoptarla se debe probar en entorno aislado con fixtures sintéticos:
+- JPEG con EXIF GPS, orientación y campos IPTC/XMP;
+- PNG con chunks de texto/metadatos;
+- WebP con EXIF/XMP;
+- archivos truncados, MIME falsificado y magic bytes incompatibles;
+- imágenes enormes o con dimensiones maliciosas;
+- archivo que exceda 2 MiB antes y después de codificar.
+
+El receptor debe decodificar y re-encodificar a un formato raster normalizado, verificar el resultado, recalcular SHA-256 y tamaño sobre el archivo saneado, y guardar solamente ese resultado. El registro SQL debe recibir las rutas saneadas. Si el saneamiento falla, rechazar el reporte completo y no persistir ningún adjunto. La limpieza de archivos parciales subidos antes de un fallo debe formar parte del manejo transaccional/compensatorio; Storage y PostgreSQL no comparten una transacción atómica.
+
+### Panel administrativo — hallazgo adicional
+
+El endpoint `national-alert-admin` v5 exige bearer token válido y rol activo en `racam_national_admins`, lo que es una barrera de autenticación/autorización positiva. Sin embargo, el GET devuelve enlaces firmados de una hora para las rutas actualmente almacenadas, que son los originales recibidos. Cuando se incorpore saneamiento, el panel deberá firmar exclusivamente rutas saneadas. Además, el código actual fija `COMMUNITY_SLUG = "tafi-del-valle"`: no es todavía un panel nacional multicomunidad. No ampliar su alcance hasta definir permisos por comunidad y probar que cada rol solo vea los expedientes autorizados.
+
+### Plan de implementación seguro, en orden
+
+1. Preparar un entorno de prueba aislado sin residentes, reportes reales ni credenciales productivas. Confirmar que no se creen recursos pagos.
+2. Elegir y fijar versión de una biblioteca de imagen compatible con Deno Edge Runtime; revisar licencia, procedencia, vulnerabilidades y memoria.
+3. Implementar saneamiento obligatorio en el receptor, primero con tests unitarios de fixtures sintéticos y límites estrictos.
+4. Hacer que el receptor almacene solo el resultado saneado y calcule el hash/tamaño definitivo después de la re-encodificación.
+5. Actualizar el emisor para validar el resultado del frontend y mantener consistencia de firma/hash; el frontend puede sanear antes para ahorrar ancho de banda, pero el receptor sigue siendo autoridad.
+6. Cambiar el panel administrativo para servir solo adjuntos saneados y definir el alcance nacional/local por rol.
+7. Retirar medios del endpoint público y del mapa, como se especifica en las secciones 1 y 2.
+8. Ejecutar pruebas negativas/positivas en staging; solo después preparar una solicitud separada de autorización para producción, con backup, rollback y confirmación de que no hay costo.
+
+## 8. Estado de producción y separación de cambios
+
+La inspección confirma que los despliegues activos siguen en versión emisor v4, receptor v5, admin v5 y public-media v8. Ninguno fue modificado por esta tarea. Los únicos cambios nuevos son documentación bajo `android-preparacion/` en la rama `preparacion-android`. No se alteró `main`, los proyectos Supabase, el Storage, la base, Auth, las Edge Functions, Vercel ni el PR Android.
