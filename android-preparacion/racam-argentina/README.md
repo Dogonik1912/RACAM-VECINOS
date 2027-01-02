@@ -1,11 +1,27 @@
 # RACAM ARGENTINA — preparación Android
 
-- Fuente web de referencia: `racam-argentina/` en la raíz del repositorio.
-- Nombre visible deseado: **RACAM ARGENTINA**.
-- Identificador Android propuesto (pendiente de confirmación): `ar.racam.argentina`.
-- Directorio web aislado previsto: `www/`.
-- Configuración Capacitor prevista: exclusiva de esta aplicación.
-- Salida Android prevista: proyecto nativo independiente en `android/`.
+- Fuente web: `racam-argentina/` en la raíz del repositorio.
+- Nombre visible: **RACAM ARGENTINA**.
+- Identificador Android provisional: `ar.racam.argentina` (pendiente de confirmación).
+- Directorio web aislado: `www/`.
+- Configuración Capacitor: `capacitor.config.json`.
+- Script reproducible: `npm run stage`.
+- Proyecto nativo previsto: `android/`, todavía no generado.
+
+## Recursos empaquetados
+
+El script copia únicamente la entrada nacional, su página administrativa, la página nacional ALERTA GPS, manifiesto y recursos institucionales necesarios. No copia la portada, formularios, mapa comunitario ni archivos de Tafí.
+
+## Comandos
+
+```sh
+npm install
+npm run stage
+npm run android:add
+npm run cap:sync
+```
+
+Primero revisar que el staging finalice sin errores. Los comandos Capacitor no se han ejecutado aún.
 
 ## Capacidades a verificar
 
@@ -13,7 +29,7 @@
 - Conectividad y errores de la función nacional de directorio.
 - Inicio, restauración y cierre de sesión del panel nacional.
 - Enlaces al portal institucional, referencias externas y apertura segura de enlaces.
-- Compartir enlace y comportamiento de instalación/actualización.
+- Compartir enlace y comportamiento de actualización.
 - Botón Atrás y retorno a la pantalla principal.
 
-No copiar secretos ni datos personales al paquete. La app nacional no debe incorporar la portada, los formularios ni el almacenamiento de residentes de Tafí.
+No copiar secretos ni datos personales al paquete. No se configura una URL remota como origen de la app.
