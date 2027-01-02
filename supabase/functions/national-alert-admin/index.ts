@@ -10,6 +10,8 @@ const ORIGINS = new Set([
   "https://racam-argentina.vercel.app",
   "https://racam-argentina-elgallegodogonik5-4647.vercel.app",
   "https://racam-argentina-git-main-elgallegodogonik5-4647.vercel.app",
+  // Capacitor Android default origin (exact origin; JWT authorization remains mandatory).
+  "https://localhost",
 ]);
 const allowed = (origin: string | null) =>
   !!origin && (ORIGINS.has(origin) || /^https:\/\/racam-argentina-[a-z0-9-]+-elgallegodogonik5-4647\.vercel\.app$/.test(origin));
